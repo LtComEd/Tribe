@@ -95,9 +95,13 @@ public class BrainController : MonoBehaviour
 
     void EvaluateAndAct()
     {
-        // Priority order: survival → rest → work
+        // Share danger knowledge with any nearby tribe members first
+        TrySocialDangerShare();
+
+        // Priority order: flee → survival → rest → work
         // Each method returns true if it claims the tick
 
+        if (TryFlee())      return;
         if (TrySurvival())  return;
         if (TryRest())      return;
         if (TryWork())      return;
@@ -287,6 +291,71 @@ public class BrainController : MonoBehaviour
         return TryGatherJob(ResourceType.WildGame, SkillType.Farming, 4f);
     }
 
+    // ── Flee ─────────────────────────────────────────────────────────────────
+
+    bool TryFlee()
+    {
+        float localDanger = _ctrl.Danger.MaxDangerNearby(_ctrl.CurrentTilePos, 2);
+
+        // Brave characters (Caution→0) only flee at very high danger;
+        // cowardly characters (Caution→1) flee at much lower thresholds.
+        float bravery   = 1f - _sheet.Caution;
+        float threshold = 0.3f + bravery * 0.5f;   // coward: 0.3  brave: 0.8
+        if (localDanger < threshold) return false;
+
+        SetState(BrainState.Fleeing);
+
+        var map = WorldMap.Instance;
+        if (map == null) return false;
+
+        // Find the reachable tile within 10 steps with the lowest combined danger
+        var ctx          = PathfindingContext.FromSheet(_sheet, _ctrl.Danger);
+        var candidates   = map.GetTilesInRadius(_ctrl.CurrentTilePos, 10);
+        Vector2Int safest   = _ctrl.CurrentTilePos;
+        float      lowest   = float.MaxValue;
+
+        foreach (var tile in candidates)
+        {
+            if (!tile.IsPassableFor(ctx)) continue;
+            float d = _ctrl.Danger.GetDanger(tile.Position) + tile.DangerLevel;
+            if (d < lowest)
+            {
+                lowest  = d;
+                safest  = tile.Position;
+            }
+        }
+
+        if (safest == _ctrl.CurrentTilePos) return false;
+
+        _ctrl.MoveTo(safest, () =>
+        {
+            EventLog.Log($"{_sheet.FullName} fled from danger.");
+            _needsDecision = true;
+        });
+        return true;
+    }
+
+    // ── Danger sharing ────────────────────────────────────────────────────────
+
+    void TrySocialDangerShare()
+    {
+        var tribe = TribeManager.Instance?.Characters;
+        if (tribe == null) return;
+
+        foreach (var other in tribe)
+        {
+            if (other == _ctrl || other == null) continue;
+
+            int dx = Mathf.Abs(_ctrl.CurrentTilePos.x - other.CurrentTilePos.x);
+            int dy = Mathf.Abs(_ctrl.CurrentTilePos.y - other.CurrentTilePos.y);
+            if (dx > 3 || dy > 3) continue;   // must be within 3 tiles to talk
+
+            // Bidirectional share: each tells the other what they know within a 20-tile radius
+            _ctrl.Danger.ShareWith(other.Danger, _ctrl.CurrentTilePos,  20);
+            other.Danger.ShareWith(_ctrl.Danger,  other.CurrentTilePos, 20);
+        }
+    }
+
     // ── Wander ───────────────────────────────────────────────────────────────
 
     void Wander()
@@ -320,12 +389,9 @@ public class BrainController : MonoBehaviour
 
     // ── DORMANT HOOKS (wire up later) ─────────────────────────────────────────
     //
-    // These methods exist so the architecture is ready.
-    // They do nothing yet — implement in phases.
-    //
-    // public void OnSocialTick()   { /* find nearby character, chat, share memory */ }
-    // public void OnThreatDetected(Vector2Int threatPos) { SetState(BrainState.Fleeing); }
     // public void OnTaskAssigned(JobType job) { _sheet.currentJob = job; _needsDecision = true; }
     // public void ConsiderRomance() { /* CHA check, affection threshold, propose */ }
-    // public void ShareMemory(BrainController other) { /* copy relevant MemoryEvents */ }
+    //
+    // Threat injection (enemies, predators): call _ctrl.Danger.RecordFirstHand(pos, intensity)
+    // from any external system — the flee logic will pick it up on the next decision tick.
 }

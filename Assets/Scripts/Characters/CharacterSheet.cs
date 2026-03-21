@@ -130,6 +130,8 @@ public class CharacterSheet
             case SkillType.Leadership:    return ChaMod * 3f + WisMod * 2f;
             case SkillType.Research:      return IntMod * 4f;
             case SkillType.Teaching:      return IntMod * 2f + WisMod * 2f;
+            case SkillType.Swimming:      return ConMod * 2f + StrMod;
+            case SkillType.Climbing:      return StrMod * 2f + DexMod * 2f;
             default:                      return 0f;
         }
     }
@@ -308,7 +310,8 @@ public enum SkillType
     Carpentry, Masonry, Smithing, Cooking, Medicine,
     Swordsmanship, Archery, Tactics,
     Trading, Diplomacy, Leadership,
-    Research, Teaching, Storytelling, Foraging
+    Research, Teaching, Storytelling, Foraging,
+    Swimming, Climbing
 }
 
 public enum JobType

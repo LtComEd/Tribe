@@ -2,7 +2,57 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Tile-based A* pathfinder. Uses TileData.MovementCost for weighted movement.
+/// Per-entity data that shapes how paths are weighted and what terrain is passable.
+/// Build from a CharacterSheet via PathfindingContext.FromSheet().
+/// </summary>
+public struct PathfindingContext
+{
+    /// <summary>0–1. Willingness to enter dangerous tiles. Derived from (1 - Caution).</summary>
+    public float Bravery;
+
+    /// <summary>0–100. Reduces water-tile cost; unlocks deep water at ≥70.</summary>
+    public float SwimmingSkill;
+
+    /// <summary>0–100. Reduces mountain cost; unlocks mountains at ≥50.</summary>
+    public float ClimbingSkill;
+
+    /// <summary>
+    /// The character's personal danger memory. Null = use only intrinsic tile danger.
+    /// Queried per-tile to add perceived-danger avoidance cost on top of terrain cost.
+    /// </summary>
+    public CharacterDanger Danger;
+
+    public bool AllowDiagonal;
+    public bool IgnoreImpassable;
+
+    public static PathfindingContext Default => new PathfindingContext
+    {
+        Bravery          = 0.5f,
+        SwimmingSkill    = 0f,
+        ClimbingSkill    = 0f,
+        Danger           = null,
+        AllowDiagonal    = true,
+        IgnoreImpassable = false,
+    };
+
+    /// <summary>Build context from a character sheet plus their personal danger memory.</summary>
+    public static PathfindingContext FromSheet(CharacterSheet sheet, CharacterDanger danger,
+                                               bool allowDiagonal = true)
+    {
+        return new PathfindingContext
+        {
+            Bravery          = 1f - sheet.Caution,
+            SwimmingSkill    = sheet.GetSkill(SkillType.Swimming),
+            ClimbingSkill    = sheet.GetSkill(SkillType.Climbing),
+            Danger           = danger,
+            AllowDiagonal    = allowDiagonal,
+            IgnoreImpassable = false,
+        };
+    }
+}
+
+/// <summary>
+/// Tile-based A* pathfinder. Uses TileData.GetMovementCostFor() for entity-aware weighted movement.
 /// Returns a list of tile positions from start (exclusive) to goal (inclusive).
 /// Static utility — no MonoBehaviour overhead.
 /// </summary>
@@ -12,13 +62,9 @@ public static class Pathfinder
     private const int MAX_ITERATIONS = 4000;
 
     /// <summary>
-    /// Find a path from start to goal. Returns null if no path found.
+    /// Find a path using full entity context (diagonal movement, danger weights, skill-based passability).
     /// </summary>
-    public static List<Vector2Int> FindPath(
-        Vector2Int start,
-        Vector2Int goal,
-        bool allowDiagonal = false,
-        bool ignoreImpassable = false)
+    public static List<Vector2Int> FindPath(Vector2Int start, Vector2Int goal, PathfindingContext ctx)
     {
         var map = WorldMap.Instance;
         if (map == null) return null;
@@ -26,10 +72,10 @@ public static class Pathfinder
         var startTile = map.GetTile(start);
         var goalTile  = map.GetTile(goal);
         if (startTile == null || goalTile == null) return null;
-        if (!ignoreImpassable && !goalTile.IsPassable) return null;
+        if (!goalTile.IsPassableFor(ctx)) return null;
 
-        var open   = new MinHeap<Node>();
-        var closed = new HashSet<Vector2Int>();
+        var open    = new MinHeap<Node>();
+        var closed  = new HashSet<Vector2Int>();
         var nodeMap = new Dictionary<Vector2Int, Node>();
 
         var startNode = new Node(start, 0f, Heuristic(start, goal), null);
@@ -46,14 +92,14 @@ public static class Pathfinder
 
             closed.Add(current.pos);
 
-            foreach (var neighbour in map.GetNeighbours(current.pos.x, current.pos.y, allowDiagonal))
+            foreach (var neighbour in map.GetNeighbours(current.pos.x, current.pos.y, ctx.AllowDiagonal))
             {
                 if (closed.Contains(neighbour.Position)) continue;
-                if (!ignoreImpassable && !neighbour.IsPassable) continue;
+                if (!neighbour.IsPassableFor(ctx)) continue;
 
-                float moveCost = neighbour.MovementCost;
-                // Diagonal movement costs slightly more (Euclidean)
-                if (allowDiagonal && neighbour.Position != current.pos)
+                float moveCost = neighbour.GetMovementCostFor(ctx);
+                // Diagonal movement costs slightly more (Euclidean distance)
+                if (ctx.AllowDiagonal)
                 {
                     var delta = neighbour.Position - current.pos;
                     if (delta.x != 0 && delta.y != 0) moveCost *= 1.414f;
@@ -73,7 +119,7 @@ public static class Pathfinder
                 }
                 else
                 {
-                    float h    = Heuristic(neighbour.Position, goal);
+                    float h     = Heuristic(neighbour.Position, goal);
                     var newNode = new Node(neighbour.Position, gCost, h, current);
                     open.Push(newNode);
                     nodeMap[neighbour.Position] = newNode;
@@ -82,6 +128,21 @@ public static class Pathfinder
         }
 
         return null; // No path
+    }
+
+    /// <summary>
+    /// Backward-compatible overload — creates a default context from the bool flags.
+    /// </summary>
+    public static List<Vector2Int> FindPath(
+        Vector2Int start,
+        Vector2Int goal,
+        bool allowDiagonal   = true,
+        bool ignoreImpassable = false)
+    {
+        var ctx = PathfindingContext.Default;
+        ctx.AllowDiagonal    = allowDiagonal;
+        ctx.IgnoreImpassable = ignoreImpassable;
+        return FindPath(start, goal, ctx);
     }
 
     // ── Heuristic: Octile distance (good for 8-dir, fine for 4-dir too) ──────

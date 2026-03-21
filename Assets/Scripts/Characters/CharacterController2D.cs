@@ -21,6 +21,9 @@ public class CharacterController2D : MonoBehaviour
     private SpriteRenderer _spriteRenderer;
     public  SpriteRenderer SpriteRenderer { get { return _spriteRenderer; } }
 
+    /// <summary>This character's personal danger memory — fed into pathfinding and flee decisions.</summary>
+    public CharacterDanger Danger { get; } = new CharacterDanger();
+
     // ── Init ──────────────────────────────────────────────────────────────────
 
     public void Initialise(CharacterSheet sheet)
@@ -43,6 +46,7 @@ public class CharacterController2D : MonoBehaviour
         if (SimulationManager.Instance)
         {
             SimulationManager.Instance.OnHourTick += OnHourTick;
+            SimulationManager.Instance.OnHourTick += Danger.PruneExpired;
             SimulationManager.Instance.OnDayTick  += OnDayTick;
             SimulationManager.Instance.OnYearTick += OnYearTick;
         }
@@ -61,6 +65,7 @@ public class CharacterController2D : MonoBehaviour
         if (SimulationManager.Instance)
         {
             SimulationManager.Instance.OnHourTick -= OnHourTick;
+            SimulationManager.Instance.OnHourTick -= Danger.PruneExpired;
             SimulationManager.Instance.OnDayTick  -= OnDayTick;
             SimulationManager.Instance.OnYearTick -= OnYearTick;
         }
@@ -70,7 +75,10 @@ public class CharacterController2D : MonoBehaviour
 
     public bool MoveTo(Vector2Int destination, System.Action onArrival = null)
     {
-        var path = Pathfinder.FindPath(CurrentTilePos, destination, allowDiagonal: false);
+        var ctx  = Sheet != null
+            ? PathfindingContext.FromSheet(Sheet, Danger)
+            : PathfindingContext.Default;
+        var path = Pathfinder.FindPath(CurrentTilePos, destination, ctx);
         if (path == null || path.Count == 0)
         {
             // Don't spam error — just fail silently and let brain retry next tick
@@ -131,6 +139,10 @@ public class CharacterController2D : MonoBehaviour
             transform.position = _targetWorldPos;
             _pathIndex++;
 
+            // Observe surrounding terrain on each tile step (perception radius = 3)
+            var map = WorldMap.Instance;
+            if (map != null) Danger.ObserveArea(CurrentTilePos, 3, map);
+
             if (_pathIndex >= _path.Count)
             {
                 _isMoving = false;
@@ -159,6 +171,11 @@ public class CharacterController2D : MonoBehaviour
         Sheet.Hunger = Mathf.Max(0f, Sheet.Hunger - hungerDecay);
         Sheet.Rest   = Mathf.Max(0f, Sheet.Rest   - restDecay);
         Sheet.Social = Mathf.Max(0f, Sheet.Social - 0.5f);
+
+        // Safety: recovers slowly in calm areas; drops when nearby danger is perceived
+        float localDanger = Danger.MaxDangerNearby(CurrentTilePos, 3);
+        float safetyDelta = localDanger > 0.4f ? -localDanger * 8f : 2f;
+        Sheet.Safety = Mathf.Clamp(Sheet.Safety + safetyDelta, 0f, 100f);
 
         if (!_isMoving)
             Sheet.Stamina = Mathf.Min(Sheet.MaxStamina, Sheet.Stamina + 5f);
