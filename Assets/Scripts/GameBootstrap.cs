@@ -51,6 +51,22 @@ public class GameBootstrap : MonoBehaviour
 
         Debug.Log("[Bootstrap] ==================");
 
+        if (FindFirstObjectByType<PlayerOrders>() == null)
+        {
+            gameObject.AddComponent<PlayerOrders>();
+            Debug.Log("[Bootstrap]   PlayerOrders was missing — added one.");
+        }
+        if (FindFirstObjectByType<ZoneTool>() == null)
+        {
+            gameObject.AddComponent<ZoneTool>();
+            Debug.Log("[Bootstrap]   ZoneTool was missing — added one.");
+        }
+        if (FindFirstObjectByType<SaveGameManager>() == null)
+        {
+            gameObject.AddComponent<SaveGameManager>();
+            Debug.Log("[Bootstrap]   SaveGameManager was missing — added one.");
+        }
+
         if (worldGenerator == null)
         {
             Debug.LogError("[Bootstrap] WorldGenerator missing! Run TribeGame > Build Scene on a fresh EMPTY scene, then SAVE.");
@@ -63,22 +79,40 @@ public class GameBootstrap : MonoBehaviour
 
     void Update()
     {
+        HandleSaveKeys();
+        if (simulationManager == null) return;
 #if ENABLE_LEGACY_INPUT_MANAGER
-        if (Input.GetKeyDown(KeyCode.Space))  simulationManager?.SetPaused(!simulationManager.isPaused);
-        if (Input.GetKeyDown(KeyCode.Alpha1)) simulationManager?.SetTimeScale(1f);
-        if (Input.GetKeyDown(KeyCode.Alpha2)) simulationManager?.SetTimeScale(3f);
-        if (Input.GetKeyDown(KeyCode.Alpha3)) simulationManager?.SetTimeScale(10f);
-        if (Input.GetKeyDown(KeyCode.Alpha4)) simulationManager?.SetTimeScale(20f);
+        if (Input.GetKeyDown(KeyCode.Space))  simulationManager.SetPaused(!simulationManager.isPaused);
+        if (Input.GetKeyDown(KeyCode.Alpha1)) simulationManager.SetTimeScale(1f);
+        if (Input.GetKeyDown(KeyCode.Alpha2)) simulationManager.SetTimeScale(3f);
+        if (Input.GetKeyDown(KeyCode.Alpha3)) simulationManager.SetTimeScale(10f);
+        if (Input.GetKeyDown(KeyCode.Alpha4)) simulationManager.SetTimeScale(20f);
 #else
         var kb = UnityEngine.InputSystem.Keyboard.current;
         if (kb != null)
         {
-            if (kb.spaceKey.wasPressedThisFrame)  simulationManager?.SetPaused(!simulationManager.isPaused);
-            if (kb.digit1Key.wasPressedThisFrame) simulationManager?.SetTimeScale(1f);
-            if (kb.digit2Key.wasPressedThisFrame) simulationManager?.SetTimeScale(3f);
-            if (kb.digit3Key.wasPressedThisFrame) simulationManager?.SetTimeScale(10f);
-            if (kb.digit4Key.wasPressedThisFrame) simulationManager?.SetTimeScale(20f);
+            if (kb.spaceKey.wasPressedThisFrame)  simulationManager.SetPaused(!simulationManager.isPaused);
+            if (kb.digit1Key.wasPressedThisFrame) simulationManager.SetTimeScale(1f);
+            if (kb.digit2Key.wasPressedThisFrame) simulationManager.SetTimeScale(3f);
+            if (kb.digit3Key.wasPressedThisFrame) simulationManager.SetTimeScale(10f);
+            if (kb.digit4Key.wasPressedThisFrame) simulationManager.SetTimeScale(20f);
         }
+#endif
+    }
+
+    // F5 quick save, F9 quick load.
+    void HandleSaveKeys()
+    {
+        var saves = SaveGameManager.Instance;
+        if (saves == null) return;
+#if ENABLE_LEGACY_INPUT_MANAGER
+        if (Input.GetKeyDown(KeyCode.F5)) saves.QuickSave();
+        if (Input.GetKeyDown(KeyCode.F9)) saves.QuickLoad();
+#else
+        var kb = UnityEngine.InputSystem.Keyboard.current;
+        if (kb == null) return;
+        if (kb.f5Key.wasPressedThisFrame) saves.QuickSave();
+        if (kb.f9Key.wasPressedThisFrame) saves.QuickLoad();
 #endif
     }
 

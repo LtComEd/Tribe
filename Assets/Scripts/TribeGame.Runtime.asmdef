@@ -1,7 +1,9 @@
 {
   "name": "TribeGame.Runtime",
   "rootNamespace": "",
-  "references": [],
+  "references": [
+    "TribeGame.Core"
+  ],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

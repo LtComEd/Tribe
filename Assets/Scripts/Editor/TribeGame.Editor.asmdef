@@ -2,7 +2,8 @@
   "name": "TribeGame.Editor",
   "rootNamespace": "",
   "references": [
-    "TribeGame.Runtime"
+    "TribeGame.Runtime",
+    "TribeGame.Core"
   ],
   "includePlatforms": [
     "Editor"

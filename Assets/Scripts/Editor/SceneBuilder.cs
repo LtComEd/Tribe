@@ -37,12 +37,12 @@ public static class SceneBuilder
             cam.backgroundColor  = new Color(0.08f, 0.10f, 0.06f);
             cam.nearClipPlane    = -200f;
             cam.farClipPlane     =  200f;
-            cam.transform.position = new Vector3(200f, 200f, -10f);
+            cam.transform.position = IsoView.TileToWorld(200f, 200f, -10f);   // the map's centre
             TryAddURPData(camGO);
 
             // Grid + Tilemaps
             var gridGO = CreateGO("Grid");
-            gridGO.AddComponent<Grid>().cellSize = Vector3.one;
+            IsoView.Configure(gridGO.AddComponent<Grid>());   // isometric, camera at 30°
             var terrainTM  = AddTilemap(gridGO, "TerrainTilemap",  0);
             var buildingTM = AddTilemap(gridGO, "BuildingTilemap", 1);
             var fogTM      = AddTilemap(gridGO, "FogTilemap",      2);
@@ -56,7 +56,9 @@ public static class SceneBuilder
             var buildingGO = CreateGO<BuildingManager>("BuildingManager");
             var uiGO       = CreateGO<UIManager>("UIManager");
             uiGO.AddComponent<OnScreenUI>();
+            uiGO.AddComponent<ZoneTool>();
             var bootGO     = CreateGO<GameBootstrap>("GameManager");
+            CreateGO<SaveGameManager>("SaveGameManager");
 
             // Wire
             var wg   = worldGenGO.GetComponent<WorldGenerator>();
@@ -74,7 +76,6 @@ public static class SceneBuilder
             wr.fogTilemap      = fogTM;
             wr.mainCamera      = cam;
             tm.worldGenerator  = wg;
-            bm.worldMap        = wm;
             bm.worldRenderer   = wr;
             boot.simulationManager = sim;
             boot.worldGenerator    = wg;
@@ -122,6 +123,7 @@ public static class SceneBuilder
             sr.sprite           = spriteAsset;
             charGO.transform.localScale = new Vector3(0.8f, 0.8f, 1f);
             charGO.AddComponent<CharacterController2D>();
+            charGO.AddComponent<CharacterVisuals>();
             charGO.AddComponent<BrainController>();
             var col = charGO.AddComponent<CircleCollider2D>();
             col.isTrigger = true;
