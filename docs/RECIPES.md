@@ -1,27 +1,29 @@
 # Recipes: what to read for a task, and where to make each kind of change
 
-Written 25 Dec 2026 for the snapshot named in `claude/STATUS.md`. It lists
+Written 25 Dec 2026, updated 26 Dec for the git workflow. It lists
 the places a change touches, so a new chat neither misses one nor reads the
 whole project to find them. When a recipe here turns out wrong or
 incomplete, fix it here.
 
 ## 0. Reading cheaply
 
-Sizes are rough, in thousands of tokens (k).
+Sizes are rough, in thousands of tokens (k). The claude.ai project holds
+only the notebook docs (guide, status, direction, handover, concepts); code
+and technical docs are in the repo.
 
 | Read | When | Size |
 |---|---|---|
-| `claude/PROJECT_GUIDE.md`, `claude/STATUS.md` | always, first | 3k |
+| `claude/PROJECT_GUIDE.md`, `claude/STATUS.md`, `claude/DIRECTION.md` (project) | always, first | 5k |
 | `docs/DEV_SETUP.md`, this doc | before any code work | 7k |
 | `docs/ARCHITECTURE.md` | before changing a system, only its section | 14k |
 | `docs/ART_STYLE.md`, `docs/GRAPHICS.md` | before any drawing | 6k |
 | `docs/OPEN_POINTS.md` | to choose work, or to check that a bug is known | 8k |
-| `source/SIGNATURES.txt` | to look up a class's members without its code | 31k: search it, don't read it all |
 | `docs/CLASS_REFERENCE.md`, `docs/CONFIG.md`, `docs/SAVING.md` | look up only | 14k, 6k, 2k |
-| `source/*.cs.txt` | look up only. Once the tree is on disk (DEV_SETUP §2), read the `.cs` file there with the Read tool, which is cheaper and exact | 2k–35k each; biggest: Unity-World 35k, Core-Buildings 34k, Core-Tribe 22k, Core-AI 20k |
+| the code | in the clone (`/home/claude/tribe`): read only the files you need with the Read tool. Big ones: `World/WorldRenderer.cs` (~7k), `Core/AI/Brain.cs` (~5k), `Core/Tribe/SettlementPlanner.cs` (~5k) | — |
 
-Find a class with `project_search` (its name), or by searching
-`SIGNATURES.txt` for its `FILE:` line, which also names the bundle.
+Find a class with `grep -rn "class Name" Assets/Scripts`, or its members
+without the bodies with `python3 tools/bundle.py . /tmp/sig` and a search in
+`/tmp/sig/source/SIGNATURES.txt`.
 
 ## 1. Task → read these
 
@@ -179,6 +181,7 @@ F12 diagnostics, Esc (zone tool off), Backspace (orders), arrows/WASD
 - Claim a free key and area in `claude/STATUS.md` when two chats add HUD
   parts at the same time.
 
-## 7. Recipe: delivering and refreshing the project
+## 7. Recipe: delivering
 
-`docs/DEV_SETUP.md` §8–9.
+`docs/DEV_SETUP.md` §8: a branch from the newest `main`, `tools/newmeta.py` for
+new files under `Assets/`, `git add -A`, push the branch, the user merges.
