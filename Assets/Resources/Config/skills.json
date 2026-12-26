@@ -1,0 +1,33 @@
+{
+  "_comment": "Skills are 0-100. Stat weights multiply the AD&D modifier ((score-10)/2) and are added to skill checks.",
+  "learning": {
+    "defaultGain": 0.5,
+    "learningRatePerMod": 0.1,
+    "_diminishComment": "Gain is multiplied by max(minDiminish, 1 - skill/diminishCap).",
+    "diminishCap": 120,
+    "minDiminish": 0.05,
+    "maxSkill": 100
+  },
+  "skills": [
+    { "skill": "Farming",       "str": 0, "dex": 0, "con": 2, "intel": 0, "wis": 0, "cha": 0 },
+    { "skill": "Hunting",       "str": 0, "dex": 3, "con": 0, "intel": 0, "wis": 1, "cha": 0 },
+    { "skill": "Fishing",       "str": 0, "dex": 0, "con": 0, "intel": 0, "wis": 2, "cha": 0 },
+    { "skill": "Mining",        "str": 3, "dex": 0, "con": 0, "intel": 0, "wis": 0, "cha": 0 },
+    { "skill": "Woodcutting",   "str": 3, "dex": 0, "con": 0, "intel": 0, "wis": 0, "cha": 0 },
+    { "skill": "Carpentry",     "str": 0, "dex": 2, "con": 0, "intel": 1, "wis": 0, "cha": 0 },
+    { "skill": "Masonry",       "str": 2, "dex": 0, "con": 0, "intel": 1, "wis": 0, "cha": 0 },
+    { "skill": "Smithing",      "str": 2, "dex": 1, "con": 0, "intel": 0, "wis": 0, "cha": 0 },
+    { "skill": "Cooking",       "str": 0, "dex": 0, "con": 0, "intel": 1, "wis": 2, "cha": 0 },
+    { "skill": "Medicine",      "str": 0, "dex": 0, "con": 0, "intel": 3, "wis": 1, "cha": 0 },
+    { "skill": "Swordsmanship", "str": 2, "dex": 2, "con": 0, "intel": 0, "wis": 0, "cha": 0 },
+    { "skill": "Archery",       "str": 0, "dex": 4, "con": 0, "intel": 0, "wis": 0, "cha": 0 },
+    { "skill": "Tactics",       "str": 0, "dex": 0, "con": 0, "intel": 0, "wis": 0, "cha": 0 },
+    { "skill": "Trading",       "str": 0, "dex": 0, "con": 0, "intel": 0, "wis": 0, "cha": 4 },
+    { "skill": "Diplomacy",     "str": 0, "dex": 0, "con": 0, "intel": 0, "wis": 0, "cha": 0 },
+    { "skill": "Leadership",    "str": 0, "dex": 0, "con": 0, "intel": 0, "wis": 2, "cha": 3 },
+    { "skill": "Research",      "str": 0, "dex": 0, "con": 0, "intel": 4, "wis": 0, "cha": 0 },
+    { "skill": "Teaching",      "str": 0, "dex": 0, "con": 0, "intel": 2, "wis": 2, "cha": 0 },
+    { "skill": "Storytelling",  "str": 0, "dex": 0, "con": 0, "intel": 0, "wis": 0, "cha": 0 },
+    { "skill": "Foraging",      "str": 0, "dex": 0, "con": 0, "intel": 0, "wis": 0, "cha": 0 }
+  ]
+}

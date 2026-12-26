@@ -1,0 +1,50 @@
+{
+  "_comment": "Every ResourceType. nutrition = hunger restored per unit eaten (at home, the dump or a pile) (0 = not edible as-is). gatherSkill = skill trained when harvesting it from a tile (empty = none). gatherPerAction = harvested per hour before skill and tool (0 = gathering.baseAmountPerAction). shelfLifeDays = a batch spoils this many calendar days after it was stored, wherever it is (0 = keeps; counted in played days, so 14 calendar days are 6 played days at 150 played days a year: individuals.json calendar); goods moved between store, homes and carriers keep their date. gatherNoise = loudness of harvesting (0-1, wakes sleepers nearby). Items are eaten in order of highest nutrition first. weightKg and volumeL are per unit and count against what people can carry (species.json body).",
+  "items": [
+    { "type": "Wood",       "nutrition": 0,  "gatherSkill": "Woodcutting", "gatherNoise": 0.5 , "weightKg": 2, "volumeL": 3, "gatherPerAction": 0, "shelfLifeDays": 0 },
+    { "type": "Stone",      "nutrition": 0,  "gatherSkill": "Mining", "gatherNoise": 0.6 , "weightKg": 3, "volumeL": 1.5, "gatherPerAction": 0, "shelfLifeDays": 0 },
+    { "type": "Flint",      "nutrition": 0,  "gatherSkill": "", "gatherNoise": 0.0 , "weightKg": 1, "volumeL": 0.5, "gatherPerAction": 0, "shelfLifeDays": 0 },
+    { "type": "Clay",       "nutrition": 0,  "gatherSkill": "", "gatherNoise": 0.0 , "weightKg": 2, "volumeL": 1.2, "gatherPerAction": 0, "shelfLifeDays": 0 },
+    { "type": "Sand",       "nutrition": 0,  "gatherSkill": "", "gatherNoise": 0.0 , "weightKg": 1.5, "volumeL": 1, "gatherPerAction": 0, "shelfLifeDays": 0 },
+    { "type": "WildGame",   "nutrition": 0,  "gatherSkill": "Hunting", "gatherNoise": 0.2 , "weightKg": 3, "volumeL": 4, "gatherPerAction": 0, "shelfLifeDays": 14 },
+    { "type": "Fish",       "nutrition": 0,  "gatherSkill": "Fishing", "gatherNoise": 0.0 , "weightKg": 0.5, "volumeL": 0.7, "gatherPerAction": 0, "shelfLifeDays": 4 },
+    { "type": "Berries",    "nutrition": 10, "gatherSkill": "Foraging", "gatherNoise": 0.0 , "weightKg": 0.2, "volumeL": 0.3, "gatherPerAction": 15, "shelfLifeDays": 42 },
+    { "type": "Mushrooms",  "nutrition": 0,  "gatherSkill": "Foraging", "gatherNoise": 0.0 , "weightKg": 0.1, "volumeL": 0.3, "gatherPerAction": 0, "shelfLifeDays": 14 },
+    { "type": "Herbs",      "nutrition": 0,  "gatherSkill": "Foraging", "gatherNoise": 0.0 , "weightKg": 0.05, "volumeL": 0.3, "gatherPerAction": 0, "shelfLifeDays": 42 },
+    { "type": "IronOre",    "nutrition": 0,  "gatherSkill": "Mining", "gatherNoise": 0.6 , "weightKg": 3, "volumeL": 1, "gatherPerAction": 0, "shelfLifeDays": 0 },
+    { "type": "CopperOre",  "nutrition": 0,  "gatherSkill": "", "gatherNoise": 0.0 , "weightKg": 3, "volumeL": 1, "gatherPerAction": 0, "shelfLifeDays": 0 },
+    { "type": "Coal",       "nutrition": 0,  "gatherSkill": "", "gatherNoise": 0.0 , "weightKg": 1, "volumeL": 1.2, "gatherPerAction": 0, "shelfLifeDays": 0 },
+    { "type": "Limestone",  "nutrition": 0,  "gatherSkill": "", "gatherNoise": 0.0 , "weightKg": 2.5, "volumeL": 1, "gatherPerAction": 0, "shelfLifeDays": 0 },
+    { "type": "Plank",      "nutrition": 0,  "gatherSkill": "", "gatherNoise": 0.0 , "weightKg": 3, "volumeL": 5, "gatherPerAction": 0, "shelfLifeDays": 0 },
+    { "type": "CutStone",   "nutrition": 0,  "gatherSkill": "", "gatherNoise": 0.0 , "weightKg": 4, "volumeL": 2, "gatherPerAction": 0, "shelfLifeDays": 0 },
+    { "type": "Charcoal",   "nutrition": 0,  "gatherSkill": "", "gatherNoise": 0.0 , "weightKg": 0.5, "volumeL": 1, "gatherPerAction": 0, "shelfLifeDays": 0 },
+    { "type": "RawMeat",    "nutrition": 0,  "gatherSkill": "", "gatherNoise": 0.0 , "weightKg": 0.5, "volumeL": 0.6, "gatherPerAction": 0, "shelfLifeDays": 14 },
+    { "type": "CookedMeat", "nutrition": 20, "gatherSkill": "", "gatherNoise": 0.0 , "weightKg": 0.4, "volumeL": 0.5, "gatherPerAction": 0, "shelfLifeDays": 14 },
+    { "type": "Bread",      "nutrition": 20,  "gatherSkill": "", "gatherNoise": 0.0 , "weightKg": 0.3, "volumeL": 0.6, "gatherPerAction": 0, "shelfLifeDays": 14 },
+    { "type": "Ale",        "nutrition": 0,  "gatherSkill": "", "gatherNoise": 0.0 , "weightKg": 1, "volumeL": 1, "gatherPerAction": 0, "shelfLifeDays": 0 },
+    { "type": "Wheat",      "nutrition": 0,  "gatherSkill": "Farming", "gatherNoise": 0.0 , "weightKg": 0.5, "volumeL": 0.8, "gatherPerAction": 60, "shelfLifeDays": 360 },
+    { "type": "Seed",       "nutrition": 0,  "gatherSkill": "Foraging", "gatherNoise": 0.0 , "weightKg": 0.05, "volumeL": 0.05, "gatherPerAction": 10, "shelfLifeDays": 0 },
+    { "type": "Axe",        "nutrition": 0,  "gatherSkill": "", "gatherNoise": 0.0 , "weightKg": 2, "volumeL": 2, "gatherPerAction": 0, "shelfLifeDays": 0 },
+    { "type": "Hoe",        "nutrition": 0,  "gatherSkill": "", "gatherNoise": 0.0 , "weightKg": 1.5, "volumeL": 2, "gatherPerAction": 0, "shelfLifeDays": 0 },
+    { "type": "Spear",      "nutrition": 0,  "gatherSkill": "", "gatherNoise": 0.0 , "weightKg": 1.5, "volumeL": 3, "gatherPerAction": 0, "shelfLifeDays": 0 },
+    { "type": "Basket",     "nutrition": 0,  "gatherSkill": "", "gatherNoise": 0.0 , "weightKg": 0.5, "volumeL": 3, "gatherPerAction": 0, "shelfLifeDays": 0 },
+    { "type": "Knife",      "nutrition": 0,  "gatherSkill": "", "gatherNoise": 0.0 , "weightKg": 0.3, "volumeL": 0.3, "gatherPerAction": 0, "shelfLifeDays": 0 }
+  ],
+  "_toolsComment": "Tools handed out with a job (individuals.json labour). efficiency multiplies harvesting of the listed resources; carryLitres adds to how much the holder can carry (litres). The Hoe waits for farming (not implemented yet).",
+  "tools": [
+    { "tool": "Axe",    "job": "Woodcutter", "resources": [ "Wood" ],                         "efficiency": 1.5, "carryLitres": 0 },
+    { "tool": "Hoe",    "job": "Farmer",     "resources": [],                                 "efficiency": 1.0, "carryLitres": 0 },
+    { "tool": "Spear",  "job": "Hunter",     "resources": [ "WildGame" ],                     "efficiency": 1.5, "carryLitres": 0 },
+    { "tool": "Basket", "job": "Gatherer",   "resources": [ "Berries", "Mushrooms", "Herbs" ], "efficiency": 1.2, "carryLitres": 20 },
+    { "tool": "Knife",  "job": "Butcher",    "resources": [ "WildGame" ],                     "efficiency": 1.5, "carryLitres": 0 }
+  ],
+  "_recipesComment": "Turning one resource into another. With a worker: that job works it at the building, from and into the building's own stock (the worker carries the output to a stockpile). Without: tenants do it at home each hour someone is in, from and into the home's stock, burning woodPerInput firewood per unit. Speed is multiplied by 1 + skill / skillToEfficiencyDivisor and by a tool that helps with the input.",
+  "recipes": [
+    { "name": "Butchering", "building": "Butchery", "worker": "Butcher", "input": "WildGame", "output": "RawMeat",
+      "inputPerHour": 4, "outputPerInput": 2, "woodPerInput": 0, "skill": "Hunting", "skillGainPerHour": 0.3 },
+    { "name": "Cooking", "building": "Hut", "worker": "", "input": "RawMeat", "output": "CookedMeat",
+      "inputPerHour": 3, "outputPerInput": 1, "woodPerInput": 0.5, "skill": "Cooking", "skillGainPerHour": 0.3 },
+    { "name": "Baking", "building": "Hut", "worker": "", "input": "Wheat", "output": "Bread",
+      "inputPerHour": 3, "outputPerInput": 1, "woodPerInput": 0.3, "skill": "Cooking", "skillGainPerHour": 0.3 }
+  ]
+}

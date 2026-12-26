@@ -1,0 +1,98 @@
+{
+  "_comment": "Biology per species: age brackets, body stats, needs decay, birth and death. Ages are in game-years, rates are per game-hour unless named otherwise.",
+  "species": [
+    {
+      "id": "human",
+      "displayName": "Human",
+
+      "ageGroups": [
+        { "group": "Child",      "maxAge": 13,  "hpModifier": -4, "moveModifier": -0.5 },
+        { "group": "Adolescent", "maxAge": 18,  "hpModifier": -1, "moveModifier":  0.0 },
+        { "group": "YoungAdult", "maxAge": 36,  "hpModifier":  0, "moveModifier":  0.0 },
+        { "group": "MiddleAge",  "maxAge": 56,  "hpModifier": -1, "moveModifier":  0.0 },
+        { "group": "Elder",      "maxAge": 999, "hpModifier": -3, "moveModifier": -1.0 }
+      ],
+      "adultAge": 18,
+      "startingAge": { "min": 18, "max": 39 },
+
+      "body": {
+        "_comment": "Walking speed in tiles per game hour = tilesPerHourPerSpeed × MovementSpeed (MovementSpeed = baseMoveSpeed + DEX mod × movePerDexMod + age modifier). Carrying: comfortable limit carryKg + STR mod × carryKgPerStrMod (at least minCarryKg) and carryLitres (+ the tool), scaled by body weight for children. Up to overloadMax × the limit can be carried, losing overloadSlowdown of the speed per 1.0 over (never below minLoadSpeed). Body weight grows from birthWeightKg to adultWeightKg until adultAge; children younger than carriedUntilAge are carried by a parent and count towards their load.",
+        "baseHP": 8,          "hpPerConMod": 3,        "minHP": 1,
+        "baseMoveSpeed": 3.0, "movePerDexMod": 0.3,    "minMoveSpeed": 1.0,
+        "tilesPerHourPerSpeed": 4.0,
+        "carryKg": 25,        "carryKgPerStrMod": 4,   "minCarryKg": 10,  "carryLitres": 40,
+        "overloadMax": 2.0,   "overloadSlowdown": 0.6, "minLoadSpeed": 0.3,
+        "birthWeightKg": 3.5, "adultWeightKg": 70,     "carriedUntilAge": 2,
+        "baseStamina": 100,   "staminaPerConMod": 10,
+        "statMin": 3,         "statMax": 20
+      },
+
+      "inheritance": {
+        "_comment": "Child stat = parent average + random(-statVariance..+statVariance). Traits get +/- traitVariance.",
+        "statVariance": 2,
+        "traitVariance": 0.1
+      },
+
+      "needsDecay": {
+        "hunger": 2.5,
+        "hungerChild": 3.0,
+        "restIdle": 3.0,
+        "restMoving": 6.0,
+        "social": 0.5,
+        "safetyRecover": 2.0,
+        "staminaRecoverIdle": 5.0,
+        "staminaDrainMoving": 2.0
+      },
+
+      "damage": {
+        "_comment": "HP lost per hour while hunger or rest sits at 0.",
+        "starvationPerHour": 2,
+        "exhaustionPerHour": 1
+      },
+
+      "dailyHealing": { "amount": 1, "minHunger": 50, "minRest": 50 },
+
+      "reproduction": {
+        "_daysComment": "pregnancyDays, postpartumDays and conceptionChancePerDay count calendar days (individuals.json calendar), so a pregnancy is 9 months and births per year stay the same at any year length.",
+        "pregnancyDays": 270,
+        "childbirthDeathRisk": 0.05,
+        "childbirthRiskPerConMod": 0.01,
+        "newbornHunger": 90,
+        "birthCryLoudness": 0.6,
+        "_fertilityComment": "Daily conception chance for a fertile couple sleeping close together. A woman's main fertile years are femalePeakAge (19–35); outside them, within femaleFertileAge, the chance is offPeakFactor of it. Each parent's CON modifier adds conceptionChancePerConMod. Starving prevents conception. 0.0005 a day gives a couple who pair at 20 about 2.5 children (FamilyRules.ExpectedChildren: 2.4 pairing at 22, 2.9 at 18).",
+        "femaleFertileAge": { "min": 16, "max": 45 },
+        "femalePeakAge":    { "min": 19, "max": 35 },
+        "offPeakFactor": 0.25,
+        "maleFertileAge":   { "min": 16, "max": 65 },
+        "conceptionChancePerDay": 0.0005,
+        "conceptionChancePerConMod": 0.00005,
+        "postpartumDays": 180,
+        "pregnancyHungerMultiplier": 1.3
+      },
+
+      "aging": {
+        "_comment": "On each birthday: middle-aged lose 1 STR/DEX/CON and gain 1 WIS. Elders do the same every N years.",
+        "statChangePerStep": 1,
+        "elderStepEveryYears": 5,
+        "_lifespanComment": "Natural death: everyone gets a lifespan, drawn once, between lifeExpectancy + lifespanSpread.min and + lifespanSpread.max years (62-92), most likely lifeExpectancy (a triangular spread, so the average is about 75). They die of old age on that day. Settlers are drawn a lifespan longer than their age.",
+        "lifeExpectancy": 72,
+        "lifespanSpread": { "min": -10, "max": 20 }
+      },
+
+      "senses": {
+        "_comment": "hearingRange in tiles. Perception scales hearing and smell by +perceptionPerWisMod per WIS modifier. Comfort band is for sleeping.",
+        "hearingRange": 12,
+        "smellSensitivity": 1.0,
+        "perceptionPerWisMod": 0.1,
+        "comfortMinC": 8,
+        "comfortMaxC": 28
+      },
+
+      "names": {
+        "male":   [ "Aldric", "Bran", "Cedric", "Duncan", "Edmund", "Finn", "Gareth", "Harold", "Ivar", "Jorik" ],
+        "female": [ "Aelith", "Brigit", "Cora", "Della", "Edda", "Freya", "Gwen", "Hilda", "Ingrid", "Jorunn" ],
+        "family": [ "Ashwood", "Blackthorn", "Coldbrook", "Dunmoor", "Elmhurst", "Frostholm", "Greymount", "Harrow", "Ironside", "Kettlebrook" ]
+      }
+    }
+  ]
+}

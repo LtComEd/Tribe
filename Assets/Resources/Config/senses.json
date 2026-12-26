@@ -1,0 +1,24 @@
+{
+  "_comment": "World-level senses. Scents linger and fade; noises are instant (their loudness lives with whatever makes them: items.json gatherNoise, buildings.json workNoise, species birthCryLoudness, individuals waking.shoutLoudness).",
+
+  "scents": [
+    { "type": "Smoke",    "alarming": true,  "onlyWhenHungry": false, "wakeWeight": 1.0, "radius": 10, "decayPerHour": 0.2 },
+    { "type": "Blood",    "alarming": true,  "onlyWhenHungry": false, "wakeWeight": 0.8, "radius": 8,  "decayPerHour": 0.1 },
+    { "type": "Predator", "alarming": true,  "onlyWhenHungry": false, "wakeWeight": 1.2, "radius": 12, "decayPerHour": 0.3 },
+    { "type": "Food",     "alarming": false, "onlyWhenHungry": true,  "wakeWeight": 0.6, "radius": 6,  "decayPerHour": 0.25 },
+    { "type": "Rot",      "alarming": false, "onlyWhenHungry": false, "wakeWeight": 0.3, "radius": 5,  "decayPerHour": 0.02 }
+  ],
+
+  "temperature": {
+    "_comment": "Air temperature in °C = lerp(coldestC, hottestC, tile temperature) + season offset - nightDropC at night + warmth from the nearest finished building.",
+    "coldestC": -20,
+    "hottestC": 35,
+    "springOffsetC": 0,
+    "summerOffsetC": 6,
+    "autumnOffsetC": -3,
+    "winterOffsetC": -12,
+    "nightDropC": 6,
+    "nightStartHour": 21,
+    "nightEndHour": 6
+  }
+}

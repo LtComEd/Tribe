@@ -1,0 +1,59 @@
+{
+  "_comment": "Per terrain type. movementCost is the pathfinding weight for entering the tile (1 = open grass). standOn: people may stop here — to wander, idle, sleep or wait; false for water, which they only wade through when it saves enough walking (or to fish).",
+  "tiles": [
+    { "type": "DeepWater",    "passable": false, "buildable": false, "movementCost": 1.0, "standOn": false },
+    { "type": "ShallowWater", "passable": true,  "buildable": false, "movementCost": 4.0, "standOn": false },
+    { "type": "Sand",         "passable": true,  "buildable": true,  "movementCost": 1.5, "standOn": true },
+    { "type": "Grass",        "passable": true,  "buildable": true,  "movementCost": 1.0, "standOn": true },
+    { "type": "Forest",       "passable": true,  "buildable": true,  "movementCost": 1.8, "standOn": true },
+    { "type": "Mountain",     "passable": false, "buildable": false, "movementCost": 3.5, "standOn": true },
+    { "type": "Snow",         "passable": true,  "buildable": true,  "movementCost": 2.0, "standOn": true },
+    { "type": "Swamp",        "passable": true,  "buildable": false, "movementCost": 2.5, "standOn": true },
+    { "type": "Desert",       "passable": true,  "buildable": true,  "movementCost": 1.0, "standOn": true },
+    { "type": "Farmland",     "passable": true,  "buildable": true,  "movementCost": 1.0, "standOn": true }
+  ],
+  "plants": {
+    "_comment": "Trees (wood) and berry bushes live, age and spread; herds of game wander. Ages in game years (360 days).",
+    "trees": {
+      "_comment": "Sapling until youngAtYears, young tree until matureAtYears, tree until oldAtYears, then old tree until it dies (oldDeathChancePerYear). Wood grows from the previous stage's amount to the stage's own (saplingWood, youngWood, treeWood; oldWood once old); cut wood regrows woodRegrowPerYear. Cut below felledBelowWood, a tree is felled and leaves a stump. A dead tree keeps deadWoodShare of its wood (dry) and stands deadRotYears; a stump rots in stumpRotYears; then a sapling takes the spot with sproutChance. Trees and old trees seed a sapling on a free tile of growsOn within offspringRadius with offspringChancePerYear. Saplings and stumps can't be cut.",
+      "growsOn": ["Grass", "Forest"],
+      "youngAtYears": 3,
+      "matureAtYears": 12,
+      "oldAtYears": 60,
+      "oldDeathChancePerYear": 0.05,
+      "saplingWood": 5,
+      "youngWood": 40,
+      "treeWood": 150,
+      "oldWood": 200,
+      "woodRegrowPerYear": 20,
+      "felledBelowWood": 5,
+      "deadWoodShare": 0.6,
+      "deadRotYears": 8,
+      "stumpRotYears": 4,
+      "sproutChance": 0.3,
+      "offspringChancePerYear": 0.06,
+      "offspringRadius": 3
+    },
+    "bushes": {
+      "_comment": "A berry bush is young until oldAtYears. Young bushes hold youngBerries and regrow youngRegrowPerDay, old ones oldBerries and oldRegrowPerDay. Both spread to a free tile of growsOn within spreadRadius with spreadChancePerYear.",
+      "growsOn": ["Grass"],
+      "oldAtYears": 4,
+      "youngBerries": 50,
+      "youngRegrowPerDay": 0.8,
+      "oldBerries": 150,
+      "oldRegrowPerDay": 2.0,
+      "spreadChancePerYear": 0.05,
+      "spreadRadius": 1
+    },
+    "herds": {
+      "_comment": "Each hour a herd of game moves to a random neighbouring tile of roamsOn with moveChancePerHour (not onto buildings or another herd). Hunted below 1 animal, it is gone.",
+      "roamsOn": ["Grass", "Forest"],
+      "moveChancePerHour": 0.3
+    }
+  },
+  "pathfinding": {
+    "maxIterations": 4000,
+    "diagonalCostMultiplier": 1.414,
+    "roadSpeedFactor": 1.3
+  }
+}

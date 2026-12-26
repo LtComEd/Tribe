@@ -1,0 +1,93 @@
+using System;
+using System.Collections.Generic;
+
+/// <summary>
+/// Upgrades a loaded SaveGame, step by step, to SaveGame.CurrentFormatVersion
+/// before SaveGameMapper restores it (docs/SAVING.md, "Changing the format").
+///
+/// Every change to what is saved bumps CurrentFormatVersion and adds one
+/// step here, from the old version to the new: it works on the save's data
+/// classes only (fill a new field, convert a value, drop what is gone), so
+/// the restore code only ever sees the current format. Steps are never
+/// removed while their versions are still loadable; to stop supporting old
+/// saves, raise OldestLoadable and delete the steps below it.
+///
+/// Format 3 is the baseline (20 Dec 2026): saves from before it don't load.
+/// </summary>
+public static class SaveMigrations
+{
+    /// The oldest format that can still be loaded.
+    public const int OldestLoadable = 3;
+
+    /// Step from version N to N + 1, keyed by N.
+    static readonly Dictionary<int, Action<SaveGame>> Steps = new Dictionary<int, Action<SaveGame>>
+    {
+        { 3, Upgrade3To4 },
+        { 4, Upgrade4To5 },
+        { 5, Upgrade5To6 },
+        { 6, Upgrade6To7 },
+        { 7, Upgrade7To8 },
+    };
+
+    // 7 → 8: the event log is saved as structured entries. The old text
+    // lines ("[date] text") become entries with that date and text, not
+    // categorised (General) and about nothing in particular.
+    static void Upgrade7To8(SaveGame save)
+    {
+        if (save.eventLog == null) return;
+        var entries = new List<LogEntry>();
+        foreach (var line in save.eventLog)
+        {
+            if (line == null) continue;
+            var e = new LogEntry { category = LogCategory.General, text = line };
+            int close = line.StartsWith("[") ? line.IndexOf("] ", StringComparison.Ordinal) : -1;
+            if (close > 0) { e.date = line.Substring(1, close - 1); e.text = line.Substring(close + 2); }
+            entries.Add(e);
+        }
+        save.log = entries.ToArray();
+        save.eventLog = null;
+    }
+
+    // 6 → 7: BuildingSnapshot.frostBitten added. There was no frost before,
+    // so no field was hit: false is right, nothing to convert.
+    static void Upgrade6To7(SaveGame save) { }
+
+    // 5 → 6: BuildingSnapshot.seedSown added. Older saves had sowing in one
+    // trip, so no field has seed waiting: 0 is right, nothing to convert.
+    static void Upgrade5To6(SaveGame save) { }
+
+    // 4 → 5: a stump's quantity now counts the hours dug at it. Stumps were
+    // saved with 0, which means "not dug yet": nothing to convert.
+    static void Upgrade4To5(SaveGame save) { }
+
+    // 3 → 4: BuildingSnapshot.assignedBuilderId was dropped (unused). The JSON
+    // reader skips the field, so there is nothing to convert.
+    static void Upgrade3To4(SaveGame save) { }
+
+    /// Bring the save up to the current format; throws SaveFormatException if
+    /// it is too old, too new, or a step is missing.
+    public static void Upgrade(SaveGame save)
+    {
+        if (save.formatVersion > SaveGame.CurrentFormatVersion)
+            throw new SaveFormatException("This save was made by a newer version of the game (format " + save.formatVersion + ").");
+        if (save.formatVersion < OldestLoadable)
+            throw new SaveFormatException("This save was made by an older version of the game (format " + save.formatVersion
+                                          + ") and can no longer be loaded.");
+        while (save.formatVersion < SaveGame.CurrentFormatVersion)
+        {
+            Action<SaveGame> step;
+            if (!Steps.TryGetValue(save.formatVersion, out step))
+                throw new SaveFormatException("No upgrade from save format " + save.formatVersion + ".");
+            step(save);
+            save.formatVersion++;
+        }
+    }
+
+    /// For tests: is there a step from every loadable version to the current one?
+    public static bool CoversAllVersions()
+    {
+        for (int v = OldestLoadable; v < SaveGame.CurrentFormatVersion; v++)
+            if (!Steps.ContainsKey(v)) return false;
+        return true;
+    }
+}

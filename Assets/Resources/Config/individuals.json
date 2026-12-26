@@ -1,0 +1,283 @@
+{
+  "_comment": "How individuals think and behave: need thresholds, daily schedule, job behaviour, and how new people are generated. Needs run 0 (critical) to 100 (satisfied).",
+
+  "startingNeeds": { "hunger": 80, "rest": 95, "safety": 70, "social": 50, "fulfillment": 50 },
+
+  "thresholds": {
+    "seekFood": 35,
+    "hungryStatus": 30,
+    "isStarving": 20,
+    "starvingAlarm": 15,
+    "starvingStatus": 10,
+    "eatUntil": 90,
+    "isExhausted": 15,
+    "wellRested": 90,
+    "inDanger": 25,
+    "lonely": 25
+  },
+
+  "calendar": {
+    "_comment": "The year's length in play. Dates run over 12 months of 30 calendar days, but only playedDaysPerYear days are played, spread evenly over the months (each starts on the 1st); the days in between are skipped. Every played day has its full 24 hours, so work, meals and sleep keep their rhythm. 150 makes a year one hour of play at 1 real second per game hour (SimulationManager.secondsPerGameHour). Rules about the year count calendar days, so they keep their share of the year: pregnancy (270 = 9 months), postpartum, mourning, crop growth (growDays), grain storage (grainStorageDays) and shelf lives (items.json). Rules about the day stay per played day: needs, work hours, regrowth per day, carryDays, shortageDays. Plant ages and yearly chances (tiles.json) run per played year.",
+    "playedDaysPerYear": 150
+  },
+  "water": {
+    "_comment": "Everyone but the little ones being carried (they get water from their food) needs homeLitresPerDay while at home, drawn from the home's water (huts hold buildings.json waterCapacityL), and outsideLitresPerDay while out, drunk from their flask (flaskLitres). At home the drinking share (outsideLitresPerDay) comes from the flask if the home is dry. Without enough to drink, thirst (0-100) rises by thirstPerHourDry; at 100 it costs dehydrationPerHour HP an hour (faster than starving); above 50 nobody heals. People go for water when the flask is below refillFlaskBelowL or thirst reaches seekWaterAtThirst: home water, a well, or the edge of a river or lake within searchRadius tiles. A home below homeRefillBelowShare of its capacity asks its tenants to carry water home, bucketLitres a trip, from the nearest well or shore.",
+    "homeLitresPerDay": 10, "outsideLitresPerDay": 2, "flaskLitres": 4, "refillFlaskBelowL": 1,
+    "seekWaterAtThirst": 30, "urgentThirst": 70, "thirstPerHourDry": 3, "thirstRecoverPerHour": 25,
+    "dehydrationPerHour": 3, "bucketLitres": 20, "homeRefillBelowShare": 0.6, "searchRadius": 40
+  },
+
+  "schedule": {
+    "_comment": "24h clock. Sleep window wraps past midnight.",
+    "sleepStartHour": 21,
+    "sleepEndHour": 6,
+    "workStartHour": 6,
+    "workEndHour": 20
+  },
+
+  "sleep": {
+    "_comment": "restPerHour 12.5: eight hours of sleep take Rest from empty to full. At night a sleeper sleeps on until the sleep window ends (schedule.sleepEndHour), at most maxHours (maxHoursWhenExhausted when exhausted); a daytime nap ends at wakeAtRest. At collapseAtRest or below (keep it at least species restMoving, the most Rest lost in an hour), people pass out where they stand. Starving, cold, noise, smell or a shake wake anyone.",
+    "maxHours": 9,
+    "maxHoursWhenExhausted": 12,
+    "restPerHour": 12.5,
+    "staminaPerHour": 20,
+    "wakeAtRest": 95,
+    "collapseAtRest": 6
+  },
+
+  "foraging": {
+    "_comment": "Searched in order when hungry and no home, dump or pile has food. Food eaten straight off the ground restores rawNutritionPerUnit per unit.",
+    "targets": [
+      { "resource": "Berries",  "searchRadius": 30 },
+      { "resource": "WildGame", "searchRadius": 40 },
+      { "resource": "Fish",     "searchRadius": 30 }
+    ],
+    "rawNutritionPerUnit": 8
+  },
+
+  "gathering": {
+    "baseAmountPerAction": 5,
+    "skillGainPerAction": 0.3,
+    "skillToEfficiencyDivisor": 100,
+    "searchRadius": 70,
+    "_unreachableComment": "When no path exists to a resource tile, skip that tile for this many hours. Try at most pathAttemptsPerDecision tiles per decision.",
+    "unreachableMemoryHours": 24,
+    "pathAttemptsPerDecision": 3,
+    "_minTileAmountComment": "A tile with less than minTileAmount left is scraps: when gathering or foraging, a fuller tile at most scrapDetourTiles further away is chosen instead. Further than that, the scraps will do.",
+    "minTileAmount": 2,
+    "scrapDetourTiles": 6
+  },
+
+  "jobs": [
+    { "_comment": "Farmer and Carpenter are handled in code. Jobs not listed here fall back to idleTasks.",
+      "job": "Woodcutter", "resource": "Wood",     "skill": "Woodcutting" },
+    { "job": "Gatherer",   "resource": "Berries",  "skill": "Foraging" },
+    { "job": "Forager",    "resource": "Berries",  "skill": "Foraging" },
+    { "job": "Hunter",     "resource": "WildGame", "skill": "Hunting" },
+    { "job": "Miner",      "resource": "Stone",    "skill": "Mining" },
+    { "job": "Fisher",     "resource": "Fish",     "skill": "Fishing" }
+  ],
+
+  "idleTasks": [
+    { "job": "Idle", "resource": "Berries", "skill": "Foraging" },
+    { "job": "Idle", "resource": "Wood",    "skill": "Woodcutting" }
+  ],
+
+  "building": { "searchRadius": 20, "hoursPerVisit": 1 },
+
+  "relationships": {
+    "_comment": "Each hour two people spend within socialRadius tiles of each other (awake or asleep), both gain affection, scaled up by the other's CHA and COM modifiers. When two unpartnered, compatible adults both reach partnerThreshold they become partners. Close relatives never pair.",
+    "socialRadius": 3,
+    "affectionPerHourNearby": 0.5,
+    "attractionPerMod": 0.15,
+    "minAffection": -100,
+    "maxAffection": 100,
+    "partnerThreshold": 60,
+    "minPartnerAge": 16,
+    "maxAgeGapYears": 15,
+    "mourningDays": 60,
+    "_mourningComment": "mourningDays are calendar days (2 months), however many of them are played.",
+    "conceptionMaxDistance": 3
+  },
+
+  "idle": {
+    "_comment": "Passing time when there is nothing else to do (any time of day, lowest priorities): below chatBelowSocial Social, walk over to the nearest awake person within chatRadius tiles and chat for the rest of the hour — both gain socialPerChat Social and affectionPerChat × an hour nearby's affection. Otherwise loiter: stroll up to loiterRadius tiles with loiterChance, or just stand about.",
+    "chatBelowSocial": 70,
+    "chatRadius": 12,
+    "socialPerChat": 12,
+    "affectionPerChat": 2,
+    "loiterChance": 0.4,
+    "loiterRadius": 3,
+    "_singlesComment": "In free time, awake and with nothing else to do, a single adult (no partner) goes to the camp fire and passes the time within singlesByTheFireRadius tiles of it, with singlesByTheFireChance each time they decide; there they meet the other singles. Only once the camp fire is built.",
+    "singlesByTheFireChance": 0.8,
+    "singlesByTheFireRadius": 3
+  },
+
+  "tasks": {
+    "_comment": "Everything a creature does is a task with a priority. When it decides, the highest-priority task it can start wins: its needs and routine (alarm, eat, sleep, housekeeping, work, wander), orders and other tasks on the tribe's board (order, careForChild), and the task it last put aside. Buildings post tasks for the people they need (BuildingTasks): sites to build and materials to bring (carpenters), workshops to work (their worker) and stock to fill (e.g. hunters for the butchery) at jobTask; goods to carry from a workshop to a stockpile at haul (any adult); homes to restock at housekeeping (their tenants). Job tasks are only taken in work hours and within the day's job hours. Eating and sleeping interrupt an active task when hunger or rest fall below urgentHunger / urgentRest and the need beats the task by preemptMargin; the interrupted task is paused and resumed later (at most maxPaused kept, dropped after pausedHours). Board tasks are chosen by priority − distancePenalty per tile + skillBonus per skill point (+ claimedBonus for one already taken). Player orders expire after orderExpiryHours (0 = never).",
+    "_timingComment": "When each kind of task may be done: Work (in work hours; with a job, within the day's job hours), Recreation (free time: outside work hours, after the day's job hours, or any time without a job) or DayRound (any time).",
+    "timing": { "alarm": "DayRound", "eat": "DayRound", "careForChild": "DayRound", "sleep": "DayRound", "order": "DayRound", "jobTask": "Work", "haul": "Work", "work": "Work", "unload": "DayRound", "housekeeping": "Recreation", "chat": "DayRound", "wander": "Recreation", "idle": "DayRound", "clean": "Work" },
+    "priorities": { "alarm": 90, "eat": 80, "careForChild": 75, "sleep": 70, "order": 60, "jobTask": 55, "housekeeping": 50, "haul": 45, "clean": 42, "work": 40, "chat": 12, "wander": 10, "idle": 5 },
+    "preemptMargin": 10,
+    "urgentHunger": 15,
+    "urgentRest": 10,
+    "_standingComment": "People walk through each other but never stand still on the same tile (someone carried excepted). A taken tile sends them to the nearest free one within standingSearchRadius.",
+    "standingSearchRadius": 3,
+    "_haulComment": "People without a job carry goods lying on the ground to a stockpile only from within haulMaxWalkHours' walk of where they are (not half a day away); player orders excepted.",
+    "haulMaxWalkHours": 2,
+    "_cleanComment": "Spoiled food stays where it spoiled (a pile, a home, a shop) and takes up room until someone without a job walks there and clears it away; a building asks for that once it holds cleanAtSpoiled.",
+    "cleanAtSpoiled": 10,
+    "maxPaused": 3,
+    "pausedHours": 24,
+    "distancePenalty": 0.2,
+    "_siteOrderComment": "Building sites are built in the order they were planned: a site loses siteOrderPenalty priority for each open site planned before it (2 = 10 tiles of distance), at most 4 sites' worth, recomputed every hour. Kept small, so a site's tasks (jobTask) stay above routine work.",
+    "siteOrderPenalty": 2,
+    "skillBonus": 0.05,
+    "claimedBonus": 5,
+    "orderExpiryHours": 72
+  },
+
+  "farming": {
+    "_comment": "Gatherers whose foraging skill and intelligence are both above the tribe's average farm. Fields (FarmPlot, 3×3 fertile grass) are laid out for peoplePerField settlers each; a farmer gathers seed from wild grain (or uses stored seed or wheat) and sows seedPerField in the sowingMonths — March, April, August and September, so the harvests (June–July and November, or March after a late sowing) come about half a year apart. The frost comes on the first played day of frostMonth (December): a field still growing then loses frostLoss of its harvest when it ripens, and ripe wheat still on a field loses that share at once. A field sown in September rarely ripens before the frost (it rests in winter and ripens in March with half the harvest); wheat keeps a year (shelfLifeDays 360), so a harvest lasts well past the next one. Wheat grows growDays (calendar days: a season at any year length), not in winter, then wheatPerHarvest ripens on the field for anyone to harvest. A field feeds peoplePerField year round: 5 people × 3 wheat a played day (60 hunger ÷ 20 per bread) × 75 played days between harvests (180 calendar days at 150 played days a year) = 1,125. A ripe harvest the grain stores have no room for waits on the field. Grain stores are planned for grainStorageDays (calendar days) of wheat for everyone.",
+    "growDays": 90,
+    "sowingMonths": [3, 4, 8, 9],
+    "frostMonth": 12,
+    "frostLoss": 0.5,
+    "seedPerField": 60,
+    "wheatPerHarvest": 1125,
+    "peoplePerField": 5,
+    "grainStorageDays": 180
+  },
+  "monitor": {
+    "_comment": "Watching for strange behaviour behind the scenes (SimulationMonitor → the diagnostics log: a file and the F12 debug panel in Unity, never the chronicle). An issue is reported when it starts, again every remindEveryHours while it lasts, and as resolved once gone for resolveAfterHours. staleClaimHours: a board task marked as being done by someone who isn't doing it, or someone working on a task the board no longer has. staleOpenHours: a board task nobody took (Info if someone could, a warning if nobody can). claimChurnPerDay: a task given up within a minute of being taken this often in a day (a loop). failedTasksPerDay: someone giving up on tasks this often in a day. taskBacklog: too many tasks on the board. stuckHours: walking all the time but on the same tile. stepChangesPerHour: a brain changing what it does this often in an hour (60 ticks). starvingHours / starvingWithFood: someone awake and starving this long while the tribe has this much food. parchedHours: parched this long. stalledSiteDays: a site with its materials and cleared, or a field ready in sowing time, without progress. waitingSiteDays: a site waiting for materials (Info only). The monitor only reads: the game runs the same with enabled false.",
+    "enabled": true,
+    "remindEveryHours": 24,
+    "resolveAfterHours": 3,
+    "staleClaimHours": 4,
+    "staleOpenHours": 72,
+    "claimChurnPerDay": 12,
+    "failedTasksPerDay": 8,
+    "taskBacklog": 150,
+    "stuckHours": 2,
+    "stepChangesPerHour": 40,
+    "starvingHours": 3,
+    "starvingWithFood": 20,
+    "parchedHours": 6,
+    "stalledSiteDays": 5,
+    "waitingSiteDays": 10
+  },
+  "burial": {
+    "_comment": "The dead are buried outside the camp: the first grave on a random free tile graveDistance tiles from the camp centre, later graves on the nearest free tile to it (within graveSearchRadius). An adult carries the body there and digs and fills the grave (digHours, buryPriority, buryTiming); graves can't be built on. Then the carpenter carries gravestoneStone stone to the grave and carves a gravestone with the name, birth date and death date (carveHours, as a job task). Relatives (partner, parents, children, brothers and sisters, grandparents and grandchildren) and friends (affection at least friendAffection) gather at the grave for the funeral: the next day at ceremonyHour (or later today if there is time), for ceremonyHours; they set out gatherLeadHours before, at mournPriority, and each hour there restores socialPerCeremonyHour Social.",
+    "graveDistance": 20,
+    "graveSearchRadius": 10,
+    "digHours": 2,
+    "buryPriority": 58,
+    "buryTiming": "DayRound",
+    "gravestoneStone": 5,
+    "carveHours": 3,
+    "ceremonyHour": 18,
+    "ceremonyHours": 1,
+    "gatherLeadHours": 2,
+    "mournPriority": 72,
+    "friendAffection": 30,
+    "socialPerCeremonyHour": 20
+  },
+
+  "meals": {
+    "_comment": "Wherever people eat their fill (home, a pile, food on the ground), they also pack food for carryDays of their own hunger plus that of a child they carry (best food first), and eat from it first when hungry — so a day's work needs no walk back to eat. Packed food weighs like any load and spoils like any food.",
+    "carryDays": 1,
+    "startingFood": "Bread",
+    "_whereComment": "Hungry people prefer to eat at home or by the camp fire (their packed meals, or food lying there) when it is at most homeOrFireWithinHours' walk away — homeOrFireWithinHoursWorking in work time. Otherwise they eat their packed meals where they are, and only then walk to a pile.",
+    "homeOrFireWithinHours": 1,
+    "homeOrFireWithinHoursWorking": 0.25
+  },
+  "foodSupply": {
+    "_comment": "What food is worth gathering. Food is counted in hunger restored (raw goods by what they cook into: game, raw meat → cooked meat; wheat → bread) across the tribe store, every building and what people carry. While there is other food, a limit's items are gathered only up to `share` of all food. When the food lasts fewer than shortageDays, the share rises in step with the shortage, up to all of it when the food is gone (15 days left: 0.1 → 0.55). With spoilLimit the items also aren't gathered while the tribe has more than it eats before they spoil: mealShare of everyone's daily hunger × the shortest shelf life among them (meat: 25 people × 60 × 0.5 × 6 played days (14 calendar days) = 4,500, about 225 cooked meat). Berries and meat both at 0.1 means that, without bread, the two keep each other down until food runs short: the stores settle at about two weeks of food, so little spoils.",
+    "shortageDays": 30,
+    "limits": [
+      { "name": "berries", "items": ["Berries"], "share": 0.1, "spoilLimit": true, "mealShare": 1 },
+      { "name": "meat", "items": ["WildGame", "RawMeat", "CookedMeat"], "share": 0.1, "spoilLimit": true, "mealShare": 0.5 }
+    ]
+  },
+  "statistics": {
+    "_comment": "The stock graph (wood, food, clay in store): a reading every sampleEveryHours game hours, the last samplesKept kept (240 × 6 h = 60 days).",
+    "sampleEveryHours": 6,
+    "samplesKept": 240
+  },
+  "labour": {
+    "_comment": "Each quota gives share x living adults (rounded up) one of its roles, filled in turn by idle adults with the best matching skill; the job's tool (items.json) comes with it. People with a job spend jobHoursPerDay hours a day on it (in work hours), then have the day off. Builders for building sites are assigned separately (the best at Carpentry).",
+    "jobHoursPerDay": 9,
+    "_childComment": "Children from childWorkAge help like adults without a job (gathering, carrying goods to the piles); younger ones only eat, sleep, play and chat. Jobs and building work stay for adults.",
+    "childWorkAge": 8,
+    "_settlerJobsComment": "Given to the best-skilled adults when the tribe settles, before the quotas: a hunter for the butchery and a farmer for the fields (the Hoe comes with the job). They count towards the food quota.",
+    "settlerJobs": [ { "job": "Hunter", "skill": "Hunting" }, { "job": "Farmer", "skill": "Farming" } ],
+    "_quotasComment": "A quota's roles are filled in their order: with 3 slots in the food quota, the first 3 roles (2 gatherers and a hunter); people already holding a listed role (the settlers' hunter and farmer) count.",
+    "quotas": [
+      { "share": 0.1, "roles": [ { "job": "Woodcutter", "skill": "Woodcutting" } ] },
+      { "share": 0.1, "roles": [ { "job": "Gatherer", "skill": "Foraging" },
+                                 { "job": "Hunter",   "skill": "Hunting" },
+                                 { "job": "Gatherer", "skill": "Foraging" },
+                                 { "job": "Farmer",   "skill": "Farming" } ] }
+    ],
+    "_workplacesComment": "One worker per workplace building (planned or finished), chosen from idle adults by skill.",
+    "workplaces": [ { "building": "Butchery", "job": "Butcher", "skill": "Hunting" } ]
+  },
+
+  "housing": {
+    "_comment": "Homeless members move into the nearest finished dwelling with room within homeSearchRadius (a partner's or parent's home first). People walk home to eat or sleep if it is within homeRadius. A home aims for foodPerTenant food per tenant and firewood for woodTargetHours of a cold night; in work hours tenants fetch supplies from the tribe store once a stock falls below restockBelow of its target, but never for less than minCarry. A home that cooks keeps at least cookingWood firewood, even in summer.",
+    "homeSearchRadius": 60,
+    "homeRadius": 25,
+    "foodPerTenant": 15,
+    "woodTargetHours": 36,
+    "restockBelow": 0.5,
+    "minCarry": 2,
+    "cookingWood": 10,
+    "_householdComment": "A household is usually a pair of grandparents, their child with a partner, and that couple's children: a hut takes 4 adults and 8 people in all (buildings.json adultLimit, occupantLimit), so with the grandparents there is room for 4 children. With more children the grandparents move to a home of their own. Grown children with a partner move out to their own home. Parents older than elderAge whose children are all grown may move in with one of them (elderMoveInChancePerDay, when there is room). Moving out waits for an empty home; the planner builds huts for those waiting.",
+    "elderAge": 60,
+    "elderMoveInChancePerDay": 0.1
+  },
+
+  "waking": {
+    "_comment": "A noise, smell, touch or cold/heat wakes a sleeper when its felt intensity reaches the threshold. The threshold slides from light to deep with sleep depth (0-1). Depth grows with missing rest, so sleep gets lighter towards morning. Below thermalWakeMinRest Rest, cold and heat can't wake a sleeper: they are too tired to notice.",
+    "lightSleepThreshold": 0.15,
+    "deepSleepThreshold": 0.7,
+    "tirednessDepthWeight": 1.0,
+    "exhaustedDepthBonus": 0.3,
+    "coldDiscomfortPerDegree": 0.05,
+    "heatDiscomfortPerDegree": 0.05,
+    "thermalWakeMinRest": 30,
+    "shakeStrength": 2.0,
+    "restlessHoursAfterWaking": 1,
+    "comfortSearchRadius": 15,
+    "safetyLossOnAlarm": 20,
+    "raiseAlarmRadius": 10,
+    "shoutLoudness": 0.9
+  },
+
+  "wander": { "chance": 0.3, "radius": 5, "attempts": 10 },
+
+  "generation": {
+    "families": {
+      "_comment": "Settlers arrive as households: a pair of grandparents (old enough — elderAge — to live with their grown child), one of their children with a partner, and that couple's children — childTrials coin flips at childChance (5 × 0.5 = 2.5 on average), born while the mother was 19–35. The last household is cut short to make the number. enabled false: unrelated adults.",
+      "enabled": true,
+      "grandparentAge": { "min": 60, "max": 70 },
+      "parentAge": { "min": 26, "max": 38 },
+      "childTrials": 5,
+      "childChance": 0.5
+    },
+    "personality": {
+      "aggression": { "min": 0.0, "max": 1.0 },
+      "ambition":   { "min": 0.0, "max": 1.0 },
+      "loyalty":    { "min": 0.3, "max": 0.8 },
+      "curiosity":  { "min": 0.0, "max": 1.0 },
+      "empathy":    { "min": 0.0, "max": 1.0 },
+      "caution":    { "min": 0.0, "max": 1.0 }
+    },
+    "_startingStockComment": "What the settlers bring, laid down by the camp fire: wood for the camp fire and the first sites, some stone (the well takes 12), a little food.",
+    "startingStock": [ { "resource": "Wood", "amount": 100 }, { "resource": "Stone", "amount": 20 },
+                       { "resource": "RawMeat", "amount": 30 }, { "resource": "Berries", "amount": 20 } ],
+    "startingSkillPool": [ "Farming", "Hunting", "Woodcutting", "Foraging", "Carpentry", "Cooking" ],
+    "primarySkill":   { "min": 20, "max": 49 },
+    "secondarySkill": { "min": 5,  "max": 19 }
+  }
+}
