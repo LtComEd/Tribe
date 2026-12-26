@@ -1,69 +1,49 @@
 # Development setup: getting the code, compiling, testing, simulating, delivering
 
-How Claude works on Tribe, so any chat in this project can continue the same
-way. Rewritten 25 Dec 2026 after feedback from a second chat
-(`claude/DOC_FEEDBACK.md`). Current state (snapshot, what is merged, what
-waits for the user): **`claude/STATUS.md`**. Which files to read for a task,
-and step-by-step recipes: **`docs/RECIPES.md`**.
+How Claude works on Tribe, so any chat can continue the same way. Updated
+26 Dec 2026: the repo is on GitHub and chats work in it with git. Current
+state (what is merged, what waits for the user): `claude/STATUS.md` in the
+claude.ai project. Which files to read for a task and step-by-step recipes:
+`docs/RECIPES.md`.
 
 ## 1. Where the code lives
 
-| Place | What | Use it for |
-|---|---|---|
-| The user's PC "achim-desktop", `E:\Unity\repos\Tribe` | **the real repo** (Unity 6 project, git); the only copy with every `.meta`, scene and setting | The user commits and pushes himself. Claude reaches it through the device bridge (`mcp__remote-devices__*`) only while the PC is online. |
-| GitHub `LtComEd/Tribe` (public) | the shared copy **once the user pushes** (decided 25 Dec 2026). Until then it holds a version from March: **don't use it** until `claude/STATUS.md` says it is current. | `git clone`, the fastest way to get a tree on disk |
-| `Tribe-repo-*.zip` in the project's **files** (an upload, not a doc) | the full tree, when the user has uploaded one (STATUS names the current one) | `project_read` saves an uploaded zip **to disk**, see §2 |
-| `source/*.cs.txt`, `source/SIGNATURES.txt`, `config/`, `docs/` in the project | the code as searchable text | **reading and searching only**. A project doc comes back as text in the chat, and a chat can't save 1.4 MB of text to disk except by retyping it. |
-| The chat's sandbox (`/home/claude/...`) | a working copy | every chat starts **empty** |
+| Place | What |
+|---|---|
+| **GitHub `LtComEd/Tribe`** (public), branch `main` | **the shared repo.** Every chat clones it and delivers by pushing. |
+| The user's PC, `E:\Unity\repos\Tribe` | his working copy with Unity. He pulls what chats push, tests in Unity, and pushes his own changes (scenes, settings). |
+| The claude.ai project "Game" | the shared notebook: PROJECT_GUIDE, STATUS, DIRECTION, HANDOVER, the concept docs. No code. |
+| The chat's sandbox | `/home/claude/tribe`, a clone; every chat starts empty |
 
-**How the 22 Dec rebuild was "tested":** in the chat that made the bundles,
-from its own copy of the bundles on disk, not through `project_read`. That
-proved the bundles are complete, but not that a new chat can get them onto
-disk. It can't (the feedback is right), so §2 doesn't use them.
-
-**Don't build against stand-ins of the game's classes.** If no route in §2
-works, stop and ask the user for the zip.
+**One chat works at a time** (the user's decision, `claude/DIRECTION.md`),
+with a handover as in `claude/HANDOVER.md`.
 
 ## 2. A fresh sandbox, step by step
 
 ```bash
-# 1. Tools (Ubuntu). Tested: mono 6.8, NUnit 2.6.4; apt works in a chat sandbox.
+# 1. Tools (Ubuntu). Tested: mono 6.8, NUnit 2.6.4.
 apt-get update && apt-get install -y mono-mcs mono-devel nunit-console git
-pip install --break-system-packages opencv-python-headless    # previews only
+pip install --break-system-packages opencv-python-headless    # art previews only
 ```
 
-2. **Get the tree.** Take the first route that works:
+2. **Get push access and clone.** Call the `add_repo` tool with owner
+   `LtComEd`, repo `Tribe`, access `push`, and run the clone command it
+   returns (into `/home/claude/tribe`, with a long timeout). Then
+   `register_repo_root`. If push access is refused, a plain read-only clone
+   still works:
+   `GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/LtComEd/Tribe /home/claude/tribe`.
+   Deliver as a zip then (§8).
 
-   | Route | How |
-   |---|---|
-   | a. GitHub (once STATUS says it is current) | `GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://github.com/LtComEd/Tribe /home/claude/proto/src` (read-only, no account needed) |
-   | b. Zip in the project's files | `Projects project_info` lists the uploads. `project_read` on `Tribe-repo-….zip` saves it to disk and returns the path. Then `mkdir -p /home/claude/proto/src && cd /home/claude/proto/src && unzip -q <path>` |
-   | c. The PC (bridge online) | stage the repo from `E:\Unity\repos\Tribe` (`device_stage_files`), skipping `Library/`, `Temp/`, `Logs/` |
-   | d. A zip attached to the chat | ask the user, then unzip as in b |
+3. **Name yourself in git:**
+   `git -C /home/claude/tribe config user.name "Claude" && git -C /home/claude/tribe config user.email "noreply@anthropic.com"`
 
-   After the clone or unzip, check that the tree is there. If it isn't, stop:
-   ```bash
-   test -f /home/claude/proto/src/Assets/Scripts/Core/Simulation/SimulationContext.cs \
-     || echo "NO TREE: stop and ask the user for Tribe-repo.zip"
-   ```
+4. **Build and test:** `cd /home/claude/tribe && tools/runtests.sh`. Expect
+   the count in STATUS (555 on 26 Dec): `Errors: 0, Failures: 0`, about
+   15 s. If it differs, stop and tell the user before changing anything.
 
-3. **Get the tools.** `tools/*` are small docs: `project_read` each one, then
-   save the text with the Write tool under `/home/claude/tools/` with the
-   same name, and `chmod +x /home/claude/tools/*.sh`.
-
-4. **Track your own changes:**
-   `cd /home/claude/proto/src && git init -q 2>/dev/null; git add -A && git commit -qm "base: <snapshot from STATUS>"`.
-   On a GitHub clone, make a branch instead: `git switch -c <topic>`.
-
-5. **Build and test:** `/home/claude/tools/runtests.sh`. Expect the count in
-   STATUS (555 at the 25 Dec snapshot): `Errors: 0, Failures: 0`, about 20 s.
-
-6. **Unmerged work** (`unmerged/<name>/` in the project) isn't in the tree.
-   Lay it over the tree only when your task is to merge it (see its doc).
-
-The tree has no `Library/`. `ProjectSettings/`, `Packages/` and scenes come
-along with routes a–c. The test `.csproj` is git-ignored, and `dotnet test`
-needs NuGet, which the sandbox can't reach, so always use mono here.
+The tools are in the repo (`tools/`, outside `Assets/`, so Unity ignores
+them). The test `.csproj` is git-ignored and `dotnet test` needs NuGet,
+which the sandbox can't reach, so always use mono here.
 
 ## 3. Two layers and what can be checked where
 
@@ -74,7 +54,7 @@ needs NuGet, which the sandbox can't reach, so always use mono here.
 | Tests | `Tests/TribeGame.Core.Tests/**` | no | compiled with Core |
 
 ```bash
-cd /home/claude/proto/src && mcs --parse $(find Assets/Scripts -name "*.cs" -not -path "*/Core/*")   # silent = OK
+cd /home/claude/tribe && mcs --parse $(find Assets/Scripts -name "*.cs" -not -path "*/Core/*")   # silent = OK
 ```
 
 Unity can't run here. Anything only Unity shows (scene wiring, Inspector
@@ -171,7 +151,8 @@ Things to look at: `sim.Tribe.Members` (`IsAlive`, `Sheet`, `Brain`),
 `sim.Grid.Buildings` (`isConstructed`, `buildingType`), `sim.Stocks.Measure()`
 (food, wood, clay), `sim.Burials.Graves`, `sim.EventLog.Entries` (the
 chronicle, grouped by `code`), and `sim.Diagnostics.Entries` / `.WithCode(..)`.
-`tools/ZzYear.cs` does all of this for seeds 3, 7 and 11.
+`tools/ZzYear.cs` does all of this for seeds 3, 7 and 11 (copy it into the
+tests, as the fingerprint).
 
 A played year on a 200 map took **about 45 minutes of wall time** per seed
 here, two seeds side by side (NUnit reports 4–5 min), far longer than one
@@ -204,7 +185,7 @@ The fingerprint's 666 and 552 diagnostics after 60 days are almost all
 
 **Determinism fingerprint** (`tools/ZzFingerprint.cs`): seeds 7 and 11, 60
 days, 200 map, hashes the whole save JSON; about 6 minutes. Copy it into
-the tests, run it before and after, and compare: the Q lines must be
+the tests (`cp tools/ZzFingerprint.cs Tests/TribeGame.Core.Tests/`), run it before and after, and compare: the Q lines must be
 identical. Baseline at the 25 Dec snapshot:
 
 ```
@@ -241,56 +222,49 @@ EXTRA_ART="$REPO/Assets/Scripts/World/EntranceArt.cs" \
 - If new art needs a Unity API that `UnityFake.cs` lacks, add a small working
   stand-in there. Never change real art to suit the fake.
 
-## 8. Delivering to the user
+## 8. Delivering: git
 
-1. Commit in the sandbox (one commit per request, plain-English message).
-   Sandbox commit hashes are **not** the user's commits.
-2. **PC online:** stage the files you'll change from `E:\Unity\repos\Tribe`
-   and compare them with your base. If the user edited one, merge; **never
-   overwrite his edits**. Write with `device_commit_files` and list what was
-   written. Deleting files needs his yes.
-3. **PC offline:** zip only the changed and new files with their repo paths
-   (`<Topic>-changed-files.zip`), send it with SendUserFile, and list deleted
-   files in the message.
-4. **Once GitHub is current** (STATUS): push a branch and let the user merge,
-   **if** the chat has push access. Pushing needs the user to connect GitHub
-   for Claude (`claude.ai/customize/connectors/integration-github`), and auto
-   mode may still refuse; in that case deliver as in 2 or 3.
-5. In the message: what changed, the test count, what is "not yet run in
-   Unity", and what was noticed but not fixed.
-6. Update in the same change: `docs/OPEN_POINTS.md`, `docs/ARCHITECTURE.md`,
+1. **Start each piece of work from the newest `main`:**
+   `git fetch origin main && git switch -c claude/<topic> origin/main`.
+   If the clone is shallow and you need history, see the instructions
+   `add_repo` returned (`--unshallow`).
+2. Work, test, update the docs (step 5). Commit in small steps with
+   plain-English messages that say what and why.
+3. **New files under `Assets/`:** run `python3 tools/newmeta.py` before
+   committing, so every new file and folder has its `.meta`. Commit the
+   `.meta` files with them. Unity would otherwise make its own on the PC,
+   and the user's next pull would clash with them.
+   `python3 tools/newmeta.py --check` must print nothing.
+4. **Add new files explicitly** (`git add -A`, then `git status` to check):
+   a commit without the new files is the commonest broken delivery.
+5. Update in the same branch: `docs/OPEN_POINTS.md`, `docs/ARCHITECTURE.md`,
    `docs/CLASS_REFERENCE.md`, `docs/SAVING.md` (format), `docs/CONFIG.md`
-   (fields), `docs/GRAPHICS.md` / `docs/ART_STYLE.md` (art), and
-   `claude/STATUS.md`.
+   (fields), `docs/GRAPHICS.md` / `docs/ART_STYLE.md` (art).
+6. `git push -u origin claude/<topic>`. The user merges the branch into
+   `main` on GitHub and pulls on his PC. Never push to `main` unless the
+   user has said so for this delivery. Deleting a remote branch may be
+   refused by the connection; leave that to the user.
+7. In the message: the branch, what changed and why (one line on which part
+   of DIRECTION it serves), the test count, what is "not yet run in Unity",
+   and what was noticed but not fixed.
+8. Update `claude/STATUS.md` in the project.
 
-## 9. Keeping this project current
+**Without push access:** zip the changed and new files (with their `.meta`
+files and repo paths), send it with SendUserFile, and list deleted files.
+The user unpacks it into his folder, commits and pushes.
 
-After a delivered change:
+Pushing branches doesn't change the claude.ai project; only STATUS (and
+plans) are updated there.
 
-```bash
-python3 /home/claude/tools/bundle.py /home/claude/proto/src /tmp/upload "<snapshot label>"
-```
-
-This writes `source/*.cs.txt`, `source/SIGNATURES.txt`, `config/` and
-`docs/`. Upload only the changed ones with `Projects project_write`
-(`local_path`) to the same path. Writing to an existing path whose text
-isn't in the chat's context is refused once, and the refusal shows the old
-text; check it, then repeat the call. Then update `claude/STATUS.md`.
-
-Every write invalidates the cache for all chats in the project, so batch the
-writes and skip unchanged files. Work that isn't merged goes under
-`unmerged/<name>/` (same layout, never inside `source/`), with a doc that
-says so.
-
-## 10. The tools (`tools/` in the project)
+## 9. The tools (`tools/` in the repo)
 
 | File | What |
 |---|---|
-| `runtests.sh` | compile Core + tests with mcs, run NUnit |
+| `runtests.sh` | compile Core + tests with mcs, run NUnit (repo: `/home/claude/tribe`, or set `REPO`) |
+| `newmeta.py` | create missing Unity `.meta` files for new files and folders under `Assets/` |
 | `ZzFingerprint.cs` | determinism fingerprint (copy into the tests, run, delete) |
 | `ZzYear.cs` | a played year on seeds 3, 7, 11 with monthly Q lines and chronicle and diagnostics counts |
-| `preview.sh` | compile the real art code against fakes, render pictures (`scene`, `fields`, `program`) |
+| `preview.sh` | compile the real art code against stand-ins, render pictures (`scene`, `fields`, `program`) |
 | `UnityFake.cs`, `GameRootFake.cs` | stand-ins for the Unity types the art uses |
 | `Scene2.cs`, `FieldPic.cs` | preview programs |
-| `bundle.py` | repo → project layout, including `SIGNATURES.txt` |
-| `unbundle.py` | project bundles → repo tree (only where the bundles are on disk already, e.g. unmerged work) |
+| `bundle.py` | optional: writes `SIGNATURES.txt` (every type and public member, no bodies) and text bundles, for a chat without a sandbox |
