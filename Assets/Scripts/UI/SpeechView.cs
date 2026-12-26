@@ -110,6 +110,7 @@ public class SpeechView : MonoBehaviour
     void OnGUI()
     {
         if (_speech == null) return;
+        GUI.depth = -1;   // over the HUD, like ZoneTool: the button stands in the top bar
         if (_bubbleStyle == null)
         {
             // The HUD's look (ART_STYLE §3): dark panels, warm bold 12 px titles.

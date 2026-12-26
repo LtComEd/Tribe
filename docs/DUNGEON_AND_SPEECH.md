@@ -88,5 +88,6 @@ its own unsaved log.
 The four entrances stand on their tiles and hide people behind them; bubbles
 follow the speaker and disappear after 5 s; the Talk button stands left of
 "Zones" in the top bar and doesn't cover the date; its panel opens above the
-event log and scrolls; a click on it selects no tile and draws no zone; after F9
+event log and scrolls; bubbles near the edge don't hide the HUD in a
+disturbing way (they are drawn over it); a click on it selects no tile and draws no zone; after F9
 the entrances are where they were; `Logs/talk.log` fills.
