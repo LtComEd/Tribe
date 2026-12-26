@@ -19,6 +19,8 @@ public class ConfigDatabase
     public SkillLearningConfig SkillLearning { get; private set; }
     public ConstructionConfig  Construction  { get; private set; }
     public WorldTemperatureConfig Temperature { get; private set; }
+    public SpeechConfig        Speech        { get; private set; }
+    public DungeonConfig       Dungeon       { get; private set; }
 
     /// Edible items, highest nutrition first. Used when eating (at home, the dump or a pile).
     public IList<ItemConfig> FoodsByNutrition { get { return _foods.AsReadOnly(); } }
@@ -102,6 +104,8 @@ public class ConfigDatabase
         db.BuildSkills(Parse<SkillsFile>(src.skills, "skills.json", db, parser));
         db.BuildBuildings(Parse<BuildingsFile>(src.buildings, "buildings.json", db, parser));
         db.BuildSenses(Parse<SensesFile>(src.senses, "senses.json", db, parser));
+        db.BuildSpeech(Parse<SpeechConfig>(src.speech, "speech.json", db, parser));
+        db.BuildDungeon(Parse<DungeonConfig>(src.dungeon, "dungeon.json", db, parser));
         return db;
     }
 
@@ -653,11 +657,117 @@ public class ConfigDatabase
             }
     }
 
+    void BuildSpeech(SpeechConfig cfg)
+    {
+        Speech = cfg;
+        if (cfg.lines     == null) cfg.lines     = new SpeechLine[0];
+        if (cfg.fragments == null) cfg.fragments = new SpeechFragment[0];
+        if (cfg.events    == null) cfg.events    = new SpeechEvent[0];
+        if (cfg.words     == null) cfg.words     = new SpeechWord[0];
+        if (cfg.lines.Length == 0) _problems.Add("speech.json has no lines — nobody speaks.");
+
+        cfg.linesPerHour     = AtLeast(cfg.linesPerHour, 0f, "speech.json: linesPerHour");
+        cfg.rumourPauseHours = AtLeast(cfg.rumourPauseHours, 0, "speech.json: rumourPauseHours");
+        cfg.rememberLines    = AtLeast(cfg.rememberLines, 0, "speech.json: rememberLines");
+        cfg.logSize          = AtLeast(cfg.logSize, 1, "speech.json: logSize");
+        cfg.replyChance      = Share(cfg.replyChance, "speech.json: replyChance");
+
+        // Everything a {name} may stand for.
+        var known = new HashSet<string>(SpeechBook.SpeakerWords);
+        foreach (var f in cfg.fragments)
+        {
+            known.Add(f.name);
+            if (f.options == null) f.options = new string[0];
+            if (f.options.Length == 0) _problems.Add("speech.json: fragment '" + f.name + "' has no options.");
+        }
+        foreach (var e in cfg.events)
+        {
+            if (string.IsNullOrEmpty(e.code) || string.IsNullOrEmpty(e.tag)) _problems.Add("speech.json: an event needs a code and a tag.");
+            known.Add(e.tag + ".who");
+            known.Add(e.tag + ".building");
+        }
+
+        var topics = new HashSet<string>();
+        foreach (var l in cfg.lines) if (!string.IsNullOrEmpty(l.topic)) topics.Add(l.topic);
+        foreach (var l in cfg.lines)
+        {
+            if (l.when == null) l.when = new string[0];
+            if (string.IsNullOrEmpty(l.text)) { l.text = ""; l.weight = 0f; _problems.Add("speech.json: a line about '" + l.topic + "' has no text — never said."); }
+            if (!string.IsNullOrEmpty(l.replyTo) && !topics.Contains(l.replyTo))
+                _problems.Add("speech.json: no line has the topic '" + l.replyTo + "' that this answers: " + l.text);
+            CheckSpeechNames(l.text, known);
+        }
+        foreach (var f in cfg.fragments) foreach (var o in f.options) CheckSpeechNames(o, known);
+    }
+
+    void CheckSpeechNames(string text, HashSet<string> known)
+    {
+        foreach (var name in SpeechBook.Keys(text))
+            if (!known.Contains(name)) _problems.Add("speech.json: unknown {" + name + "} — never said: " + text);
+    }
+
+    void BuildDungeon(DungeonConfig cfg)
+    {
+        Dungeon = cfg;
+        cfg.shareOfTypes      = Share(cfg.shareOfTypes, "dungeon.json: shareOfTypes");
+        cfg.minApartShare     = Share(cfg.minApartShare, "dungeon.json: minApartShare");
+        cfg.rumourWrongShare  = Share(cfg.rumourWrongShare, "dungeon.json: rumourWrongShare");
+        cfg.edgeMargin        = AtLeast(cfg.edgeMargin, 1, "dungeon.json: edgeMargin");
+        cfg.minFromCamp       = AtLeast(cfg.minFromCamp, 0, "dungeon.json: minFromCamp");
+        cfg.rumourFirstDay    = AtLeast(cfg.rumourFirstDay, 0, "dungeon.json: rumourFirstDay");
+        cfg.rumourEveryDays   = AtLeast(cfg.rumourEveryDays, 0, "dungeon.json: rumourEveryDays");
+        if (cfg.firstWithin < cfg.minFromCamp)
+            _problems.Add("dungeon.json: firstWithin is below minFromCamp — the first entrance stands as near as it can.");
+
+        // Entries that can't be used are left out.
+        var good = new List<EntranceConfig>();
+        var seen = new HashSet<EntranceType>();
+        foreach (var e in cfg.entrances ?? new EntranceConfig[0])
+        {
+            EntranceType type;
+            if (!TryParseEnum(e.type, out type)) { _problems.Add("dungeon.json: unknown entrance type '" + e.type + "'."); continue; }
+            if (!seen.Add(type)) { _problems.Add("dungeon.json: " + e.type + " is there twice — the first one counts."); continue; }
+            if (string.IsNullOrEmpty(e.displayName) || string.IsNullOrEmpty(e.rumour))
+                _problems.Add("dungeon.json: " + e.type + " needs a displayName and a rumour.");
+            var ground = new List<string>();
+            foreach (var g in e.ground ?? new string[0])
+            {
+                TileType tile;
+                if (TryParseEnum(g, out tile)) ground.Add(g);
+                else _problems.Add("dungeon.json: unknown ground '" + g + "' on " + e.type + ".");
+            }
+            if (ground.Count == 0) _problems.Add("dungeon.json: " + e.type + " has no ground to stand on.");
+            e.ground = ground.ToArray();
+            good.Add(e);
+        }
+        cfg.entrances = good.ToArray();
+        if (good.Count == 0) _problems.Add("dungeon.json defines no entrances.");
+    }
+
+    // ── Number checks ────────────────────────────────────────────────────────
+
+    float AtLeast(float value, float least, string what)
+    {
+        if (value >= least) return value;
+        _problems.Add(what + " must be at least " + least + " — using " + least + ".");
+        return least;
+    }
+
+    int AtLeast(int value, int least, string what) { return (int)AtLeast((float)value, (float)least, what); }
+
+    float Share(float value, string what)
+    {
+        if (value >= 0f && value <= 1f) return value;
+        float used = value > 1f ? 1f : 0f;
+        _problems.Add(what + " must be between 0 and 1 — using " + used + ".");
+        return used;
+    }
+
     // FNV-1a 64-bit over all sources, in a fixed order.
     static string ComputeFingerprint(ConfigSources src)
     {
         ulong h = 14695981039346656037UL;
-        foreach (var text in new[] { src.species, src.individuals, src.tiles, src.items, src.skills, src.buildings, src.senses })
+        foreach (var text in new[] { src.species, src.individuals, src.tiles, src.items, src.skills, src.buildings, src.senses, src.speech, src.dungeon })
         {
             string t = text ?? "";
             for (int i = 0; i < t.Length; i++)

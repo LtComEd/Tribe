@@ -113,7 +113,7 @@ Example: `WaterSystem`.
 
 ## 4. Recipe: a system that only watches
 
-Examples: `SimulationMonitor` (in Core), speech (unmerged).
+Examples: `SimulationMonitor` (in Core), speech (`SpeechSystem`).
 
 - It **reads** the simulation and never writes game state: no tasks, no
   needs, no goods, no `ctx.Random`.
@@ -144,7 +144,7 @@ Examples: `SimulationMonitor` (in Core), speech (unmerged).
   `SpriteRenderer` each at `WorldRenderer.objectSortingOrder`, its pivot at
   the footprint's front corner (buildings) or its foot (landmarks), its
   sprite cached by kind and variant. Example: `WorldRenderer`'s building
-  views; `DungeonEntranceViews` (unmerged) for landmarks.
+  views; `DungeonEntranceViews` for landmarks.
 - Painters can reuse `ObjectArt.Canvas` (public): blobs, lines, trunks,
   boulders, cylinders, shadows.
 - If people or building sites must avoid it, that's game state: reserve the
@@ -158,11 +158,12 @@ screen width and height):
 
 | Area | Who |
 |---|---|
-| top bar, full width, 28 px: date left; Stocks button at `sw−360`; pause and speed buttons; Zones button at `sw−426` | `OnScreenUI`, `ZoneTool` |
+| top bar, full width, 28 px: date left; Stocks button at `sw−360`; pause and speed buttons; Zones button at `sw−426`; Talk button at `sw−484` | `OnScreenUI`, `ZoneTool`, `SpeechView` |
 | left column x 6–206, y 32 to `sh−143`: tribe list | `OnScreenUI` |
 | x 212…, y 32: stock graph (when shown) | `OnScreenUI` |
 | right column x `sw−218`, width 212: character panel; tile panel beside it (`sw−436`) when both | `OnScreenUI` |
 | bottom strip from x 212, height 142: event log | `OnScreenUI` |
+| x 212–572, up to 260 px high just above the event log: Talk panel (when open) | `SpeechView` |
 | top right under the bar: diagnostics badge and panel (F12) | `DiagnosticsPanel` |
 | zone panel (open from its button) | `ZoneTool` |
 

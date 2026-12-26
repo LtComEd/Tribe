@@ -5,25 +5,18 @@ the branch `claude/dungeon-speech`. Only new files: no existing code and no
 save format changes. The design behind it: `claude/CONCEPT_DUNGEON.md` in the
 claude.ai project.
 
-**Status:** 555 + 14 tests pass. The 60-day fingerprint is the same with
-speech attached (seeds 7 and 11). Unity scripts only syntax-checked: **not
-yet run in Unity**.
+**Status (26 Dec, second delivery):** 578 tests pass (555 on `main` + 23).
+The 60-day fingerprint is the same with speech attached (seeds 7 and 11).
+Unity scripts only syntax-checked: **not yet run in Unity**.
 
-## Still to fix, in this order
+**Fixed in the second delivery:** the Talk button and panel lay on the tribe
+list and let clicks through to the map; the two config files bypassed
+`ConfigDatabase`; the same rumour came up about once a day; there was no test
+that speech changes nothing (now
+`SaveLoadTests.Speech_OnlyWatches_TheGameRunsTheSameWithoutIt`).
 
-1. **The Talk button and panel lie on the tribe list** (left column, RECIPES
-   section 6) and aren't in `OnScreenUI._panels`, so clicks also hit the map.
-2. **The two config files bypass `ConfigDatabase`:** `SpeechView` reads them
-   itself. Load them through `ConfigSources`, `GameConfig` and `TestConfig`,
-   with `Problems` for unknown terrain and entrance names (RECIPES 1a).
-3. **The same rumour is repeated too often** in the first weeks.
-4. **No test yet that speech changes nothing.** Add one like
-   `SaveLoadTests.TheMonitor_OnlyWatches...`; so far only the fingerprint
-   shows it.
-5. Decide whether `SpeechSystem` belongs in `SimulationContext` like the
-   monitor. Today `SpeechView` creates it and it listens to `OnHourTick`.
-6. The classes are missing from CLASS_REFERENCE; the landmark size and three
-   colours from ART_STYLE.
+`SpeechSystem` stays outside `SimulationContext`: it only feeds the view
+(RECIPES section 4). `SpeechView` creates it.
 
 ## Files
 
@@ -36,7 +29,7 @@ yet run in Unity**.
 | `World/DungeonEntranceViews.cs` | Shows them, at `WorldRenderer.objectSortingOrder` |
 | `UI/SpeechView.cs` | Bubbles, "Talk" panel, `Logs/talk.log`; creates itself |
 | `Resources/Config/dungeon.json`, `speech.json` | All settings and sentences |
-| `Fixtures/World/DungeonPlacerTests.cs`, `Fixtures/Speech/SpeechBookTests.cs` | 14 tests |
+| `Fixtures/World/DungeonPlacerTests.cs`, `Fixtures/Speech/SpeechBookTests.cs`, `SpeechSystemTests.cs` | 18 tests; 5 more in `ConfigDatabaseTests` and `SaveLoadTests` |
 | `tools/EntrancePic.cs` | Preview program, like `FieldPic.cs` |
 
 ## Entrances
@@ -65,6 +58,12 @@ chronicle events, rumours. Each person believes or doubts a rumour by
 curiosity, caution and wisdom. `linesPerHour` (0.2) is for the whole tribe:
 at 1 s per game hour that is one line about every 5 seconds.
 
+**Rumours don't repeat at once:** after someone brings one up, nobody brings
+up the same one for `rumourPauseHours` (120, five days). Another rumour may be
+told meanwhile, and the listener can always answer. Measured over 60 days
+(200 map, 12 settlers, days 15-60, seeds 7 / 11): 32 / 38 rumours without the
+pause, 10 / 10 with it.
+
 Speech only watches: it reads the simulation, has its own `SeededRandom` and
 its own unsaved log.
 
@@ -78,10 +77,16 @@ its own unsaved log.
   once they have a state.
 - Talk isn't in the chronicle on purpose: it would push out the 2,000
   entries history needs.
-- The "Talk" button lies on the tribe list (see above).
+- What was told isn't saved: after loading, a rumour may come up again before
+  its pause is over.
+- As with every HUD panel, clicking the Talk panel exactly over a person on
+  the map behind it also selects that person (`OnMouseDown` doesn't know the
+  panels).
 
 ## To check in Unity
 
 The four entrances stand on their tiles and hide people behind them; bubbles
-follow the speaker and disappear after 5 s; the Talk panel scrolls; after F9
+follow the speaker and disappear after 5 s; the Talk button stands left of
+"Zones" in the top bar and doesn't cover the date; its panel opens above the
+event log and scrolls; a click on it selects no tile and draws no zone; after F9
 the entrances are where they were; `Logs/talk.log` fills.

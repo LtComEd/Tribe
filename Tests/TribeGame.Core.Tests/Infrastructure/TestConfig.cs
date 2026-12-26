@@ -48,6 +48,8 @@ namespace TribeGame.Core.Tests
                 skills      = Read(dir, "skills"),
                 buildings   = Read(dir, "buildings"),
                 senses      = Read(dir, "senses"),
+                speech      = Read(dir, "speech"),
+                dungeon     = Read(dir, "dungeon"),
             };
         }
 

@@ -22,7 +22,7 @@ with a handover as in `claude/HANDOVER.md`.
 
 ```bash
 # 1. Tools (Ubuntu). Tested: mono 6.8, NUnit 2.6.4.
-apt-get update && apt-get install -y mono-mcs mono-devel nunit-console git
+apt-get update && apt-get install -y mono-mcs mono-devel nunit-console libnunit-framework2.6.3-cil git
 pip install --break-system-packages opencv-python-headless    # art previews only
 ```
 
@@ -38,7 +38,7 @@ pip install --break-system-packages opencv-python-headless    # art previews onl
    `git -C /home/claude/tribe config user.name "Claude" && git -C /home/claude/tribe config user.email "noreply@anthropic.com"`
 
 4. **Build and test:** `cd /home/claude/tribe && tools/runtests.sh`. Expect
-   the count in STATUS (555 on 26 Dec): `Errors: 0, Failures: 0`, about
+   the count in STATUS (578 on 26 Dec, with entrances and speech): `Errors: 0, Failures: 0`, about
    15 s. If it differs, stop and tell the user before changing anything.
 
 The tools are in the repo (`tools/`, outside `Assets/`, so Unity ignores
@@ -186,7 +186,9 @@ The fingerprint's 666 and 552 diagnostics after 60 days are almost all
 **Determinism fingerprint** (`tools/ZzFingerprint.cs`): seeds 7 and 11, 60
 days, 200 map, hashes the whole save JSON; about 6 minutes. Copy it into
 the tests (`cp tools/ZzFingerprint.cs Tests/TribeGame.Core.Tests/`), run it before and after, and compare: the Q lines must be
-identical. Baseline at the 25 Dec snapshot:
+identical. Baseline at the 25 Dec snapshot
+(the tool ignores the hash of the config text that a save holds, so new
+sentences or comments in the JSON don't matter, only changed behaviour):
 
 ```
 Q seed 7 start (62, 51) hash 09f38c468ce7157b len 2441161 alive 12 buildings 13 diag 666

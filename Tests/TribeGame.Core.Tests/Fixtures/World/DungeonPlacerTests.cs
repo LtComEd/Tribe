@@ -9,7 +9,7 @@ namespace TribeGame.Core.Tests
     {
         static readonly GridPos Camp = new GridPos(200, 200);
 
-        static DungeonConfig Cfg() { return SpeechBookTests.Load<DungeonConfig>("dungeon.json"); }
+        static DungeonConfig Cfg() { return TestConfig.Default.Dungeon; }
 
         // Forest, grass, a desert, a swamp, a mountain ridge and a river with a ford.
         WorldGrid Land(int size = 400)

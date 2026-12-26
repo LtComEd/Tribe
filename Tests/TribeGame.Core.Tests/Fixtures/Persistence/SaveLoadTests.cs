@@ -314,6 +314,32 @@ namespace TribeGame.Core.Tests
         }
 
         [Test]
+        public void Speech_OnlyWatches_TheGameRunsTheSameWithoutIt()
+        {
+            // Much talk, and entrances that fit on this small map, so that every kind of line is tried.
+            var talk = TestConfig.LoadFresh();
+            talk.Speech.linesPerHour = 5f;
+            talk.Speech.rumourPauseHours = 0;
+            talk.Dungeon.minFromCamp = 5;
+            talk.Dungeon.edgeMargin = 2;
+            talk.Dungeon.rumourFirstDay = 0;
+
+            var heard = NewGame(6);
+            var speech = new SpeechSystem(heard, talk.Speech, talk.Dungeon);
+            var topics = new HashSet<string>();
+            int answers = 0;
+            speech.Said += u => { topics.Add(u.topic); if (u.isReply) answers++; };
+            heard.AdvanceHours(5 * 24);
+            var silent = NewGame(6);
+            silent.AdvanceHours(5 * 24);
+
+            Assert.That(topics, Has.Member("rumour"));
+            Assert.That(topics.Count, Is.GreaterThan(5), "little was said: the test proves nothing");
+            Assert.That(answers, Is.GreaterThan(0));
+            Assert.That(StateOf(heard), Is.EqualTo(StateOf(silent)));
+        }
+
+        [Test]
         public void AFormat7Save_GetsItsTextLogAsEntries()
         {
             var save = new SaveGame

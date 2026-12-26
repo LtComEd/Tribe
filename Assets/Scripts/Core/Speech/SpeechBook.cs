@@ -11,6 +11,7 @@ public class SpeechConfig
     public float replyChance = 0.6f;       // someone near answers, if there is an answer
     public int   hearingTiles = 3;         // "near" for a listener
     public int   rememberLines = 25;       // the last lines said, not said again
+    public int   rumourPauseHours = 120;   // after someone brings up a rumour, nobody brings up the same one for so long
     public int   logSize = 500;            // lines kept in the talk log
     public SpeechLine[]     lines     = new SpeechLine[0];
     public SpeechFragment[] fragments = new SpeechFragment[0];
@@ -69,6 +70,9 @@ public class SpeechFacts
 public class SpeechBook
 {
     const int MaxDepth = 6;
+
+    /// The words SpeechSystem may know about a speaker (besides those of events).
+    public static readonly string[] SpeakerWords = { "partner", "childname", "listener", "goods", "site", "rumour", "direction" };
 
     readonly SpeechConfig _cfg;
     readonly Dictionary<string, string[]> _fragments = new Dictionary<string, string[]>();

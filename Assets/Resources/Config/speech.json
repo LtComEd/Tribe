@@ -1,10 +1,11 @@
 {
-  "_comment": "What people say aloud (SpeechBook, SpeechSystem). A line is said only when all of `when` holds (! = not) and every {word} in it is known; the more it asks for, the likelier it is. {names} are fragments (picked at random) or words (partner, childname, listener, goods, site, rumour, direction, <event>.who, <event>.building). replyTo: an answer to lines of that topic. events: a chronicle code gives a fact for some hours. linesPerHour is for the whole tribe.",
+  "_comment": "What people say aloud (SpeechBook, SpeechSystem). A line is said only when all of `when` holds (! = not) and every {word} in it is known; the more it asks for, the likelier it is. {names} are fragments (picked at random) or words (partner, childname, listener, goods, site, rumour, direction, <event>.who, <event>.building). replyTo: an answer to lines of that topic. events: a chronicle code gives a fact for some hours. linesPerHour is for the whole tribe. rumourPauseHours: after someone brings up a rumour, nobody brings up the same one for so long.",
   "linesPerHour": 0.2,
   "talkFromAge": 3,
   "replyChance": 0.6,
   "hearingTiles": 3,
   "rememberLines": 25,
+  "rumourPauseHours": 120,
   "logSize": 500,
   "lines": [
     {"topic": "hunger", "replyTo": "", "when": ["hungry"], "weight": 2, "text": "{sigh} my stomach is {growling}."},

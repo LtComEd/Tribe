@@ -33,6 +33,7 @@ public class SpeechSystem
     readonly SeededRandom  _rng;
     readonly List<Utterance>   _log = new List<Utterance>();
     readonly Queue<SpeechLine> _recent = new Queue<SpeechLine>();
+    readonly Dictionary<string, long> _rumourToldAt = new Dictionary<string, long>();   // by the place it names
 
     public SpeechBook Book { get; private set; }
 
@@ -111,6 +112,8 @@ public class SpeechSystem
             var answer = Book.Pick(Book.Fitting(f, line.topic), _rng);
             if (answer != null) Say(other, answer, f, true);
         }
+        // Only now, so that the listener could still answer.
+        if (TellsRumour(line)) _rumourToldAt[facts[k].words["rumour"]] = _ctx.Calendar.TotalHours;
         return said;
     }
 
@@ -130,6 +133,20 @@ public class SpeechSystem
         }
         if (Said != null) Said(u);
         return u;
+    }
+
+    // Does this line give away the rumour, whatever its topic is?
+    static bool TellsRumour(SpeechLine line)
+    {
+        var keys = SpeechBook.Keys(line.text);
+        return keys.Contains("rumour") || keys.Contains("direction");
+    }
+
+    // Told so lately that nobody brings it up again yet.
+    bool IsStale(Rumour r)
+    {
+        long told;
+        return _rumourToldAt.TryGetValue(r.place, out told) && _ctx.Calendar.TotalHours - told < _cfg.rumourPauseHours;
     }
 
     bool CanTalk(Character c)
@@ -262,6 +279,7 @@ public class SpeechSystem
         if (Entrances.Count == 0 || !camp.HasValue) return;
         // Hours since the first of March of the first year: a new game starts at hour 0.
         var going = RumourMill.At(_ctx.Calendar.TotalHours, Entrances, camp.Value, _ctx.WorldSeed, _dungeon);
+        going.RemoveAll(IsStale);
         if (going.Count == 0) return;
         var r = going[_rng.Range(0, going.Count)];
         // The careful and the wise doubt, the curious believe; each keeps their mind about each rumour.

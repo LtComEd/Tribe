@@ -20,14 +20,15 @@ public class SpeechView : MonoBehaviour
 
     SimulationContext _ctx;
     SpeechSystem      _speech;
-    SpeechConfig      _speechConfig;
-    DungeonConfig     _dungeonConfig;
     StreamWriter      _file;
     readonly List<Bubble> _bubbles = new List<Bubble>();
     readonly DungeonEntranceViews _entrances = new DungeonEntranceViews();
-    GUIStyle _panelStyle, _bubbleStyle, _titleStyle, _lineStyle;
+    GUIStyle _panelStyle, _bubbleStyle, _titleStyle, _lineStyle, _buttonStyle;
     bool     _panelOpen;
     Vector2  _scroll;
+    Rect     _panelRect;
+
+    public static SpeechView Instance { get; private set; }
 
     public SpeechSystem Speech { get { return _speech; } }
 
@@ -41,28 +42,24 @@ public class SpeechView : MonoBehaviour
 
     void Awake()
     {
-        _speechConfig  = Load<SpeechConfig>("speech");
-        _dungeonConfig = Load<DungeonConfig>("dungeon");
+        Instance = this;
     }
 
-    static T Load<T>(string name) where T : class
+    /// Is this screen point on the open Talk panel? Clicks there aren't clicks on the map.
+    public bool WantsMouse(Vector2 screen)
     {
-        var asset = Resources.Load<TextAsset>(GameConfig.ResourceFolder + "/" + name);
-        if (asset != null) return new UnityJsonSerializer().FromJson<T>(asset.text);
-        Debug.LogWarning("[Speech] Resources/" + GameConfig.ResourceFolder + "/" + name + ".json is missing.");
-        return null;
+        return _panelRect.Contains(new Vector2(screen.x, Screen.height - screen.y));
     }
 
     void Update()
     {
-        if (_speechConfig == null || _dungeonConfig == null) return;
         // A new or loaded game: start over once its settlers have a camp
         // (the world is generated after the context is made).
         var ctx = GameRoot.Context;
         if (!ReferenceEquals(ctx, _ctx)) { Stop(); _ctx = ctx; }
         if (_speech == null && ctx.Planner.CampCentre.HasValue)
         {
-            _speech = new SpeechSystem(ctx, _speechConfig, _dungeonConfig);
+            _speech = new SpeechSystem(ctx, ctx.Config.Speech, ctx.Config.Dungeon);
             _speech.Said += OnSaid;
             var world = FindFirstObjectByType<WorldRenderer>();
             _entrances.Show(_speech.Entrances, world != null ? world.objectSortingOrder : 5);
@@ -78,6 +75,7 @@ public class SpeechView : MonoBehaviour
         if (_speech != null) { _speech.Said -= OnSaid; _speech.Detach(); _speech = null; }
         _bubbles.Clear();
         _entrances.Clear();
+        _panelRect = new Rect();
     }
 
     void OnDestroy()
@@ -126,6 +124,7 @@ public class SpeechView : MonoBehaviour
             _titleStyle.normal.textColor = new Color(1f, 0.9f, 0.6f);
             _lineStyle = new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 12 };
             _lineStyle.normal.textColor = Color.white;
+            _buttonStyle = new GUIStyle(GUI.skin.button) { fontSize = 10 };
         }
         DrawBubbles();
         DrawPanel();
@@ -153,10 +152,13 @@ public class SpeechView : MonoBehaviour
 
     void DrawPanel()
     {
-        var button = new Rect(8f, Screen.height * 0.5f, 60f, 24f);
-        if (GUI.Button(button, "Talk")) _panelOpen = !_panelOpen;
-        if (!_panelOpen) return;
-        GUILayout.BeginArea(new Rect(8f, button.yMax + 4f, 360f, Mathf.Min(260f, Screen.height - button.yMax - 12f)), _panelStyle);
+        // The button stands in the top bar, left of "Zones"; the panel just above
+        // the event log, clear of the zone panel and the stock graph.
+        if (GUI.Button(new Rect(Screen.width - 484f, 5f, 54f, 18f), _panelOpen ? "Close" : "Talk", _buttonStyle)) _panelOpen = !_panelOpen;
+        if (!_panelOpen) { _panelRect = new Rect(); return; }
+        float bottom = Screen.height - 154f, height = Mathf.Clamp(bottom - 36f, 60f, 260f);
+        _panelRect = new Rect(212f, bottom - height, 360f, height);
+        GUILayout.BeginArea(_panelRect, _panelStyle);
         GUILayout.Label("What people say", _titleStyle);
         _scroll = GUILayout.BeginScrollView(_scroll);
         var log = _speech.Log;

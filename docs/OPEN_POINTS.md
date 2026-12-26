@@ -126,8 +126,7 @@ within each section. Keep this file current: remove items when they are done.
   `CharacterLifecycle`). Remove them.
 
 - **Dungeon entrances and spoken lines** (26 Dec 2026) haven't run in Unity.
-  What to check, what is still to fix (first: the Talk button covers the
-  tribe list) and the known limits: `DUNGEON_AND_SPEECH.md`.
+  What to check and the known limits: `DUNGEON_AND_SPEECH.md`.
 
 ## 2. Known issues and balance
 

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using NUnit.Framework;
 
@@ -8,15 +7,9 @@ namespace TribeGame.Core.Tests
     [TestFixture]
     public class SpeechBookTests
     {
-        /// A config file, from where TestConfig finds the others.
-        public static T Load<T>(string file) where T : class
-        {
-            return new TestJsonSerializer().FromJson<T>(File.ReadAllText(Path.Combine(TestConfig.FindConfigDirectory(), file)));
-        }
+        static SpeechConfig Cfg() { return TestConfig.Default.Speech; }
 
-        static SpeechConfig Cfg() { return Load<SpeechConfig>("speech.json"); }
-
-        static readonly string[] Words = { "partner", "childname", "listener", "goods", "site", "rumour", "direction" };
+        static readonly string[] Words = SpeechBook.SpeakerWords;
 
         [Test]
         public void EveryNameInTheSentences_IsAFragmentOrAKnownWord()
