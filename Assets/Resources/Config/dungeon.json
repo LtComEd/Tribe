@@ -1,0 +1,15 @@
+{
+  "_comment": "Ways down into the dungeon (DungeonPlacer). Each map has shareOfTypes of the kinds below, one of each, spread out: at least minApartShare of the map's shorter side apart, not within minFromCamp tiles of the camp; the first within firstWithin of it. rumour fits after 'there is'. rumourWrongShare of the rumours give a wrong direction. Days are played days.",
+  "shareOfTypes": 0.5, "edgeMargin": 12, "minFromCamp": 35, "firstWithin": 90, "minApartShare": 0.2,
+  "rumourFirstDay": 15, "rumourEveryDays": 40, "rumourWrongShare": 0.3,
+  "entrances": [
+    { "type": "GiantTree",    "displayName": "Giant Tree",    "rumour": "a hollow tree as big as a hill",        "ground": [ "Forest" ],                   "nearMountain": false },
+    { "type": "OldGraveyard", "displayName": "Old Graveyard", "rumour": "a graveyard nobody remembers digging",  "ground": [ "Grass", "Forest" ],          "nearMountain": false },
+    { "type": "TempleRuins",  "displayName": "Temple Ruins",  "rumour": "a ruined temple with stairs going down", "ground": [ "Desert", "Sand", "Grass" ],  "nearMountain": false },
+    { "type": "AncientGate",  "displayName": "Ancient Gate",  "rumour": "a stone gate that leads into nothing",  "ground": [ "Grass", "Forest", "Snow" ],  "nearMountain": true },
+    { "type": "CaveMouth",    "displayName": "Cave Mouth",    "rumour": "a cave that breathes warm air",         "ground": [ "Grass", "Forest", "Mountain", "Snow" ], "nearMountain": true },
+    { "type": "StoneCircle",  "displayName": "Stone Circle",  "rumour": "a ring of stones with a pit in the middle", "ground": [ "Grass", "Snow" ],        "nearMountain": false },
+    { "type": "DryWell",      "displayName": "Dry Well",      "rumour": "a dry well with no bottom",             "ground": [ "Grass", "Farmland", "Desert" ], "nearMountain": false },
+    { "type": "SunkenCrypt",  "displayName": "Sunken Crypt",  "rumour": "a crypt sinking into the mud",          "ground": [ "Swamp", "Forest" ],          "nearMountain": false }
+  ]
+}

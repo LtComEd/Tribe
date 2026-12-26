@@ -30,7 +30,11 @@ namespace TribeGame.Core.Tests
             sim.Tribe.Settle(start, 12, Config.Individuals.generation.parsedStartingStock);
             sim.AdvanceHours(Days * GameCalendar.HoursPerDay);
 
-            string json = new TestJsonSerializer().ToJson(SaveGameMapper.Capture(sim, "fingerprint", new System.DateTime(2026, 1, 1)));
+            var save = SaveGameMapper.Capture(sim, "fingerprint", new System.DateTime(2026, 1, 1));
+            // The save also holds a hash of the config text. Here it is always the one of the first
+            // baseline (25 Dec), so that a new sentence or comment in a JSON file doesn't count as a change.
+            save.configFingerprint = "6fd3b5f59fb39d2a";
+            string json = new TestJsonSerializer().ToJson(save);
             ulong h = 14695981039346656037UL;                 // FNV-1a 64
             foreach (char c in json) { h ^= c; h *= 1099511628211UL; }
             System.Console.WriteLine("Q seed " + seed + " start " + start + " hash " + h.ToString("x16") + " len " + json.Length

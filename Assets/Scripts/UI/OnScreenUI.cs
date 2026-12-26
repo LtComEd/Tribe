@@ -250,6 +250,7 @@ public class OnScreenUI : MonoBehaviour
         var guiPos = new Vector2(screen.x, Screen.height - screen.y);   // GUI rects count from the top
         foreach (var r in _panels) if (r.Contains(guiPos)) return;
         if (ZoneTool.Instance != null && ZoneTool.Instance.WantsMouse(screen)) return;   // drawing a zone or road
+        if (SpeechView.Instance != null && SpeechView.Instance.WantsMouse(screen)) return;   // the Talk panel
 
         var cam = _worldRenderer != null && _worldRenderer.mainCamera != null ? _worldRenderer.mainCamera : Camera.main;
         if (cam == null || GameRoot.Context == null) return;
@@ -311,7 +312,7 @@ public class OnScreenUI : MonoBehaviour
         GUI.Label(new Rect(8, 4, 500, 22), date, _titleStyle);
         if (GUI.Button(new Rect(sw - 360f, 5, 60, 18), showStockGraph ? "Hide" : "Stocks", _buttonStyle))
             showStockGraph = !showStockGraph;
-        // The "Zones" button left of it is ZoneTool's.
+        // Left of it stand "Zones" (ZoneTool) and "Talk" (SpeechView).
 
         if (_sim != null)
         {

@@ -74,6 +74,7 @@ docs/
   CONFIG.md              every JSON file and field
   SAVING.md              save/load: what is saved, file format, rules
   GRAPHICS.md            the isometric look: plan and status
+  DUNGEON_AND_SPEECH.md  dungeon entrances and spoken lines: status, what to fix
   OPEN_POINTS.md         known issues, missing features, design questions
 ```
 

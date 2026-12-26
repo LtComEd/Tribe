@@ -271,8 +271,6 @@ objects on one tile sort in no fixed order.
 - Real character art in place of the circles (facing, carrying, babies).
 - Dual-grid road edges and road kinds (path, dirt, gravel, paved).
 - Season tints; the fog tiles are still square.
-- Dungeon entrances: another chat drew placeholder pictures
-  (`EntranceArt.cs`; see `docs/DUNGEON_AND_SPEECH.md`). They aren't in
-  snapshot 8a74277 yet. When they are merged, check them against this
-  guide.
+- Dungeon entrances: `EntranceArt.cs` holds first pictures (see
+  `docs/DUNGEON_AND_SPEECH.md`). Check them against this guide.
 - Moving the settings from the Inspector to `Config/graphics.json`.

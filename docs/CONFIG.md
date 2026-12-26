@@ -310,3 +310,40 @@ WorldGenerator Inspector.
 
 Air temperature = `lerp(coldestC, hottestC, tile.temperature)` + season offset
 − `nightDropC` at night + warmth of the strongest finished building in range.
+
+---
+
+## speech.json — what people say
+
+Only for show: nothing here changes the game. More about it:
+[DUNGEON_AND_SPEECH.md](DUNGEON_AND_SPEECH.md).
+
+- `linesPerHour` (0.2): for the whole tribe, on average.
+- `talkFromAge` (3), `replyChance` (0.6): chance that someone near answers;
+  `hearingTiles` (3): what "near" is.
+- `rememberLines` (25): the last lines said aren't said again.
+- `rumourPauseHours` (120): after someone brings up a rumour, nobody brings up
+  the same one for so long. 0 = no pause.
+- `logSize` (500): lines kept for the Talk panel.
+- `lines[]`: `topic`; `replyTo` (an answer to that topic; empty: no answer);
+  `when` (facts that must all hold, `!` = not); `weight`; `text`, with
+  `{fragments}` and `{words}`. A misspelt fact in `when` is **not** reported:
+  that line is just never said (or, with `!`, always allowed).
+- `fragments[]`: `name`, `options` (interchangeable pieces).
+- `events[]`: a chronicle `code` gives the fact `tag` for `hours`, and the
+  words `<tag>.who` and `<tag>.building`.
+- `words[]`: `key` (a ResourceType or BuildingType) and the spoken `word`.
+
+## dungeon.json — entrances
+
+- `shareOfTypes` (0.5): share of the kinds below on each map, one of each.
+- `edgeMargin` (12), `minFromCamp` (35), `firstWithin` (90): tiles.
+- `minApartShare` (0.2): least distance between two, as a share of the map's
+  shorter side.
+- `rumourFirstDay` (15), `rumourEveryDays` (40): played days.
+- `rumourWrongShare` (0.3): share of rumours that name a wrong direction.
+- `entrances[]`: `type` (EntranceType), `displayName`, `rumour` (fits after
+  "there is"), `ground[]` (TileType), `nearMountain`. Entries with an unknown
+  or repeated type are left out.
+
+Entrances aren't saved, so changing this file moves them in running games.

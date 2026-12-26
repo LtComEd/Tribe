@@ -125,6 +125,9 @@ within each section. Keep this file current: remove items when they are done.
   show three "Missing script" entries (`CharacterMovement`, `CharacterNeeds`,
   `CharacterLifecycle`). Remove them.
 
+- **Dungeon entrances and spoken lines** (26 Dec 2026) haven't run in Unity.
+  What to check and the known limits: `DUNGEON_AND_SPEECH.md`.
+
 ## 2. Known issues and balance
 
 - **The short year (150 played days, 19 Dec) is not re-balanced.** Births,

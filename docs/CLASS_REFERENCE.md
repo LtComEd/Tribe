@@ -12,6 +12,7 @@ Config data classes are described in [CONFIG.md](CONFIG.md).
 - [Core / Characters](#core--characters)
 - [Core / AI](#core--ai)
 - [Core / Senses](#core--senses)
+- [Core / Speech](#core--speech)
 - [Core / Buildings](#core--buildings)
 - [Core / Tribe](#core--tribe)
 - [Core / Simulation](#core--simulation)
@@ -114,7 +115,7 @@ classes take a `GameEventLog` instead.
 
 ### `ConfigSources`
 Raw JSON text for each config file (`species`, `individuals`, `tiles`,
-`items`, `skills`, `buildings`, `senses`).
+`items`, `skills`, `buildings`, `senses`, `speech`, `dungeon`).
 
 ### `ConfigDatabase`
 Parsed, validated and indexed game config. Built once, then read-only.
@@ -124,7 +125,7 @@ Parsed, validated and indexed game config. Built once, then read-only.
 | `FromJson(sources, parser)` | Parse and validate everything. Never throws on bad content |
 | `Problems` | Everything that was missing or invalid, with the default used |
 | `Fingerprint` | Hash of all config JSON text; saves store it to warn on mismatch |
-| `Individuals`, `Pathfinding`, `SkillLearning`, `Construction`, `Temperature` | Whole config sections |
+| `Individuals`, `Pathfinding`, `SkillLearning`, `Construction`, `Temperature`, `Speech`, `Dungeon` | Whole config sections |
 | `GetTile(TileType)`, `GetItem(ResourceType)`, `GetSkill(SkillType)`, `GetScent(ScentType)` | Fast lookups by enum (array index) |
 | `GetBuilding(BuildingType)` | Building config, or the fallback |
 | `GetSpecies(id)` | Species by id; falls back to the first species |
@@ -135,6 +136,8 @@ Parsed, validated and indexed game config. Built once, then read-only.
 `SpeciesConfig.cs`, `IndividualsConfig.cs`, `TilesConfig.cs`, `ItemsConfig.cs`,
 `SkillsConfig.cs`, `BuildingsConfig.cs`, `SensesConfig.cs` and
 `ConfigCommon.cs` (`FloatRange`, `IntRange`) mirror the JSON files one to one.
+`SpeechConfig` and `DungeonConfig` stand with their classes (`SpeechBook.cs`,
+`DungeonEntrances.cs`).
 `ScheduleConfig` has two helpers, `IsSleepTime(hour)` and `IsWorkTime(hour)`.
 
 ---
@@ -295,6 +298,15 @@ What a building's picture shows of its state. View rules; in Core so they can be
 | `Smokes(b)` | A finished building whose fire warmed it this hour (`heatingC` > 0) |
 
 `TileType`, `ResourceType` and `FogState` are enums (WorldEnums.cs).
+
+### `DungeonPlacer` (static, pure), `DungeonEntrance`, `EntranceType`
+`Place(grid, camp, seed, cfg)`: the entrances of a map, worked out from seed,
+terrain and camp only; not saved. `Wanted(kinds, share)`. An entrance has
+`index` (0 = nearest the camp), `type`, `position`, `config`.
+
+### `RumourMill` (static, pure), `Rumour`
+`At(hours, entrances, camp, seed, cfg)`: the rumours going round now (`place`,
+`direction` as told, `wrong`). `DirectionName(from, to)`.
 
 ---
 
@@ -578,6 +590,21 @@ Delivers stimuli and wakes sleepers.
 
 The list of creatures comes from a callback (today the tribe), so animals can
 be added without changing this class.
+
+---
+
+## Core / Speech
+
+### `SpeechBook`, `SpeechFacts` (pure)
+Sentences from speech.json. `Fitting(facts, replyTo)`: the lines that hold
+now; `Pick(lines, rng)` by `Weight`; `Fill(text, facts, rng)`; `WordFor(key)`;
+`Keys(text)`: its {names}; `SpeakerWords`: the words a speaker may have.
+`SpeechFacts`: `Tag`, `Word`, `Holds(condition)`.
+
+### `SpeechSystem`, `Utterance`
+Who speaks, and who answers. Only watches the simulation, with random numbers
+of its own; not part of `SimulationContext`. `OnHour()`, `SomeoneSpeaks()`,
+`FactsOf(c, listener)`, `Entrances`, `Log`, event `Said`, `Detach()`.
 
 ---
 
@@ -893,6 +920,8 @@ See [SAVING.md](SAVING.md) for the big picture.
 | `CharacterVisuals` | Size, colour by gender and needs, facing, death fade (Inspector look values). Stands the sprite on its feet (`footHeight`, sort point = pivot) so people sort with trees and buildings. `Bind`, `FadeOut`, `CentreHeight` |
 | `BrainController` | Shows `Brain` state on the prefab: `Bind`, `CurrentState`, `CurrentTask`, `IsSleeping`, `Brain` |
 | `OnScreenUI` | IMGUI HUD: event log (reloaded after a load; "Show:" picks a category), population, store, selected character sheet with state and task, follow and jump buttons. Adds the `DiagnosticsPanel`. `SelectCharacter`, `JumpAndFollow` |
+| `SpeechView` | Creates itself. Runs the `SpeechSystem` of the current game; bubbles, the "Talk" button and panel, `Logs/talk.log`. `Speech`, `WantsMouse(screen)` (the Talk panel: no tile is selected and no zone drawn there) |
+| `DungeonEntranceViews`, `EntranceArt` | One sprite per entrance: `Show(entrances, order)`, `Clear()`; placeholder pictures, 128 × 128 px with the foot at (64, 24) |
 | `DiagnosticsPanel` | Debug panel (F12): the monitor's open issues and recent reports (Info optional); click a line to jump to its tile; a badge with the counts while hidden; "Open log folder" |
 | `LogFiles` (static) | Writes `diagnostics.log` and `chronicle.log` (every chronicle entry, beyond the 2,000 kept) to `persistentDataPath/Logs`; a session's files replace the last ones (kept as `*-previous.log`). `GameRoot` attaches each new or loaded simulation |
 | `UIManager` | Singleton that forwards `ShowCharacterSheet` / `HideCharacterSheet` to `OnScreenUI` |
