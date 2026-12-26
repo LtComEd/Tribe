@@ -310,3 +310,11 @@ WorldGenerator Inspector.
 
 Air temperature = `lerp(coldestC, hottestC, tile.temperature)` + season offset
 − `nightDropC` at night + warmth of the strongest finished building in range.
+
+---
+
+## dungeon.json, speech.json: entrances and spoken lines
+
+Not loaded through `ConfigDatabase` yet, so mistakes in them aren't listed in
+`Problems`. Explained in [DUNGEON_AND_SPEECH.md](DUNGEON_AND_SPEECH.md);
+`linesPerHour` (0.2) in `speech.json` sets how much the whole tribe talks.

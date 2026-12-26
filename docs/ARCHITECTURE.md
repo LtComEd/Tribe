@@ -906,6 +906,14 @@ the load first); sites laid out where nobody can walk (`SettlementPlanner`
 keeps sites within the land reachable from the camp centre, a flood fill per
 hour).
 
+## Speech and dungeon entrances
+
+See [DUNGEON_AND_SPEECH.md](DUNGEON_AND_SPEECH.md). `SpeechSystem` only
+watches, like the monitor: it reads the simulation every hour and has its own
+random generator and an unsaved log. `DungeonPlacer` works the entrances out
+from world seed, terrain and camp; they aren't saved and nobody can enter
+them yet.
+
 ## Saving and loading
 
 See [SAVING.md](SAVING.md). In short, `SaveGameMapper.Capture` turns the whole
