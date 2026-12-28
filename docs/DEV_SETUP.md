@@ -20,11 +20,7 @@ with a handover as in `claude/HANDOVER.md`.
 
 ## 2. A fresh sandbox, step by step
 
-```bash
-# 1. Tools (Ubuntu). Tested: mono 6.8, NUnit 2.6.4.
-apt-get update && apt-get install -y mono-mcs mono-devel nunit-console libnunit-framework2.6.3-cil git
-pip install --break-system-packages opencv-python-headless    # art previews only
-```
+1. **Install git** if it is missing: `apt-get update && apt-get install -y git`.
 
 2. **Get push access and clone.** Call the `add_repo` tool with owner
    `LtComEd`, repo `Tribe`, access `push`, and run the clone command it
@@ -37,9 +33,18 @@ pip install --break-system-packages opencv-python-headless    # art previews onl
 3. **Name yourself in git:**
    `git -C /home/claude/tribe config user.name "Claude" && git -C /home/claude/tribe config user.email "noreply@anthropic.com"`
 
-4. **Build and test:** `cd /home/claude/tribe && tools/runtests.sh`. Expect
-   the count in STATUS (578 on 26 Dec, with entrances and speech): `Errors: 0, Failures: 0`, about
-   15 s. If it differs, stop and tell the user before changing anything.
+4. **Install, build and test, in one command:**
+   `cd /home/claude/tribe && tools/setup.sh` (give it 10 minutes; usually 1-2).
+   It installs what is missing (mono 6.8 with `mcs`, NUnit 2.6.4), then runs
+   the whole suite. Expect the count in STATUS and `Errors: 0, Failures: 0`.
+   If it differs, stop and tell the user before changing anything.
+   `tools/setup.sh --art` also installs OpenCV for the art previews (§7).
+   Later test runs only need `tools/runtests.sh`.
+
+   By hand, if the script can't be used:
+   `apt-get install -y mono-mcs mono-devel nunit-console libnunit-framework2.6.3-cil git`,
+   then `pip install --break-system-packages opencv-python-headless` for the
+   previews, then `tools/runtests.sh`.
 
 The tools are in the repo (`tools/`, outside `Assets/`, so Unity ignores
 them). The test `.csproj` is git-ignored and `dotnet test` needs NuGet,
@@ -262,6 +267,7 @@ plans) are updated there.
 
 | File | What |
 |---|---|
+| `setup.sh` | a fresh sandbox in one command: install the tools, build, run the tests (`--art`: also for the previews) |
 | `runtests.sh` | compile Core + tests with mcs, run NUnit (repo: `/home/claude/tribe`, or set `REPO`) |
 | `newmeta.py` | create missing Unity `.meta` files for new files and folders under `Assets/` |
 | `ZzFingerprint.cs` | determinism fingerprint (copy into the tests, run, delete) |
