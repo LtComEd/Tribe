@@ -19,7 +19,8 @@ public class SaveGame
     /// 6: BuildingSnapshot.seedSown (seed brought to a field for sowing).
     /// 7: BuildingSnapshot.frostBitten (a growing field hit by the frost).
     /// 8: the event log as structured entries (`log`), no longer text lines (`eventLog`).
-    public const int CurrentFormatVersion = 8;
+    /// 9: the dungeon's entrances, their foes, thefts and traces (`dungeon`).
+    public const int CurrentFormatVersion = 9;
 
     public int    formatVersion = CurrentFormatVersion;
     public string savedAtUtc;            // ISO 8601
@@ -45,6 +46,7 @@ public class SaveGame
     public string[] eventLog;            // formats 3–7 only: the event log as text lines (SaveMigrations turns them into `log`)
     public StockSample[] stockHistory;   // readings for the stock graph
     public Zone[] zones;                 // the player's zones (ZoneMap)
+    public DungeonSnapshot dungeon;      // entrances and their foes (DungeonSystem)
 }
 
 /// <summary>Small, readable description of a save, also stored next to the file.</summary>

@@ -1,15 +1,55 @@
 {
-  "_comment": "Ways down into the dungeon (DungeonPlacer). Each map has shareOfTypes of the kinds below, one of each, spread out: at least minApartShare of the map's shorter side apart, not within minFromCamp tiles of the camp; the first within firstWithin of it. rumour fits after 'there is'. rumourWrongShare of the rumours give a wrong direction. Days are played days.",
+  "_comment": "Ways down into the dungeon (DungeonPlacer). Each map has shareOfTypes of the kinds below, one of each, spread out: at least minApartShare of the map's shorter side apart, not within minFromCamp tiles of the camp; the first within firstWithin of it. rumour fits after 'there is'. rumourWrongShare of the rumours give a wrong direction. Days are played days. An entrance's foe is who lives below (never shown to the player); its signs are what it does before it dares more: Theft (goods it takes, text: what it leaves behind, a whole sentence), Noise, Smell, Chill (text fits after 'heard', 'smelled', 'felt' and 'was woken by'), Herds (text: a whole sentence), Trace (text fits after 'finds').",
   "shareOfTypes": 0.5, "edgeMargin": 12, "minFromCamp": 35, "firstWithin": 90, "minApartShare": 0.2,
   "rumourFirstDay": 15, "rumourEveryDays": 40, "rumourWrongShare": 0.3,
+  "foes": {
+    "_comment": "Only the entrance nearest the camp is active at first. From firstDay on its foe gives a sign about every quietDaysFirst days, after growSigns signs every quietDaysLast. One theft takes theftShareFirst to theftShareLast of all food, and never more than maxStolenShare goes within a year. A thief avoids stores with someone awake within shyTiles. strength is that of noises, smells and cold; safetyLoss what noticing a sign costs.",
+    "enabled": true, "firstDay": 150, "quietDaysFirst": 10, "quietDaysLast": 5, "growSigns": 12,
+    "nightFrom": 22, "nightTo": 3, "shyTiles": 5,
+    "maxStolenShare": 0.2, "theftShareFirst": 0.03, "theftShareLast": 0.1,
+    "strengthFirst": 0.5, "strengthLast": 0.9, "chillTiles": 8,
+    "herdTiles": 45, "herdFleeTiles": 12, "seenTiles": 15, "traceDays": 5, "safetyLoss": 10
+  },
   "entrances": [
-    { "type": "GiantTree",    "displayName": "Giant Tree",    "rumour": "a hollow tree as big as a hill",        "ground": [ "Forest" ],                   "nearMountain": false },
-    { "type": "OldGraveyard", "displayName": "Old Graveyard", "rumour": "a graveyard nobody remembers digging",  "ground": [ "Grass", "Forest" ],          "nearMountain": false },
-    { "type": "TempleRuins",  "displayName": "Temple Ruins",  "rumour": "a ruined temple with stairs going down", "ground": [ "Desert", "Sand", "Grass" ],  "nearMountain": false },
-    { "type": "AncientGate",  "displayName": "Ancient Gate",  "rumour": "a stone gate that leads into nothing",  "ground": [ "Grass", "Forest", "Snow" ],  "nearMountain": true },
-    { "type": "CaveMouth",    "displayName": "Cave Mouth",    "rumour": "a cave that breathes warm air",         "ground": [ "Grass", "Forest", "Mountain", "Snow" ], "nearMountain": true },
-    { "type": "StoneCircle",  "displayName": "Stone Circle",  "rumour": "a ring of stones with a pit in the middle", "ground": [ "Grass", "Snow" ],        "nearMountain": false },
-    { "type": "DryWell",      "displayName": "Dry Well",      "rumour": "a dry well with no bottom",             "ground": [ "Grass", "Farmland", "Desert" ], "nearMountain": false },
-    { "type": "SunkenCrypt",  "displayName": "Sunken Crypt",  "rumour": "a crypt sinking into the mud",          "ground": [ "Swamp", "Forest" ],          "nearMountain": false }
+    { "type": "GiantTree",    "displayName": "Giant Tree",    "rumour": "a hollow tree as big as a hill",        "ground": [ "Forest" ],                   "nearMountain": false,
+      "foe": "bark imps", "signs": [
+        {"kind": "Theft", "text": "Small scratches run up the posts.", "goods": ["Wheat", "Berries", "Bread"]},
+        {"kind": "Noise", "text": "thin laughter high up in the dark", "goods": []},
+        {"kind": "Trace", "text": "a ring of nutshells and bark, laid out like a table", "goods": []} ] },
+    { "type": "OldGraveyard", "displayName": "Old Graveyard", "rumour": "a graveyard nobody remembers digging",  "ground": [ "Grass", "Forest" ],          "nearMountain": false,
+      "foe": "the restless dead", "signs": [
+        {"kind": "Noise", "text": "slow, dragging steps", "goods": []},
+        {"kind": "Smell", "text": "a smell of fresh earth", "goods": []},
+        {"kind": "Trace", "text": "clods of grave earth where nobody has dug", "goods": []} ] },
+    { "type": "TempleRuins",  "displayName": "Temple Ruins",  "rumour": "a ruined temple with stairs going down", "ground": [ "Desert", "Sand", "Grass" ],  "nearMountain": false,
+      "foe": "pale crawlers", "signs": [
+        {"kind": "Noise", "text": "a dry scraping along the ground", "goods": []},
+        {"kind": "Trace", "text": "a shed skin, pale and as long as an arm", "goods": []},
+        {"kind": "Theft", "text": "Something was dragged away through the dust.", "goods": ["CookedMeat", "RawMeat", "WildGame"]} ] },
+    { "type": "AncientGate",  "displayName": "Ancient Gate",  "rumour": "a stone gate that leads into nothing",  "ground": [ "Grass", "Forest", "Snow" ],  "nearMountain": true,
+      "foe": "shades", "signs": [
+        {"kind": "Chill", "text": "a sudden cold, as if a door stood open", "goods": []},
+        {"kind": "Herds", "text": "Nothing was there to chase it.", "goods": []},
+        {"kind": "Trace", "text": "frost on the grass in the shape of a foot", "goods": []} ] },
+    { "type": "CaveMouth",    "displayName": "Cave Mouth",    "rumour": "a cave that breathes warm air",         "ground": [ "Grass", "Forest", "Mountain", "Snow" ], "nearMountain": true,
+      "foe": "cave goblins", "signs": [
+        {"kind": "Theft", "text": "Small bare footprints lead away and are lost on the stones.", "goods": ["CookedMeat", "Bread", "Berries", "RawMeat", "Wheat"]},
+        {"kind": "Smell", "text": "a rank smell of animals", "goods": []},
+        {"kind": "Noise", "text": "quick pattering feet", "goods": []} ] },
+    { "type": "StoneCircle",  "displayName": "Stone Circle",  "rumour": "a ring of stones with a pit in the middle", "ground": [ "Grass", "Snow" ],        "nearMountain": false,
+      "foe": "will-o'-wisps", "signs": [
+        {"kind": "Noise", "text": "a low humming from no direction", "goods": []},
+        {"kind": "Herds", "text": "A pale light went out where it had stood.", "goods": []},
+        {"kind": "Trace", "text": "a ring of singed grass", "goods": []} ] },
+    { "type": "DryWell",      "displayName": "Dry Well",      "rumour": "a dry well with no bottom",             "ground": [ "Grass", "Farmland", "Desert" ], "nearMountain": false,
+      "foe": "well creepers", "signs": [
+        {"kind": "Noise", "text": "voices, as if from under the ground", "goods": []},
+        {"kind": "Smell", "text": "a foul smell of old water", "goods": []},
+        {"kind": "Trace", "text": "a trail of slime that ends at nothing", "goods": []} ] },
+    { "type": "SunkenCrypt",  "displayName": "Sunken Crypt",  "rumour": "a crypt sinking into the mud",          "ground": [ "Swamp", "Forest" ],          "nearMountain": false,
+      "foe": "bog ghouls", "signs": [
+        {"kind": "Smell", "text": "a sweet smell of rot", "goods": []},
+        {"kind": "Herds", "text": "A smell of rot hung where it had stood.", "goods": []},
+        {"kind": "Theft", "text": "Muddy hand marks are on the wall.", "goods": ["RawMeat", "WildGame", "CookedMeat"]} ] }
   ]
 }

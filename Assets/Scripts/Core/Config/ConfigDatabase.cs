@@ -738,10 +738,51 @@ public class ConfigDatabase
             }
             if (ground.Count == 0) _problems.Add("dungeon.json: " + e.type + " has no ground to stand on.");
             e.ground = ground.ToArray();
+            e.parsedType = type;
+            CheckSigns(e);
             good.Add(e);
         }
         cfg.entrances = good.ToArray();
         if (good.Count == 0) _problems.Add("dungeon.json defines no entrances.");
+
+        if (cfg.foes == null) { cfg.foes = new FoesConfig(); _problems.Add("dungeon.json: no foes section — using defaults."); }
+        var f = cfg.foes;
+        f.firstDay        = AtLeast(f.firstDay, 0, "dungeon.json: foes.firstDay");
+        f.quietDaysFirst  = AtLeast(f.quietDaysFirst, 0f, "dungeon.json: foes.quietDaysFirst");
+        f.quietDaysLast   = AtLeast(f.quietDaysLast, 0f, "dungeon.json: foes.quietDaysLast");
+        f.growSigns       = AtLeast(f.growSigns, 1, "dungeon.json: foes.growSigns");
+        f.nightFrom       = MathUtil.Clamp(f.nightFrom, 0, 23);
+        f.nightTo         = MathUtil.Clamp(f.nightTo, 0, 23);
+        f.maxStolenShare  = Share(f.maxStolenShare, "dungeon.json: foes.maxStolenShare");
+        f.theftShareFirst = Share(f.theftShareFirst, "dungeon.json: foes.theftShareFirst");
+        f.theftShareLast  = Share(f.theftShareLast, "dungeon.json: foes.theftShareLast");
+        f.safetyLoss      = AtLeast(f.safetyLoss, 0f, "dungeon.json: foes.safetyLoss");
+    }
+
+    // An entrance's signs; those that can't be used are left out.
+    void CheckSigns(EntranceConfig e)
+    {
+        var good = new List<SignConfig>();
+        foreach (var s in e.signs ?? new SignConfig[0])
+        {
+            SignKind kind;
+            if (!TryParseEnum(s.kind, out kind)) { _problems.Add("dungeon.json: unknown sign '" + s.kind + "' on " + e.type + "."); continue; }
+            s.parsedKind = kind;
+            if (string.IsNullOrEmpty(s.text)) { _problems.Add("dungeon.json: the " + s.kind + " of " + e.type + " has no text."); continue; }
+            var goods = new List<ResourceType>();
+            foreach (var g in s.goods ?? new string[0])
+            {
+                ResourceType r;
+                if (TryParseEnum(g, out r)) goods.Add(r);
+                else _problems.Add("dungeon.json: unknown goods '" + g + "' on " + e.type + ".");
+            }
+            s.parsedGoods = goods.ToArray();
+            if (kind == SignKind.Theft && goods.Count == 0) { _problems.Add("dungeon.json: the Theft of " + e.type + " names no goods."); continue; }
+            good.Add(s);
+        }
+        e.signs = good.ToArray();
+        if (good.Count == 0) _problems.Add("dungeon.json: " + e.type + " has no signs — nothing ever comes from it.");
+        if (string.IsNullOrEmpty(e.foe)) _problems.Add("dungeon.json: " + e.type + " has no foe.");
     }
 
     // ── Number checks ────────────────────────────────────────────────────────

@@ -1,0 +1,100 @@
+using System;
+
+/// <summary>
+/// What a foe does before it dares more: harm without a fight (dungeon.json
+/// "signs"). Saves store this as a number — append only.
+/// </summary>
+public enum SignKind
+{
+    Theft,   // food gone from a store
+    Noise,   // a sound at night, wakes sleepers
+    Smell,   // a smell that lingers at night, wakes sleepers
+    Chill,   // sudden cold round the sleepers
+    Herds,   // game frightened away from the camp
+    Trace    // something left lying near a building
+    // Append only
+}
+
+/// <summary>
+/// Food stolen from a store. Until someone comes to the store nobody knows:
+/// the HUD goes on counting it (DungeonSystem.Unnoticed). Kept for a year
+/// after that, for the limit on what may be stolen. Saved as it is.
+/// </summary>
+[Serializable]
+public class StolenGoods
+{
+    public long  hour;           // when it was taken (GameCalendar.TotalHours)
+    public int   buildingId;
+    public int   resource;       // ResourceType
+    public float amount;
+    public float value;          // hunger it would have stilled (FoodSupply.ValuePerUnit)
+    public bool  noticed;
+    public string text;          // what the thief left behind, told by the finder
+}
+
+/// <summary>Something lying about, waiting to be found. Saved as it is.</summary>
+[Serializable]
+public class SignTrace
+{
+    public long    hour;
+    public GridPos tile;
+    public string  text;
+}
+
+/// <summary>An entrance in a save: where it is and what its foe is up to.</summary>
+[Serializable]
+public class EntranceSnapshot
+{
+    public int  type;            // EntranceType
+    public int  x, y;
+    public bool active;
+    public int  signs;
+    public long nextSignHour;
+    public int  nextKind, lastKind;
+}
+
+/// <summary>DungeonSystem in a save.</summary>
+[Serializable]
+public class DungeonSnapshot
+{
+    public bool placed;          // false: worked out on the next hour (a save from before format 9)
+    public EntranceSnapshot[] entrances = new EntranceSnapshot[0];
+    public StolenGoods[] stolen = new StolenGoods[0];
+    public SignTrace[]   traces = new SignTrace[0];
+}
+
+/// <summary>dungeon.json "foes": when the signs come and how bad they get.</summary>
+[Serializable]
+public class FoesConfig
+{
+    public bool  enabled = true;
+    public int   firstDay = 150;           // played days before the first foe stirs
+    public float quietDaysFirst = 10f;     // about so many quiet days between signs at first
+    public float quietDaysLast  = 5f;      // and once it has grown bold
+    public int   growSigns = 12;           // signs until it is as bold as it gets
+    public int   nightFrom = 22;           // hours for everything but frightened herds
+    public int   nightTo   = 3;
+    public int   shyTiles  = 5;            // a thief stays away from a store with someone awake this near
+    public float maxStolenShare = 0.2f;    // of all food: never more than this gone within a year
+    public float theftShareFirst = 0.03f;  // of all food, one theft
+    public float theftShareLast  = 0.10f;
+    public float strengthFirst = 0.5f;     // of noises, smells and cold (0-1 is what wakes people)
+    public float strengthLast  = 0.9f;
+    public int   chillTiles = 8;           // the cold reaches so far
+    public int   herdTiles  = 45;          // herds this near the camp may be frightened
+    public int   herdFleeTiles = 12;       // and run so far
+    public int   seenTiles  = 15;          // someone awake this near sees them run
+    public int   traceDays  = 5;           // then wind and rain have taken a trace
+    public float safetyLoss = 10f;         // Safety it costs whoever notices a sign
+}
+
+/// <summary>One kind of sign a foe gives, and its words.</summary>
+[Serializable]
+public class SignConfig
+{
+    public string   kind = "";                 // SignKind
+    public string   text = "";
+    public string[] goods = new string[0];     // Theft: what it takes, dearest first
+    [NonSerialized] public SignKind       parsedKind;
+    [NonSerialized] public ResourceType[] parsedGoods = new ResourceType[0];
+}

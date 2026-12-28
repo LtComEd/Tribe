@@ -221,7 +221,7 @@ since). `isDepleted` is also true for saplings and stumps. `IsTree`, `IsBush`.
 `BushDay`, `SpreadsToday`, `StageName`, `DaysPerYear`.
 
 **`PlantSystem.OnDay`** — daily life of all plants, seeding and spreading,
-regrowth of the rest. **`HerdSystem`** — `OnHour` moves herds; `Positions`.
+regrowth of the rest. **`HerdSystem`** — `OnHour` moves herds; `Positions`; `Scare(from, radius, tiles)`: herds near run away, returns how many.
 **`TileInfo.Describe(ctx, pos)`** — the tile panel's lines.
 
 `NearestBuilding(from, match, maxDistance)`: nearest building matching a predicate (lower id on ties).
@@ -592,6 +592,18 @@ The list of creatures comes from a callback (today the tribe), so animals can
 be added without changing this class.
 
 ---
+
+## Core / Dungeon
+
+### `DungeonSystem`
+Owns the entrances and what comes out of them. `Entrances`, `Stolen`,
+`Traces`; `OnHour` (places the entrances, gives planned signs), `Update` (every
+minute: who notices), `Give(entrance, sign)`, `MayStillSteal()`,
+`Unnoticed(buildingId, type)` (stolen, not missed yet), `Capture`, `Restore`.
+
+### `SignKind`, `StolenGoods`, `SignTrace`, `EntranceSnapshot`, `DungeonSnapshot`
+What a foe does, and the saved state. `FoesConfig`, `SignConfig`: their part
+of dungeon.json.
 
 ## Core / Speech
 

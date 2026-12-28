@@ -34,7 +34,7 @@ namespace TribeGame.Core.Tests
             _cfg.Dungeon.rumourFirstDay = 0;
             _cfg.Dungeon.rumourEveryDays = 1000;
 
-            _sim = Sim().Size(40, 40).Random(new SeededRandom(3)).AtHour(8).Build();
+            _sim = new SimBuilder(_cfg).Log(Log).Size(40, 40).Random(new SeededRandom(3)).AtHour(8).Build();
             _sim.Tribe.Settle(new GridPos(20, 20), 4, new Dictionary<ResourceType, float> { { ResourceType.Bread, 200f } });
             _sim.AdvanceHours(1);
         }
@@ -42,7 +42,7 @@ namespace TribeGame.Core.Tests
         // Lines about a rumour that are no answers, over some days, one try an hour.
         List<Utterance> Told(int hours)
         {
-            var speech = new SpeechSystem(_sim, _cfg.Speech, _cfg.Dungeon);
+            var speech = new SpeechSystem(_sim, _cfg.Speech);
             Assert.That(speech.Entrances, Is.Not.Empty);
             for (int h = 0; h < hours; h++) { speech.SomeoneSpeaks(); _sim.AdvanceHours(1); }
             speech.Detach();
@@ -69,7 +69,7 @@ namespace TribeGame.Core.Tests
         public void AnotherRumour_MayBeToldMeanwhile()
         {
             _cfg.Dungeon.rumourEveryDays = 0;    // all are known from the start
-            var speech = new SpeechSystem(_sim, _cfg.Speech, _cfg.Dungeon);
+            var speech = new SpeechSystem(_sim, _cfg.Speech);
             for (int i = 0; i < 20; i++) speech.SomeoneSpeaks();
             speech.Detach();
             Assert.That(speech.Entrances.Count, Is.GreaterThan(1));
@@ -79,7 +79,7 @@ namespace TribeGame.Core.Tests
         [Test]
         public void TheListener_CanStillAnswerTheRumourJustTold()
         {
-            var speech = new SpeechSystem(_sim, _cfg.Speech, _cfg.Dungeon);
+            var speech = new SpeechSystem(_sim, _cfg.Speech);
             Assert.That(speech.SomeoneSpeaks(), Is.Not.Null);
             speech.Detach();
             Assert.That(speech.Log.Count, Is.EqualTo(2));

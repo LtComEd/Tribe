@@ -172,8 +172,11 @@ public static class TileInfo
     {
         var piles = ctx.Stockpiles;
         float cap = piles.Capacity(b);
-        lines.Add(cap > 0f ? "Stock " + F0(piles.Stored(b)) + " of " + F0(cap) + ":" : "Stock " + F0(piles.Stored(b)) + ":");
-        foreach (var r in def.stores) lines.Add("  " + r + " " + F0(b.GetStored(r)));
+        // What people think is there: a theft shows once someone has noticed it.
+        float stored = piles.Stored(b);
+        foreach (var r in def.stores) stored += ctx.Dungeon.Unnoticed(b.id, r);
+        lines.Add(cap > 0f ? "Stock " + F0(stored) + " of " + F0(cap) + ":" : "Stock " + F0(stored) + ":");
+        foreach (var r in def.stores) lines.Add("  " + r + " " + F0(b.GetStored(r) + ctx.Dungeon.Unnoticed(b.id, r)));
         bool header = false;
         foreach (var kv in b.storage)
         {

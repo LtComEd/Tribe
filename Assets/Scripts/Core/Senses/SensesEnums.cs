@@ -8,5 +8,5 @@ public enum StimulusKind
     Heat        // air above it
 }
 
-/// <summary>Scent types. Their behaviour is configured in senses.json.</summary>
-public enum ScentType { Smoke, Blood, Predator, Food, Rot }
+/// <summary>Scent types. Their behaviour is configured in senses.json. Saved as numbers: append only.</summary>
+public enum ScentType { Smoke, Blood, Predator, Food, Rot, Strange }

@@ -78,6 +78,7 @@ environments in Tests/).
 |       | `HousingSystem`                     | home fires burn wood, pots cook and bake, for whoever is home |
 |       | `SensoryWorld`                      | scents fade; sleepers checked for smell, cold  |
 |       | `HerdSystem`                        | herds of game wander                           |
+|       | `DungeonSystem`                     | places the entrances (first hour); from day 150 on, the active foe's signs |
 |       | `StockHistory`                      | a reading for the stock graph, every few hours |
 |       | `SimulationMonitor`                 | last: looks for strange behaviour (reads only) |
 | Day   | `Tribe`                             | birthdays (each on their own `birthDayOfYear`: a year older), deaths of old age (the day `lifespanYears` runs out), healing, pregnancy and births, then conception |
@@ -910,9 +911,16 @@ hour).
 
 See [DUNGEON_AND_SPEECH.md](DUNGEON_AND_SPEECH.md). `SpeechSystem` only
 watches, like the monitor: it reads the simulation every hour and has its own
-random generator and an unsaved log. `DungeonPlacer` works the entrances out
-from world seed, terrain and camp; they aren't saved and nobody can enter
-them yet.
+random generator and an unsaved log.
+
+`DungeonSystem` is part of the game: it owns and saves the entrances
+(`DungeonPlacer` works them out once, from world seed, terrain and camp) and
+lets the foe of the active one, the nearest to the camp, give signs: thefts,
+noises, smells, cold, frightened herds, traces. It uses the context's
+`IRandom`, but draws nothing before `foes.firstDay`. Every minute it checks
+whether someone awake comes by a robbed store or a trace (`Update`): only then
+does the village know. Until then `StockHistory.Measure` and `TileInfo` count
+stolen food as still there. Nobody can enter the entrances yet.
 
 ## Saving and loading
 

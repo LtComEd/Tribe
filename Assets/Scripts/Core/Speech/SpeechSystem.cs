@@ -29,7 +29,6 @@ public class SpeechSystem
 {
     readonly SimulationContext _ctx;
     readonly SpeechConfig  _cfg;
-    readonly DungeonConfig _dungeon;
     readonly SeededRandom  _rng;
     readonly List<Utterance>   _log = new List<Utterance>();
     readonly Queue<SpeechLine> _recent = new Queue<SpeechLine>();
@@ -38,34 +37,24 @@ public class SpeechSystem
     public SpeechBook Book { get; private set; }
 
     /// The ways down on this map (empty before there is a camp).
-    public List<DungeonEntrance> Entrances { get; private set; }
+    public IList<DungeonEntrance> Entrances { get { return _ctx.Dungeon.Entrances; } }
 
     public IList<Utterance> Log { get { return _log.AsReadOnly(); } }
     public event Action<Utterance> Said;
 
-    public SpeechSystem(SimulationContext ctx, SpeechConfig cfg, DungeonConfig dungeon)
+    public SpeechSystem(SimulationContext ctx, SpeechConfig cfg)
     {
-        _ctx = ctx; _cfg = cfg; _dungeon = dungeon;
+        _ctx = ctx; _cfg = cfg;
         _rng = new SeededRandom(ctx.WorldSeed ^ 0x7A1C ^ (int)ctx.Calendar.TotalHours);
         Book = new SpeechBook(cfg);
-        Entrances = new List<DungeonEntrance>();
-        FindEntrances();
         ctx.Calendar.OnHourTick += OnHour;
     }
 
     /// Stop listening (another game was loaded).
     public void Detach() { _ctx.Calendar.OnHourTick -= OnHour; }
 
-    void FindEntrances()
-    {
-        var camp = _ctx.Planner.CampCentre;
-        if (Entrances.Count == 0 && _dungeon != null && camp.HasValue)
-            Entrances = DungeonPlacer.Place(_ctx.Grid, camp.Value, _ctx.WorldSeed, _dungeon);
-    }
-
     public void OnHour()
     {
-        FindEntrances();
         float expect = _cfg.linesPerHour;
         int n = (int)expect + (_rng.Value < expect - (int)expect ? 1 : 0);
         for (int i = 0; i < n; i++) SomeoneSpeaks();
@@ -278,7 +267,7 @@ public class SpeechSystem
         var camp = _ctx.Planner.CampCentre;
         if (Entrances.Count == 0 || !camp.HasValue) return;
         // Hours since the first of March of the first year: a new game starts at hour 0.
-        var going = RumourMill.At(_ctx.Calendar.TotalHours, Entrances, camp.Value, _ctx.WorldSeed, _dungeon);
+        var going = RumourMill.At(_ctx.Calendar.TotalHours, Entrances, camp.Value, _ctx.WorldSeed, _ctx.Config.Dungeon);
         going.RemoveAll(IsStale);
         if (going.Count == 0) return;
         var r = going[_rng.Range(0, going.Count)];

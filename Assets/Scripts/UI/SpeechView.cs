@@ -23,6 +23,7 @@ public class SpeechView : MonoBehaviour
     StreamWriter      _file;
     readonly List<Bubble> _bubbles = new List<Bubble>();
     readonly DungeonEntranceViews _entrances = new DungeonEntranceViews();
+    int      _entrancesShown;
     GUIStyle _panelStyle, _bubbleStyle, _titleStyle, _lineStyle, _buttonStyle;
     bool     _panelOpen;
     Vector2  _scroll;
@@ -59,12 +60,15 @@ public class SpeechView : MonoBehaviour
         if (!ReferenceEquals(ctx, _ctx)) { Stop(); _ctx = ctx; }
         if (_speech == null && ctx.Planner.CampCentre.HasValue)
         {
-            _speech = new SpeechSystem(ctx, ctx.Config.Speech, ctx.Config.Dungeon);
+            _speech = new SpeechSystem(ctx, ctx.Config.Speech);
             _speech.Said += OnSaid;
+        }
+        // The game places its entrances in its first hour (DungeonSystem).
+        if (_entrancesShown != ctx.Dungeon.Entrances.Count)
+        {
             var world = FindFirstObjectByType<WorldRenderer>();
-            _entrances.Show(_speech.Entrances, world != null ? world.objectSortingOrder : 5);
-            foreach (var e in _speech.Entrances)
-                ctx.Diagnostics.Info("dungeon.entrance", About.Tile(e.position), e.config.displayName + " at " + e.position);
+            _entrances.Show(ctx.Dungeon.Entrances, world != null ? world.objectSortingOrder : 5);
+            _entrancesShown = ctx.Dungeon.Entrances.Count;
         }
         float now = Time.unscaledTime;
         _bubbles.RemoveAll(b => now > b.until);
@@ -75,6 +79,7 @@ public class SpeechView : MonoBehaviour
         if (_speech != null) { _speech.Said -= OnSaid; _speech.Detach(); _speech = null; }
         _bubbles.Clear();
         _entrances.Clear();
+        _entrancesShown = 0;
         _panelRect = new Rect();
     }
 

@@ -27,7 +27,13 @@ public static class SaveMigrations
         { 5, Upgrade5To6 },
         { 6, Upgrade6To7 },
         { 7, Upgrade7To8 },
+        { 8, Upgrade8To9 },
     };
+
+    // 8 → 9: the dungeon's entrances are saved. Before, they were worked out
+    // anew from seed, terrain and camp. Not placed: DungeonSystem does the same
+    // on the next hour, so they stand where they stood.
+    static void Upgrade8To9(SaveGame save) { save.dungeon = new DungeonSnapshot { placed = false }; }
 
     // 7 → 8: the event log is saved as structured entries. The old text
     // lines ("[date] text") become entries with that date and text, not

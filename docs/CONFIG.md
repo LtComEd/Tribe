@@ -343,7 +343,38 @@ Only for show: nothing here changes the game. More about it:
 - `rumourFirstDay` (15), `rumourEveryDays` (40): played days.
 - `rumourWrongShare` (0.3): share of rumours that name a wrong direction.
 - `entrances[]`: `type` (EntranceType), `displayName`, `rumour` (fits after
-  "there is"), `ground[]` (TileType), `nearMountain`. Entries with an unknown
-  or repeated type are left out.
+  "there is"), `ground[]` (TileType), `nearMountain`, `foe` (who lives below;
+  never shown to the player), `signs[]`. Entries with an unknown or repeated
+  type are left out.
+- `signs[]` of an entrance: `kind`, `text`, `goods[]` (Theft only: what it
+  takes, in this order). Kinds and what the text must fit:
 
-Entrances aren't saved, so changing this file moves them in running games.
+| Kind | What it does | Text |
+|---|---|---|
+| `Theft` | food gone from a stockpile, butchery or grain store | what is left behind, a whole sentence |
+| `Noise`, `Smell`, `Chill` | wakes sleepers near a building at night | after "heard", "smelled", "felt" |
+| `Herds` | game within 7 tiles of one spot runs from the camp, by day | a whole sentence |
+| `Trace` | something left near a building until found | after "finds" |
+
+`foes`, the same for all:
+
+- `enabled` (true): false = no signs at all.
+- `firstDay` (150): played days before the first foe stirs (after the first
+  winter). Lower it to see signs sooner.
+- `quietDaysFirst` (10), `quietDaysLast` (5): days between signs, times 0.6 to
+  1.4; from the first to the last over `growSigns` (12) signs.
+- `nightFrom` (22), `nightTo` (3): hours of everything but `Herds`.
+- `shyTiles` (5): a thief avoids a store with someone awake this near.
+- `maxStolenShare` (0.2): never more than this share of the food goes within
+  a year. **The user's limit (28 Dec 2026).**
+- `theftShareFirst` (0.03), `theftShareLast` (0.1): of all food, one theft.
+- `strengthFirst` (0.5), `strengthLast` (0.9): of noises, smells and cold,
+  compared with `waking` in individuals.json. `chillTiles` (8): their reach
+  for cold; smell uses senses.json `Strange`, noise the species' hearing.
+- `herdTiles` (45), `herdFleeTiles` (12), `seenTiles` (15): herds this near
+  the camp may be frightened, run so far, and are seen from so near.
+- `traceDays` (5): then a trace is gone.
+- `safetyLoss` (10): Safety it costs whoever notices.
+
+Where the entrances stand is saved (since format 9): changing their places
+here only affects new games. Foes and signs change in running games too.

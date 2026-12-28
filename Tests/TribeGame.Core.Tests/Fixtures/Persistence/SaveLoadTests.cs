@@ -324,8 +324,9 @@ namespace TribeGame.Core.Tests
             talk.Dungeon.edgeMargin = 2;
             talk.Dungeon.rumourFirstDay = 0;
 
+            Config = talk;   // for both games: the entrances are part of the game
             var heard = NewGame(6);
-            var speech = new SpeechSystem(heard, talk.Speech, talk.Dungeon);
+            var speech = new SpeechSystem(heard, talk.Speech);
             var topics = new HashSet<string>();
             int answers = 0;
             speech.Said += u => { topics.Add(u.topic); if (u.isReply) answers++; };
@@ -356,6 +357,85 @@ namespace TribeGame.Core.Tests
             Assert.That(save.log[0].ToString(), Is.EqualTo("[Day 3, April 900 AD  |  08:00  [Spring]] Bran gathered 5x Wood."));
             Assert.That(save.log[1].text, Is.EqualTo("No date here."));
             Assert.That(save.log[1].category, Is.EqualTo(LogCategory.General));
+        }
+
+        /// A config with entrances close enough for the small map and foes from day 2, with a sign most nights.
+        static ConfigDatabase RestlessConfig()
+        {
+            var cfg = TestConfig.LoadFresh();
+            cfg.Dungeon.minFromCamp = 5;
+            cfg.Dungeon.edgeMargin = 2;
+            cfg.Dungeon.foes.firstDay = 2;
+            cfg.Dungeon.foes.quietDaysFirst = 1f;
+            cfg.Dungeon.foes.quietDaysLast = 1f;
+            cfg.Dungeon.foes.theftShareFirst = 0.05f;
+            return cfg;
+        }
+
+        [Test]
+        public void WithFoesAbout_ALoadedGame_ContinuesExactlyLikeTheOriginal()
+        {
+            Config = RestlessConfig();
+            var original = NewGame(6);
+            original.AdvanceHours(5 * 24);
+            var active = original.Dungeon.Entrances[0];
+            Assert.That(active.signs, Is.GreaterThan(0), "no signs yet: the test proves little");
+            // Something hidden at the save point: a theft nobody has noticed, and a trace.
+            BuildingData pile = null;
+            for (int i = 0; i < 40 * 40 && pile == null; i++)
+            {
+                var at = new GridPos(i % 40, i / 40);
+                if (original.Grid.CanPlace(at, 3, 3, allowTrees: true))
+                    pile = original.Construction.PlaceBuilding(BuildingType.GrainStore, at, skipResourceCheck: true, allowTrees: true);
+            }
+            Assert.That(pile, Is.Not.Null);
+            original.Construction.Complete(pile);
+            pile.AddStored(ResourceType.Wheat, 500f);
+            Assert.That(original.Dungeon.Give(active, new SignConfig { parsedKind = SignKind.Theft, text = "Gone.", parsedGoods = new[] { ResourceType.Wheat } }), Is.True);
+            Assert.That(original.Dungeon.Give(active, new SignConfig { parsedKind = SignKind.Trace, text = "a feather" }), Is.True);
+
+            var loaded = RoundTrip(original, new SaveCodecOptions());
+            Assert.That(StateOf(loaded), Is.EqualTo(StateOf(original)), "state right after loading");
+            Assert.That(loaded.Dungeon.Unnoticed(pile.id, ResourceType.Wheat), Is.GreaterThan(0f));
+            original.AdvanceHours(8 * 24);
+            loaded.AdvanceHours(8 * 24);
+            Assert.That(StateOf(loaded), Is.EqualTo(StateOf(original)), "state after 8 more days");
+        }
+
+        [Test]
+        public void AFormat8Save_GetsTheEntrancesItAlreadyHad()
+        {
+            Config = RestlessConfig();
+            Config.Dungeon.foes.enabled = false;
+            var original = NewGame(6);
+            original.AdvanceHours(24);
+            Assert.That(original.Dungeon.Entrances, Is.Not.Empty);
+
+            var save = SaveGameMapper.Capture(original, "old", FixedTime);
+            save.formatVersion = 8;
+            save.dungeon = null;
+            var loaded = SaveGameMapper.Restore(save, Config, Log);
+            loaded.AdvanceHours(1);
+            Assert.That(loaded.Dungeon.Entrances.Count, Is.EqualTo(original.Dungeon.Entrances.Count));
+            for (int i = 0; i < loaded.Dungeon.Entrances.Count; i++)
+            {
+                Assert.That(loaded.Dungeon.Entrances[i].type, Is.EqualTo(original.Dungeon.Entrances[i].type));
+                Assert.That(loaded.Dungeon.Entrances[i].position, Is.EqualTo(original.Dungeon.Entrances[i].position));
+            }
+            Assert.That(loaded.Dungeon.Entrances[0].active, Is.True);
+        }
+
+        [Test]
+        public void BeforeTheFirstDay_TheFoesChangeNothing()
+        {
+            Config = RestlessConfig();
+            Config.Dungeon.foes.firstDay = 100;
+            var with = NewGame(6);
+            with.AdvanceHours(5 * 24);
+            Config.Dungeon.foes.enabled = false;
+            var without = NewGame(6);
+            without.AdvanceHours(5 * 24);
+            Assert.That(StateOf(with), Is.EqualTo(StateOf(without)));
         }
 
         [Test]

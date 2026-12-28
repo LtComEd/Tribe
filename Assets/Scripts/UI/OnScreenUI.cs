@@ -459,7 +459,7 @@ public class OnScreenUI : MonoBehaviour
         {
             _logFilter++;
             if (_logFilter == (int)LogCategory.Diagnostic) _logFilter++;   // those are in the debug panel (F12)
-            if (_logFilter > (int)LogCategory.Diagnostic) _logFilter = -1;
+            if (_logFilter > (int)LogCategory.Strange) _logFilter = -1;   // the last category
         }
 
         // The newest lines of that category, oldest of them first.
