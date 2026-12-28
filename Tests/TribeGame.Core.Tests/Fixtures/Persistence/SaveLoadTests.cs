@@ -391,8 +391,8 @@ namespace TribeGame.Core.Tests
             Assert.That(pile, Is.Not.Null);
             original.Construction.Complete(pile);
             pile.AddStored(ResourceType.Wheat, 500f);
-            Assert.That(original.Dungeon.Give(active, new SignConfig { parsedKind = SignKind.Theft, text = "Gone.", parsedGoods = new[] { ResourceType.Wheat } }), Is.True);
-            Assert.That(original.Dungeon.Give(active, new SignConfig { parsedKind = SignKind.Trace, text = "a feather" }), Is.True);
+            Assert.That(original.Dungeon.Give(active, new SignConfig { parsedKind = SignKind.Theft, texts = new[] { "Gone." }, parsedGoods = new[] { ResourceType.Wheat } }), Is.True);
+            Assert.That(original.Dungeon.Give(active, new SignConfig { parsedKind = SignKind.Trace, texts = new[] { "a feather" } }), Is.True);
 
             var loaded = RoundTrip(original, new SaveCodecOptions());
             Assert.That(StateOf(loaded), Is.EqualTo(StateOf(original)), "state right after loading");

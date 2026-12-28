@@ -87,7 +87,7 @@ delivering, add it to `docs/OPEN_POINTS.md`, and ask the user to check it.
 - **Nothing static** in Core, with one known exception:
   `GameCalendar.PlayedDaysPerYear`, set by the `SimulationContext`
   constructor from the config.
-- **Saving:** format 8, `SaveMigrations.OldestLoadable` = 3. Every new piece
+- **Saving:** format 9, `SaveMigrations.OldestLoadable` = 3. Every new piece
   of game state needs a field, a format bump and a migration step (RECIPES
   §2, `docs/SAVING.md`). Enums only grow at the end. Every config field must
   be present in the JSON.
@@ -185,20 +185,24 @@ measured 25 Dec on seeds 7 and 11.
 | Chronicle (last 2,000 entries) | mostly `work.gathered`, `work.handed-in`, `food.cooked`, `person.woken`; `person.collapse` 2–4 | `death`, many `food.spoiled` (> ~50) |
 | Diagnostics | `task.stale-open` ~400–500 Info a year, nearly all `.resolved` (tasks nobody takes at once: normal); Warnings `person.thrashing` 3–7, `person.starving-with-food` 1–2, `task.ghost` 0–1, all resolved | any Error; Warnings that don't resolve; a code not listed here |
 
-The fingerprint's 666 and 552 diagnostics after 60 days are almost all
+The fingerprint's 670 and 556 diagnostics after 60 days are almost all
 `task.stale-open` and its `.resolved`.
 
 **Determinism fingerprint** (`tools/ZzFingerprint.cs`): seeds 7 and 11, 60
 days, 200 map, hashes the whole save JSON; about 6 minutes. Copy it into
 the tests (`cp tools/ZzFingerprint.cs Tests/TribeGame.Core.Tests/`), run it before and after, and compare: the Q lines must be
-identical. Baseline at the 25 Dec snapshot
+identical. Baseline of 28 Dec (format 9)
 (the tool ignores the hash of the config text that a save holds, so new
 sentences or comments in the JSON don't matter, only changed behaviour):
 
 ```
-Q seed 7 start (62, 51) hash 09f38c468ce7157b len 2441161 alive 12 buildings 13 diag 666
-Q seed 11 start (120, 127) hash 7b7d6f6fc2837f74 len 2486449 alive 12 buildings 13 diag 552
+Q seed 7 start (62, 51) hash 25fcce3f7590c33c len 2441612 format8 09f38c468ce7157b len 2441161 alive 12 buildings 13 diag 670
+Q seed 11 start (120, 127) hash d74d4f403706d7c0 len 2486900 format8 7b7d6f6fc2837f74 len 2486449 alive 12 buildings 13 diag 556
 ```
+
+`hash` is the whole save. `format8` is the same game written as before the
+dungeon was saved: it equals the baseline of 25 Dec, which shows that the
+foes (they stir on day 150) changed nothing before that.
 
 Any change in behaviour, deliberate or not, changes the hash. Only changes
 meant to keep behaviour (refactor, view code, docs) must keep it. The
@@ -272,6 +276,7 @@ plans) are updated there.
 | `newmeta.py` | create missing Unity `.meta` files for new files and folders under `Assets/` |
 | `ZzFingerprint.cs` | determinism fingerprint (copy into the tests, run, delete) |
 | `ZzYear.cs` | a played year on seeds 3, 7, 11 with monthly Q lines and chronicle and diagnostics counts |
+| `ZzFoes.cs` | the second year with and without foes, from the same save: deaths, food, what was stolen, every sign |
 | `preview.sh` | compile the real art code against stand-ins, render pictures (`scene`, `fields`, `program`) |
 | `UnityFake.cs`, `GameRootFake.cs` | stand-ins for the Unity types the art uses |
 | `Scene2.cs`, `FieldPic.cs` | preview programs |

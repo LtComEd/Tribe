@@ -915,7 +915,7 @@ random generator and an unsaved log.
 
 `DungeonSystem` is part of the game: it owns and saves the entrances
 (`DungeonPlacer` works them out once, from world seed, terrain and camp) and
-lets the foe of the active one, the nearest to the camp, give signs: thefts,
+lets the foe of the active one, the first people whisper about, give signs: thefts,
 noises, smells, cold, frightened herds, traces. It uses the context's
 `IRandom`, but draws nothing before `foes.firstDay`. Every minute it checks
 whether someone awake comes by a robbed store or a trace (`Update`): only then

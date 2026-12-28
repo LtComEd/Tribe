@@ -346,10 +346,10 @@ Only for show: nothing here changes the game. More about it:
   "there is"), `ground[]` (TileType), `nearMountain`, `foe` (who lives below;
   never shown to the player), `signs[]`. Entries with an unknown or repeated
   type are left out.
-- `signs[]` of an entrance: `kind`, `text`, `goods[]` (Theft only: what it
-  takes, in this order). Kinds and what the text must fit:
+- `signs[]` of an entrance: `kind`, `texts[]` (one is picked each time), `goods[]` (Theft only: what it
+  takes, in this order). Kinds and what the texts must fit:
 
-| Kind | What it does | Text |
+| Kind | What it does | Texts |
 |---|---|---|
 | `Theft` | food gone from a stockpile, butchery or grain store | what is left behind, a whole sentence |
 | `Noise`, `Smell`, `Chill` | wakes sleepers near a building at night | after "heard", "smelled", "felt" |
@@ -371,7 +371,7 @@ Only for show: nothing here changes the game. More about it:
 - `strengthFirst` (0.5), `strengthLast` (0.9): of noises, smells and cold,
   compared with `waking` in individuals.json. `chillTiles` (8): their reach
   for cold; smell uses senses.json `Strange`, noise the species' hearing.
-- `herdTiles` (45), `herdFleeTiles` (12), `seenTiles` (15): herds this near
+- `herdTiles` (45), `herdFleeTiles` (12), `seenTiles` (25): herds this near
   the camp may be frightened, run so far, and are seen from so near.
 - `traceDays` (5): then a trace is gone.
 - `safetyLoss` (10): Safety it costs whoever notices.

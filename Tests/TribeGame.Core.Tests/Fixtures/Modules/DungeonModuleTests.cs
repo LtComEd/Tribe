@@ -22,7 +22,7 @@ namespace TribeGame.Core.Tests
         // ── Entrances ────────────────────────────────────────────────────────
 
         [Test]
-        public void OnlyTheNearestEntrance_IsActive()
+        public void OnlyTheFirstEntrance_IsActive()
         {
             Assert.That(_env.Active.active, Is.True);
             Assert.That(_env.Dungeon.Entrances.Count, Is.GreaterThan(1));
@@ -73,7 +73,7 @@ namespace TribeGame.Core.Tests
             var told = _env.Logged("sign.theft");
             Assert.That(told.Count, Is.EqualTo(1));
             Assert.That(told[0].creatureId, Is.EqualTo(bran.Id));
-            Assert.That(told[0].text, Is.StringContaining("30 wheat"));
+            Assert.That(told[0].text, Is.StringContaining("from the grain store: 30 wheat"));
             Assert.That(told[0].text, Is.StringEnding("Scratches."));
             Assert.That(_env.Sim.Stocks.Measure().food, Is.EqualTo(1000f - gone).Within(0.01f));
             Assert.That(TileInfo.Describe(_env.Sim, store.position), Has.Some.EqualTo("  Wheat 970"));

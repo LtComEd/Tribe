@@ -9,11 +9,13 @@ namespace TribeGame.Core.Tests
     [TestFixture, Explicit("tool: the second year with and without foes")]
     public class ZzFoes : CoreTestBase
     {
-        [TestCase(3)] [TestCase(7)] [TestCase(11)]
-        public void SecondYear(int seed)
+        // The foe is the map's own ("") or that of the kind named.
+        [TestCase(3, "")] [TestCase(7, "CaveMouth")] [TestCase(11, "GiantTree")]
+        public void SecondYear(int seed, string foe)
         {
             System.Console.WriteLine("start");
             var sim = Sim().Size(200, 200).Random(new SeededRandom(seed)).AtHour(6).Build();
+            sim.WorldSeed = seed;     // the entrances depend on it
             new WorldGenerationAlgorithm(new WorldGenSettings(), new PerlinNoise(seed), seed, null).GenerateAll(sim.Grid);
             sim.Tribe.Settle(sim.Planner.ChooseStart(), 12, Config.Individuals.generation.parsedStartingStock);
             int year = GameCalendar.PlayedDaysPerYear * GameCalendar.HoursPerDay;
@@ -26,6 +28,7 @@ namespace TribeGame.Core.Tests
             {
                 Config.Dungeon.foes.enabled = foes;
                 var on = SaveGameMapper.Restore(json.FromJson<SaveGame>(save), Config, Log);
+                if (foe != "") on.Dungeon.Entrances[0].config = Config.Dungeon.entrances.First(x => x.type == foe);
                 on.EventLog.Added += e => { if (e.category == LogCategory.Strange || e.code == "life.death") System.Console.WriteLine("Q seed " + seed + " " + (foes ? "FOES " : "none ") + e); };
                 on.Diagnostics.Added += e => { if (e.code.StartsWith("sign.")) System.Console.WriteLine("Q seed " + seed + " truth " + e); };
                 for (int k = 1; k <= 12; k++) { on.AdvanceHours(year / 12); Line(seed, foes ? "FOES" : "none", k, on); }
@@ -33,6 +36,22 @@ namespace TribeGame.Core.Tests
                     System.Console.WriteLine("Q seed " + seed + " " + foes + " " + g.Key + " " + g.Count() + " (last " + on.EventLog.Count + " entries)");
             }
             Config.Dungeon.foes.enabled = true;
+        }
+
+        /// The worst case: thieves from the first day, while food is lean before the first harvest.
+        [TestCase(7)] [TestCase(11)]
+        public void ThievesFromTheStart(int seed)
+        {
+            System.Console.WriteLine("start");
+            Config = TestConfig.LoadFresh();
+            Config.Dungeon.foes.firstDay = 0;
+            foreach (var e in Config.Dungeon.entrances) e.signs = Config.Dungeon.entrances.First(x => x.type == "CaveMouth").signs;
+            var sim = Sim().Size(200, 200).Random(new SeededRandom(seed)).AtHour(6).Build();
+            sim.WorldSeed = seed;
+            new WorldGenerationAlgorithm(new WorldGenSettings(), new PerlinNoise(seed), seed, null).GenerateAll(sim.Grid);
+            sim.Tribe.Settle(sim.Planner.ChooseStart(), 12, Config.Individuals.generation.parsedStartingStock);
+            sim.EventLog.Added += e => { if (e.code == "sign.theft" || e.code == "life.death") System.Console.WriteLine("Q seed " + seed + " " + e); };
+            for (int k = 1; k <= 12; k++) { sim.AdvanceHours(GameCalendar.PlayedDaysPerYear * 2); Line(seed, "EARLY", k, sim); }
         }
 
         static void Line(int seed, string what, int step, SimulationContext sim)

@@ -221,7 +221,7 @@ namespace TribeGame.Core.Tests
 
         public bool Give(SignKind kind, string text = "a sign", params ResourceType[] goods)
         {
-            return Dungeon.Give(Active, new SignConfig { kind = kind.ToString(), parsedKind = kind, text = text, parsedGoods = goods });
+            return Dungeon.Give(Active, new SignConfig { kind = kind.ToString(), parsedKind = kind, texts = new[] { text }, parsedGoods = goods });
         }
 
         public BuildingData GrainStore(float wheat, int x = 26, int y = 26)

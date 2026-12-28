@@ -768,7 +768,7 @@ public class ConfigDatabase
             SignKind kind;
             if (!TryParseEnum(s.kind, out kind)) { _problems.Add("dungeon.json: unknown sign '" + s.kind + "' on " + e.type + "."); continue; }
             s.parsedKind = kind;
-            if (string.IsNullOrEmpty(s.text)) { _problems.Add("dungeon.json: the " + s.kind + " of " + e.type + " has no text."); continue; }
+            if (s.texts == null || s.texts.Length == 0 || Array.Exists(s.texts, string.IsNullOrEmpty)) { _problems.Add("dungeon.json: the " + s.kind + " of " + e.type + " has no text."); continue; }
             var goods = new List<ResourceType>();
             foreach (var g in s.goods ?? new string[0])
             {

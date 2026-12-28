@@ -11,7 +11,7 @@ public enum EntranceType
 /// <summary>One way down: what it looks like and the tile it stands on.</summary>
 public class DungeonEntrance
 {
-    public int          index;     // order of placing; 0 is the one nearest the camp
+    public int          index;     // order of placing; 0 stands within firstWithin of the camp (another may be nearer by chance)
     public EntranceType type;
     public GridPos      position;
     public EntranceConfig config;
@@ -231,7 +231,7 @@ public class Rumour
 
 /// <summary>
 /// The rumours going round at a given hour: a new entrance every
-/// rumourEveryDays from rumourFirstDay on, nearest the camp first. Some
+/// rumourEveryDays from rumourFirstDay on, in the order they were placed. Some
 /// give a wrong direction. Worked out from the seed and the hour: no state.
 /// </summary>
 public static class RumourMill

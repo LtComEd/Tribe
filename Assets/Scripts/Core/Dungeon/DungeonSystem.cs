@@ -5,8 +5,9 @@ using System.Globalization;
 /// <summary>
 /// The ways down into the dungeon and what comes out of them. Owns the
 /// map's entrances (placed once by DungeonPlacer, then saved) and lets the
-/// foe of each active one give signs. At first only the entrance nearest the
-/// camp is active, so a map has one kind of foe.
+/// foe of each active one give signs. At first only the first entrance
+/// (not far from the camp, the first one people whisper about) is active, so a
+/// map has one kind of foe.
 ///
 /// Signs are harm without a fight (SignKind; which ones a foe gives stands in
 /// dungeon.json). They come one at a time with quiet days between, more often
@@ -36,7 +37,7 @@ public class DungeonSystem
     FoesConfig    Foes { get { return Cfg.foes; } }
     long          Now  { get { return _ctx.Calendar.TotalHours; } }
 
-    /// The ways down on this map, nearest the camp first (empty before there is a camp).
+    /// The ways down on this map, in the order people whisper about them (empty before there is a camp).
     public IList<DungeonEntrance> Entrances { get { return _entrances.AsReadOnly(); } }
     public IList<StolenGoods>     Stolen    { get { return _stolen.AsReadOnly(); } }
     public IList<SignTrace>       Traces    { get { return _traces.AsReadOnly(); } }
@@ -141,12 +142,13 @@ public class DungeonSystem
     /// Give this sign now (the clock does; public for tests). False if there is nothing to do it to.
     public bool Give(DungeonEntrance e, SignConfig sign)
     {
+        string text = sign.texts[sign.texts.Length > 1 ? _ctx.Random.Range(0, sign.texts.Length) : 0];
         switch (sign.parsedKind)
         {
-            case SignKind.Theft: return Steal(e, sign);
-            case SignKind.Herds: return FrightenHerds(e, sign);
-            case SignKind.Trace: return LeaveTrace(e, sign);
-            default:             return Disturb(e, sign);
+            case SignKind.Theft: return Steal(e, sign, text);
+            case SignKind.Herds: return FrightenHerds(e, text);
+            case SignKind.Trace: return LeaveTrace(e, text);
+            default:             return Disturb(e, sign.parsedKind, text);
         }
     }
 
@@ -162,7 +164,7 @@ public class DungeonSystem
         return Math.Max(0f, Foes.maxStolenShare * (_ctx.Food.Total + gone) - gone);
     }
 
-    bool Steal(DungeonEntrance e, SignConfig sign)
+    bool Steal(DungeonEntrance e, SignConfig sign, string text)
     {
         float want = Math.Min(MayStillSteal(),
                               _ctx.Food.Total * MathUtil.Lerp(Foes.theftShareFirst, Foes.theftShareLast, Boldness(e)));
@@ -187,7 +189,7 @@ public class DungeonSystem
             float got = Lots.Sum(store.TakeStoredLots(t, units));
             float value = got * _ctx.Food.ValuePerUnit(t);
             want -= value;
-            _stolen.Add(new StolenGoods { hour = Now, buildingId = store.id, resource = (int)t, amount = got, value = value, text = sign.text });
+            _stolen.Add(new StolenGoods { hour = Now, buildingId = store.id, resource = (int)t, amount = got, value = value, text = text });
             taken.Add(Amount(got, t));
         }
         Truth(e, "sign.theft", store.position, "took " + string.Join(", ", taken.ToArray()) + " from the " + store.name);
@@ -225,12 +227,12 @@ public class DungeonSystem
         var parts = new List<string>();
         foreach (var kv in amounts) parts.Add(Amount(kv.Value, (ResourceType)kv.Key));
         Tell("sign.theft", finder, About.Creature(finder.Id).AndBuilding(store.id).At(store.position),
-             finder.Sheet.FullName + " finds food missing from the " + store.name + ": " + string.Join(", ", parts.ToArray()) + ". " + trace);
+             finder.Sheet.FullName + " finds food missing from the " + _ctx.Construction.Catalog.Get(store.buildingType).displayName.ToLowerInvariant() + ": " + string.Join(", ", parts.ToArray()) + ". " + trace);
     }
 
     // ── Noise, smell, cold ───────────────────────────────────────────────────
 
-    bool Disturb(DungeonEntrance e, SignConfig sign)
+    bool Disturb(DungeonEntrance e, SignKind kind, string text)
     {
         var at = NearABuilding(3, 6);
         if (at == null) return false;
@@ -241,33 +243,33 @@ public class DungeonSystem
 
         // Never alarming: one frightened shout would wake the whole camp each time.
         string code = "sign.noise", felt = " heard ";
-        if (sign.parsedKind == SignKind.Noise) _ctx.Senses.EmitNoise(at.Value, strength, sign.text);
-        else if (sign.parsedKind == SignKind.Smell)
+        if (kind == SignKind.Noise) _ctx.Senses.EmitNoise(at.Value, strength, text);
+        else if (kind == SignKind.Smell)
         {
             code = "sign.smell"; felt = " smelled ";
-            _ctx.Senses.AddScent(at.Value, ScentType.Strange, strength, sign.text);
+            _ctx.Senses.AddScent(at.Value, ScentType.Strange, strength, text);
         }
         else
         {
             code = "sign.chill"; felt = " felt ";
             foreach (var c in asleep)
                 _ctx.Senses.Deliver(c, new Stimulus(StimulusKind.Cold, at.Value,
-                    strength * WakeRules.Falloff(GridPos.Distance(at.Value, c.Body.TilePosition), Foes.chillTiles), sign.text));
+                    strength * WakeRules.Falloff(GridPos.Distance(at.Value, c.Body.TilePosition), Foes.chillTiles), text));
         }
 
         var woken = asleep.FindAll(c => !SensoryWorld.IsAsleep(c));
-        Truth(e, code, at.Value, sign.text + " (" + woken.Count + " woken)");
+        Truth(e, code, at.Value, text + " (" + woken.Count + " woken)");
         if (woken.Count == 0) return true;     // nobody knows it was there
         for (int i = 1; i < woken.Count; i++) Frighten(woken[i]);
         Tell(code, woken[0], About.Creature(woken[0].Id).At(at.Value),
              woken[0].Sheet.FullName + (woken.Count > 1 ? " and " + (woken.Count - 1) + (woken.Count > 2 ? " others" : " other") : "")
-             + felt + sign.text + " in the night. Nobody knows what it was.");
+             + felt + text + " in the night. Nobody knows what it was.");
         return true;
     }
 
     // ── Herds and traces ─────────────────────────────────────────────────────
 
-    bool FrightenHerds(DungeonEntrance e, SignConfig sign)
+    bool FrightenHerds(DungeonEntrance e, string text)
     {
         var camp = _ctx.Planner.CampCentre;
         if (!camp.HasValue) return false;
@@ -284,16 +286,16 @@ public class DungeonSystem
 
         Truth(e, "sign.herds", herd, ran + " herds frightened");
         var seer = Passer(p => (int)GridPos.Distance(herd, p), Foes.seenTiles);
-        if (seer != null) Tell("sign.herds", seer, About.Creature(seer.Id).At(herd), seer.Sheet.FullName + " sees the game run from the camp. " + sign.text);
+        if (seer != null) Tell("sign.herds", seer, About.Creature(seer.Id).At(herd), seer.Sheet.FullName + " sees the game run from the camp. " + text);
         return true;
     }
 
-    bool LeaveTrace(DungeonEntrance e, SignConfig sign)
+    bool LeaveTrace(DungeonEntrance e, string text)
     {
         var at = NearABuilding(1, 3);
         if (at == null) return false;
-        _traces.Add(new SignTrace { hour = Now, tile = at.Value, text = sign.text });
-        Truth(e, "sign.trace", at.Value, "left " + sign.text);
+        _traces.Add(new SignTrace { hour = Now, tile = at.Value, text = text });
+        Truth(e, "sign.trace", at.Value, "left " + text);
         return true;
     }
 

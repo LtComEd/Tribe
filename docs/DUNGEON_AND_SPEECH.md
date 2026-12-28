@@ -52,8 +52,9 @@ than the 64 × 96 px objects. Colours outside the ART_STYLE palette: marble
 
 ## The first foes: signs
 
-Harm without a fight (the user, 28 Dec 2026). **Only the entrance nearest the
-camp is active at first**, so a map has one kind of foe. Each foe has three
+Harm without a fight (the user, 28 Dec 2026). **Only one entrance is active at
+first**: the one people whisper about first, 35-90 tiles from the camp (another
+may be nearer by chance). So a map has one kind of foe. Each foe has three
 kinds of sign that fit its place; theft is only one of several.
 
 | Place | Foe | Signs |
@@ -80,6 +81,20 @@ kinds of sign that fit its place; theft is only one of several.
   herd that ran unseen. Disturbances are never alarming: no shouting.
 - The chronicle (category Strange, codes `sign.*`) never names the foe. The
   F12 panel (diagnostics) has the truth, for testing.
+
+**Measured 28 Dec** (`tools/ZzFoes.cs`, 200 map, 12 settlers, seeds 7 and 11),
+the second year from the same save with and without foes:
+
+| Foe | Deaths | Stolen in the year | Food at year end, without → with foes |
+|---|---|---|---|
+| shades (both seeds) | 0 | nothing | 6,650 → 6,933; 6,957 → 6,508 |
+| cave goblins (7) | 0 | 2,899 units in 5 thefts | 6,650 → 7,079 |
+| bark imps (11) | 0 | 2,142 units in 5 thefts | 6,957 → 6,599 |
+
+The limit stopped them at 20 % both times. With so much in store the village
+gathers more berries and hardly feels it. Thieves from the first day on
+(before the first harvest) also killed nobody: 15 to 44 units gone while
+food was lean.
 
 ## Speech
 

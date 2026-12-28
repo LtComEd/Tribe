@@ -83,7 +83,7 @@ public class FoesConfig
     public int   chillTiles = 8;           // the cold reaches so far
     public int   herdTiles  = 45;          // herds this near the camp may be frightened
     public int   herdFleeTiles = 12;       // and run so far
-    public int   seenTiles  = 15;          // someone awake this near sees them run
+    public int   seenTiles  = 25;          // someone awake this near sees them run
     public int   traceDays  = 5;           // then wind and rain have taken a trace
     public float safetyLoss = 10f;         // Safety it costs whoever notices a sign
 }
@@ -93,7 +93,7 @@ public class FoesConfig
 public class SignConfig
 {
     public string   kind = "";                 // SignKind
-    public string   text = "";
+    public string[] texts = new string[0];     // its words, one picked each time
     public string[] goods = new string[0];     // Theft: what it takes, dearest first
     [NonSerialized] public SignKind       parsedKind;
     [NonSerialized] public ResourceType[] parsedGoods = new ResourceType[0];
