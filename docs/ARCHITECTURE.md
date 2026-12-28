@@ -911,14 +911,16 @@ hour).
 
 See [DUNGEON_AND_SPEECH.md](DUNGEON_AND_SPEECH.md). `SpeechSystem` only
 watches, like the monitor: it reads the simulation every hour and has its own
-random generator and an unsaved log.
+random generator and an unsaved log. What matters to the elder it also writes
+into the `ElderBook` (in the context, saved), which the elder's screen shows
+(`ElderView`) and nothing in the simulation reads.
 
 `DungeonSystem` is part of the game: it owns and saves the entrances
 (`DungeonPlacer` works them out once, from world seed, terrain and camp) and
 lets the foe of the active one, the first people whisper about, give signs: thefts,
-noises, smells, cold, frightened herds, traces. It uses the context's
+noises, smells, cold, frightened herds, traces, dying trees and bushes. It uses the context's
 `IRandom`, but draws nothing before `foes.firstDay`. Every minute it checks
-whether someone awake comes by a robbed store or a trace (`Update`): only then
+whether someone awake comes by a robbed store, a trace or dying land (`Update`): only then
 does the village know. Until then `StockHistory.Measure` and `TileInfo` count
 stolen food as still there. Nobody can enter the entrances yet.
 

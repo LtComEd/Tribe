@@ -125,8 +125,8 @@ within each section. Keep this file current: remove items when they are done.
   show three "Missing script" entries (`CharacterMovement`, `CharacterNeeds`,
   `CharacterLifecycle`). Remove them.
 
-- **Dungeon entrances, spoken lines** (26 Dec 2026) **and the first foes' signs**
-  (28 Dec) haven't run in Unity.
+- **The first foes' signs, dying land and the elder's screen** (28 Dec 2026)
+  haven't run in Unity. Speech works there (the user, 28 Dec).
   What to check and the known limits: `DUNGEON_AND_SPEECH.md`.
 
 ## 2. Known issues and balance
@@ -416,7 +416,10 @@ purpose, but nothing uses them yet.
 
 **Trees and plants**
 - Trees have no species yet; all grow alike. Bushes have no seasons (they
-  regrow in winter too) and never die.
+  regrow in winter too) and die only of a blight (a foe's sign).
+- **Dying land shrinks the woods:** in the test years up to 17 % of the living
+  trees within 45 tiles of the camp died in a year (seed 11, bog ghouls).
+  Nothing stops it yet; watch it over many years, or limit it.
 - Bushes and trees spread without limit: left alone, bushes fill grassland in
   about a century and forests grow into it. In 40-year runs without people
   bushes went from 392 to about 1,700 and trees from about 1,460 to 2,800;

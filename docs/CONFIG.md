@@ -155,7 +155,7 @@ cost there is divided by it.
 | | `saplingWood` 5, `youngWood` 40, `treeWood` 150, `oldWood` 200, `woodRegrowPerYear` 20 | Wood grows from the previous stage's amount to the stage's own; cut wood regrows |
 | | `felledBelowWood` 5 (a young tree felled leaves no stump), `deadWoodShare` 0.6, `deadRotYears` 8, `stumpRotYears` 4, `sproutChance` 0.3 | Cut below `felledBelowWood`, a tree is felled and leaves a stump. A dead tree keeps part of its wood (dry). Rotted away, a dead tree or stump is replaced by a sapling with `sproutChance` |
 | | `offspringChancePerYear` 0.06, `offspringRadius` 3 | Trees and old trees seed a sapling on a free tile of `growsOn` |
-| `bushes` | `growsOn`, `oldAtYears` 4, `youngBerries` 50, `youngRegrowPerDay` 0.8, `oldBerries` 150, `oldRegrowPerDay` 2, `spreadChancePerYear` 0.05, `spreadRadius` 1 | Young and old berry bushes; both spread |
+| `bushes` | `growsOn`, `oldAtYears` 4, `youngBerries` 50, `youngRegrowPerDay` 0.8, `oldBerries` 150, `oldRegrowPerDay` 2, `spreadChancePerYear` 0.05, `spreadRadius` 1, `deadRotYears` 1 | Young and old berry bushes; both spread. A withered one stands `deadRotYears` |
 | `herds` | `roamsOn`, `moveChancePerHour` 0.3 | Herds of game wander one tile at a time; hunted below 1 animal, a herd is gone |
 
 Saplings and stumps can't be cut. World generation settings (forest size,
@@ -331,8 +331,12 @@ Only for show: nothing here changes the game. More about it:
   that line is just never said (or, with `!`, always allowed).
 - `fragments[]`: `name`, `options` (interchangeable pieces).
 - `events[]`: a chronicle `code` gives the fact `tag` for `hours`, and the
-  words `<tag>.who` and `<tag>.building`.
+  words `<tag>.who` and `<tag>.building`; for a foe's sign also `<tag>.what`,
+  its text from dungeon.json. Several codes may share a tag (`strange`).
 - `words[]`: `key` (a ResourceType or BuildingType) and the spoken `word`.
+- `elder`: the elder's screen. `keepPerSubject` (40): the newest so many for
+  each subject; `subjects[]`: `name`, `topics[]` (of `lines`), `empty` (shown
+  while nobody has spoken of it).
 
 ## dungeon.json — entrances
 
@@ -355,6 +359,7 @@ Only for show: nothing here changes the game. More about it:
 | `Noise`, `Smell`, `Chill` | wakes sleepers near a building at night | after "heard", "smelled", "felt" |
 | `Herds` | game within 7 tiles of one spot runs from the camp, by day | a whole sentence |
 | `Trace` | something left near a building until found | after "finds" |
+| `Blight` | trees and bushes die in an area, over some days | a whole sentence |
 
 `foes`, the same for all:
 
@@ -374,6 +379,11 @@ Only for show: nothing here changes the game. More about it:
 - `herdTiles` (45), `herdFleeTiles` (12), `seenTiles` (25): herds this near
   the camp may be frightened, run so far, and are seen from so near.
 - `traceDays` (5): then a trace is gone.
+- `blightFrom` (12), `blightTo` (45): tiles from the camp where land may die;
+  `blightRadiusFirst` (3), `blightRadiusLast` (6): how large; only where at
+  least `blightLeastPlants` (6) live. For `blightDays` (8) each plant there
+  dies with `blightDailyDeath` (0.25) a day: about 9 in 10 in the end.
+  `blightSeenTiles` (4): seen from so near its edge.
 - `safetyLoss` (10): Safety it costs whoever notices.
 
 Where the entrances stand is saved (since format 9): changing their places

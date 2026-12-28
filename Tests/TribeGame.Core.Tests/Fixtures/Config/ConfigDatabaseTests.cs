@@ -100,7 +100,7 @@ namespace TribeGame.Core.Tests
                 s.speech = Swap(s.speech, "{bigmeal}.", "{bigmael}.");
                 s.speech = Swap(s.speech, "\"replyTo\": \"thirst\"", "\"replyTo\": \"thrist\"");
                 s.speech = Swap(s.speech, "\"rumourPauseHours\": ", "\"rumourPauseHours\": -");
-                s.speech = Swap(s.speech, "\"topics\": [\"rumour\"]", "\"topics\": [\"rumuor\"]");
+                s.speech = Swap(s.speech, "\"topics\": [\"rumour\", ", "\"topics\": [\"rumuor\", ");
             });
             AssertProblem(db, "bigmael");
             AssertProblem(db, "thrist");

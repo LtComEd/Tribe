@@ -87,7 +87,7 @@ delivering, add it to `docs/OPEN_POINTS.md`, and ask the user to check it.
 - **Nothing static** in Core, with one known exception:
   `GameCalendar.PlayedDaysPerYear`, set by the `SimulationContext`
   constructor from the config.
-- **Saving:** format 9, `SaveMigrations.OldestLoadable` = 3. Every new piece
+- **Saving:** format 10, `SaveMigrations.OldestLoadable` = 3. Every new piece
   of game state needs a field, a format bump and a migration step (RECIPES
   §2, `docs/SAVING.md`). Enums only grow at the end. Every config field must
   be present in the JSON.
@@ -191,13 +191,13 @@ The fingerprint's 670 and 556 diagnostics after 60 days are almost all
 **Determinism fingerprint** (`tools/ZzFingerprint.cs`): seeds 7 and 11, 60
 days, 200 map, hashes the whole save JSON; about 6 minutes. Copy it into
 the tests (`cp tools/ZzFingerprint.cs Tests/TribeGame.Core.Tests/`), run it before and after, and compare: the Q lines must be
-identical. Baseline of 28 Dec (format 9)
+identical. Baseline of 28 Dec (format 10)
 (the tool ignores the hash of the config text that a save holds, so new
 sentences or comments in the JSON don't matter, only changed behaviour):
 
 ```
-Q seed 7 start (62, 51) hash 25fcce3f7590c33c len 2441612 format8 09f38c468ce7157b len 2441161 alive 12 buildings 13 diag 670
-Q seed 11 start (120, 127) hash d74d4f403706d7c0 len 2486900 format8 7b7d6f6fc2837f74 len 2486449 alive 12 buildings 13 diag 556
+Q seed 7 start (62, 51) hash 9573a1143e43113a len 2441642 format8 09f38c468ce7157b len 2441161 alive 12 buildings 13 diag 670
+Q seed 11 start (120, 127) hash fb4dcd6110c3d348 len 2486930 format8 7b7d6f6fc2837f74 len 2486449 alive 12 buildings 13 diag 556
 ```
 
 `hash` is the whole save. `format8` is the same game written as before the

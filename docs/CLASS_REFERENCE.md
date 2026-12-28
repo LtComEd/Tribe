@@ -597,11 +597,11 @@ be added without changing this class.
 
 ### `DungeonSystem`
 Owns the entrances and what comes out of them. `Entrances`, `Stolen`,
-`Traces`; `OnHour` (places the entrances, gives planned signs), `Update` (every
+`Traces`, `Blights`; `OnHour` (places the entrances, gives planned signs), `Update` (every
 minute: who notices), `Give(entrance, sign)`, `MayStillSteal()`,
 `Unnoticed(buildingId, type)` (stolen, not missed yet), `Capture`, `Restore`.
 
-### `SignKind`, `StolenGoods`, `SignTrace`, `EntranceSnapshot`, `DungeonSnapshot`
+### `SignKind`, `StolenGoods`, `SignTrace`, `Blight`, `EntranceSnapshot`, `DungeonSnapshot`
 What a foe does, and the saved state. `FoesConfig`, `SignConfig`: their part
 of dungeon.json.
 
@@ -617,6 +617,12 @@ now; `Pick(lines, rng)` by `Weight`; `Fill(text, facts, rng)`; `WordFor(key)`;
 Who speaks, and who answers. Only watches the simulation, with random numbers
 of its own; not part of `SimulationContext`. `OnHour()`, `SomeoneSpeaks()`,
 `FactsOf(c, listener)`, `Entrances`, `Log`, event `Said`, `Detach()`.
+
+### `ElderBook`, `ElderNote`, `ElderSubject`, `ElderConfig`
+What the elder has heard, by subject (speech.json `elder`). `Hear(utterance)`
+keeps it if its topic belongs to a subject (the same words again are one note
+with `times`; an answer goes with what it answers); `About(subject)`: newest
+first; `Subjects`, `Capture`, `Restore`. Read only by the view.
 
 ---
 
@@ -933,6 +939,7 @@ See [SAVING.md](SAVING.md) for the big picture.
 | `BrainController` | Shows `Brain` state on the prefab: `Bind`, `CurrentState`, `CurrentTask`, `IsSleeping`, `Brain` |
 | `OnScreenUI` | IMGUI HUD: event log (reloaded after a load; "Show:" picks a category), population, store, selected character sheet with state and task, follow and jump buttons. Adds the `DiagnosticsPanel`. `SelectCharacter`, `JumpAndFollow` |
 | `SpeechView` | Creates itself. Runs the `SpeechSystem` of the current game; bubbles, the "Talk" button and panel, `Logs/talk.log`. `Speech`, `WantsMouse(screen)` (the Talk panel: no tile is selected and no zone drawn there) |
+| `ElderView` | Creates itself. The elder's screen: subjects on the left, what was said on the right; the "Elder" button counts what is new. `ElderView.HasMouse`: the mouse is on it, so clicks and the wheel aren't for the map |
 | `DungeonEntranceViews`, `EntranceArt` | One sprite per entrance: `Show(entrances, order)`, `Clear()`; placeholder pictures, 128 × 128 px with the foot at (64, 24) |
 | `DiagnosticsPanel` | Debug panel (F12): the monitor's open issues and recent reports (Info optional); click a line to jump to its tile; a badge with the counts while hidden; "Open log folder" |
 | `LogFiles` (static) | Writes `diagnostics.log` and `chronicle.log` (every chronicle entry, beyond the 2,000 kept) to `persistentDataPath/Logs`; a session's files replace the last ones (kept as `*-previous.log`). `GameRoot` attaches each new or loaded simulation |

@@ -158,7 +158,7 @@ screen width and height):
 
 | Area | Who |
 |---|---|
-| top bar, full width, 28 px: date left; Stocks button at `sw−360`; pause and speed buttons; Zones button at `sw−426`; Talk button at `sw−484` | `OnScreenUI`, `ZoneTool`, `SpeechView` |
+| top bar, full width, 28 px: date left; Stocks button at `sw−360`; pause and speed buttons; Zones button at `sw−426`; Talk button at `sw−484`; Elder button at `sw−552` | `OnScreenUI`, `ZoneTool`, `SpeechView`, `ElderView` |
 | left column x 6–206, y 32 to `sh−143`: tribe list | `OnScreenUI` |
 | x 212…, y 32: stock graph (when shown) | `OnScreenUI` |
 | right column x `sw−218`, width 212: character panel; tile panel beside it (`sw−436`) when both | `OnScreenUI` |
@@ -166,6 +166,7 @@ screen width and height):
 | x 212–572, up to 260 px high just above the event log: Talk panel (when open) | `SpeechView` |
 | top right under the bar: diagnostics badge and panel (F12) | `DiagnosticsPanel` |
 | zone panel (open from its button) | `ZoneTool` |
+| centre, up to 640 × 460, over everything else: the elder's screen (when open) | `ElderView` |
 
 **Keys and mouse in use:** Space (pause), 1–4 (speed), F5 save, F9 load,
 F12 diagnostics, Esc (zone tool off), Backspace (orders), arrows/WASD
