@@ -17,6 +17,7 @@ public class SpeechConfig
     public SpeechFragment[] fragments = new SpeechFragment[0];
     public SpeechEvent[]    events    = new SpeechEvent[0];
     public SpeechWord[]     words     = new SpeechWord[0];
+    public ElderConfig      elder     = new ElderConfig();
 }
 
 /// <summary>
@@ -38,7 +39,8 @@ public class SpeechLine
 [Serializable]
 public class SpeechFragment { public string name = ""; public string[] options = new string[0]; }
 
-/// <summary>A chronicle entry with this code gives the fact `tag` for `hours` (and `tag`.own / `tag`.family by whom it is about).</summary>
+/// <summary>A chronicle entry with this code gives the fact `tag` for `hours` (and `tag`.own / `tag`.family by whom it is about).
+/// Words: {tag.who}, {tag.building}, and for a sign of the foes {tag.what}: its text in dungeon.json. Several codes may share a tag.</summary>
 [Serializable]
 public class SpeechEvent { public string code = ""; public string tag = ""; public int hours = 24; }
 

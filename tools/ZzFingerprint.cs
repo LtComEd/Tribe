@@ -35,11 +35,13 @@ namespace TribeGame.Core.Tests
             // baseline (25 Dec), so that a new sentence or comment in a JSON file doesn't count as a change.
             save.configFingerprint = "6fd3b5f59fb39d2a";
             string json = new TestJsonSerializer().ToJson(save);
-            // The same game as a format 8 save, without the dungeon: comparable with the baseline of
+            // The same game as a format 8 save, without the dungeon and the elder's book: comparable with the baseline of
             // 25 Dec as long as no foe has stirred (dungeon.json foes.firstDay is after these 60 days).
             save.dungeon = null;
+            save.elderBook = null;
             save.formatVersion = save.summary.formatVersion = 8;
-            string json8 = new TestJsonSerializer().ToJson(save).Replace(",\"dungeon\":null", "").Replace("\"dungeon\":null,", "");
+            string json8 = new TestJsonSerializer().ToJson(save).Replace(",\"dungeon\":null", "").Replace("\"dungeon\":null,", "")
+                .Replace(",\"elderBook\":null", "").Replace("\"elderBook\":null,", "");
             System.Console.WriteLine("Q seed " + seed + " start " + start + " hash " + Hash(json) + " len " + json.Length
                 + " format8 " + Hash(json8) + " len " + json8.Length
                 + " alive " + sim.Tribe.Members.Count(m => m.IsAlive)

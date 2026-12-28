@@ -11,7 +11,8 @@ public enum SignKind
     Smell,   // a smell that lingers at night, wakes sleepers
     Chill,   // sudden cold round the sleepers
     Herds,   // game frightened away from the camp
-    Trace    // something left lying near a building
+    Trace,   // something left lying near a building
+    Blight   // trees and bushes wither in some area
     // Append only
 }
 
@@ -41,6 +42,18 @@ public class SignTrace
     public string  text;
 }
 
+/// <summary>Land where the trees and bushes are dying. Saved as it is.</summary>
+[Serializable]
+public class Blight
+{
+    public long    hour;          // when it began
+    public GridPos tile;          // its middle
+    public int     radius;
+    public int     killed;        // plants dead so far
+    public bool    noticed;
+    public string  text;
+}
+
 /// <summary>An entrance in a save: where it is and what its foe is up to.</summary>
 [Serializable]
 public class EntranceSnapshot
@@ -61,6 +74,7 @@ public class DungeonSnapshot
     public EntranceSnapshot[] entrances = new EntranceSnapshot[0];
     public StolenGoods[] stolen = new StolenGoods[0];
     public SignTrace[]   traces = new SignTrace[0];
+    public Blight[]      blights = new Blight[0];
 }
 
 /// <summary>dungeon.json "foes": when the signs come and how bad they get.</summary>
@@ -85,6 +99,14 @@ public class FoesConfig
     public int   herdFleeTiles = 12;       // and run so far
     public int   seenTiles  = 25;          // someone awake this near sees them run
     public int   traceDays  = 5;           // then wind and rain have taken a trace
+    public int   blightFrom = 12;          // tiles from the camp where trees and bushes may wither
+    public int   blightTo   = 45;
+    public int   blightRadiusFirst = 3;    // how large the dying area is
+    public int   blightRadiusLast  = 6;
+    public int   blightDays = 8;           // it goes on so long
+    public float blightDailyDeath = 0.25f; // each day this share of its living plants dies
+    public int   blightLeastPlants = 6;    // it only strikes where at least so many stand
+    public int   blightSeenTiles = 4;      // someone awake this near its edge sees it
     public float safetyLoss = 10f;         // Safety it costs whoever notices a sign
 }
 

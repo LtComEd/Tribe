@@ -28,7 +28,16 @@ public static class SaveMigrations
         { 6, Upgrade6To7 },
         { 7, Upgrade7To8 },
         { 8, Upgrade8To9 },
+        { 9, Upgrade9To10 },
     };
+
+    // 9 → 10: dying land and the elder's book added: nothing withers yet, and
+    // the elder has heard nothing yet.
+    static void Upgrade9To10(SaveGame save)
+    {
+        if (save.dungeon != null) save.dungeon.blights = new Blight[0];
+        save.elderBook = new ElderNote[0];
+    }
 
     // 8 → 9: the dungeon's entrances are saved. Before, they were worked out
     // anew from seed, terrain and camp. Not placed: DungeonSystem does the same

@@ -604,7 +604,7 @@ public class WorldRenderer : MonoBehaviour
         var mouse = UnityEngine.InputSystem.Mouse.current;
         if (mouse != null) scroll = mouse.scroll.ReadValue().y * 0.01f;
 #endif
-        if (Mathf.Abs(scroll) > 0.001f)
+        if (Mathf.Abs(scroll) > 0.001f && !ElderView.HasMouse)   // there the wheel scrolls the text
             mainCamera.orthographicSize = Mathf.Clamp(
                 mainCamera.orthographicSize - scroll * zoomSpeed, minZoom, maxZoom);
     }
@@ -689,7 +689,7 @@ public class WorldRenderer : MonoBehaviour
             float speed = panSpeed * (mainCamera.orthographicSize / 15f) * Time.unscaledDeltaTime;
             mainCamera.transform.Translate(new Vector3(h, v, 0f) * speed, Space.World);
         }
-        if (Mathf.Abs(scroll) > 0.001f)
+        if (Mathf.Abs(scroll) > 0.001f && !ElderView.HasMouse)   // there the wheel scrolls the text
             mainCamera.orthographicSize = Mathf.Clamp(
                 mainCamera.orthographicSize - scroll * zoomSpeed, minZoom, maxZoom);
 

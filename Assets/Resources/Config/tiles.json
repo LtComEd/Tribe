@@ -35,7 +35,7 @@
       "offspringRadius": 3
     },
     "bushes": {
-      "_comment": "A berry bush is young until oldAtYears. Young bushes hold youngBerries and regrow youngRegrowPerDay, old ones oldBerries and oldRegrowPerDay. Both spread to a free tile of growsOn within spreadRadius with spreadChancePerYear.",
+      "_comment": "A berry bush is young until oldAtYears. Young bushes hold youngBerries and regrow youngRegrowPerDay, old ones oldBerries and oldRegrowPerDay. Both spread to a free tile of growsOn within spreadRadius with spreadChancePerYear. A withered bush (killed by a blight) crumbles away after deadRotYears.",
       "growsOn": ["Grass"],
       "oldAtYears": 4,
       "youngBerries": 50,
@@ -43,7 +43,8 @@
       "oldBerries": 150,
       "oldRegrowPerDay": 2.0,
       "spreadChancePerYear": 0.05,
-      "spreadRadius": 1
+      "spreadRadius": 1,
+      "deadRotYears": 1
     },
     "herds": {
       "_comment": "Each hour a herd of game moves to a random neighbouring tile of roamsOn with moveChancePerHour (not onto buildings or another herd). Hunted below 1 animal, it is gone.",

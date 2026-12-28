@@ -68,6 +68,8 @@ public class SimulationContext
     public WaterSystem         Water        { get; private set; }
     /// The dungeon's entrances and the signs of what lives below.
     public DungeonSystem       Dungeon      { get; private set; }
+    /// What the elder has heard people say. Written by SpeechSystem, read only by the view.
+    public ElderBook           ElderBook    { get; private set; }
 
     /// Seed the world was generated from (informational; stored in saves).
     public int WorldSeed;
@@ -124,6 +126,7 @@ public class SimulationContext
         Roads        = new RoadSystem(this);         // listens for finished road tiles
         Water        = new WaterSystem(this);
         Dungeon      = new DungeonSystem(this);
+        ElderBook    = new ElderBook(config.Speech.elder);
         Monitor      = new SimulationMonitor(this);   // only reads; reports to Diagnostics
 
         // Time drives everything else (in this order).

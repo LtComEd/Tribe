@@ -71,7 +71,7 @@ public class PlayerOrders : MonoBehaviour
             _last = null;
         }
 
-        if (!rightClick || ZoneTool.Busy) return;   // a right click with a zone tool in hand puts the tool down
+        if (!rightClick || ZoneTool.Busy || ElderView.HasMouse) return;   // a right click with a zone tool in hand puts the tool down
         var tile = IsoView.TileUnderScreen(mainCamera, screen);
         if (GameRoot.Context.Grid.GetTile(tile) == null) return;
 

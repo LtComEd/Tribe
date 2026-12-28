@@ -11,6 +11,7 @@ namespace TribeGame.Core.Tests
     {
         // The foe is the map's own ("") or that of the kind named.
         [TestCase(3, "")] [TestCase(7, "CaveMouth")] [TestCase(11, "GiantTree")]
+        [TestCase(7, "OldGraveyard")] [TestCase(11, "SunkenCrypt")]
         public void SecondYear(int seed, string foe)
         {
             System.Console.WriteLine("start");
@@ -31,7 +32,21 @@ namespace TribeGame.Core.Tests
                 if (foe != "") on.Dungeon.Entrances[0].config = Config.Dungeon.entrances.First(x => x.type == foe);
                 on.EventLog.Added += e => { if (e.category == LogCategory.Strange || e.code == "life.death") System.Console.WriteLine("Q seed " + seed + " " + (foes ? "FOES " : "none ") + e); };
                 on.Diagnostics.Added += e => { if (e.code.StartsWith("sign.")) System.Console.WriteLine("Q seed " + seed + " truth " + e); };
+                var speech = new SpeechSystem(on, Config.Speech);   // it only watches
+                int said = 0, strange = 0;
+                speech.Said += u =>
+                {
+                    said++;
+                    if (Config.Speech.elder.subjects.Any(s => s.name == "Strange things" && s.topics.Contains(u.topic))) strange++;
+                };
                 for (int k = 1; k <= 12; k++) { on.AdvanceHours(year / 12); Line(seed, foes ? "FOES" : "none", k, on); }
+                speech.Detach();
+                System.Console.WriteLine("Q seed " + seed + " " + foes + " said " + said + " about strange things " + strange);
+                foreach (var s in on.ElderBook.Subjects)
+                {
+                    System.Console.WriteLine("Q seed " + seed + " " + foes + " ELDER " + s.name + " " + on.ElderBook.About(s).Count);
+                    foreach (var n in on.ElderBook.About(s)) System.Console.WriteLine("Q   [" + n.date + "] " + n.speaker + ": " + n.text + " / " + n.answer + " x" + n.times);
+                }
                 foreach (var g in on.EventLog.Entries.Where(e => e.code == "person.woken").GroupBy(e => e.code))
                     System.Console.WriteLine("Q seed " + seed + " " + foes + " " + g.Key + " " + g.Count() + " (last " + on.EventLog.Count + " entries)");
             }
@@ -61,7 +76,24 @@ namespace TribeGame.Core.Tests
                 + " rest " + (int)sim.Tribe.Members.Average(m => m.Sheet.Rest)
                 + " | food shown " + (int)sim.Stocks.Measure().food + " days " + (int)sim.Food.Days
                 + " | stolen value share " + (sim.Dungeon.Stolen.Sum(s => s.value) / (sim.Food.Total + sim.Dungeon.Stolen.Sum(s => s.value))).ToString("F2")
-                + " units " + (int)sim.Dungeon.Stolen.Sum(s => s.amount) + " | herds " + sim.Herds.Positions.Count);
+                + " units " + (int)sim.Dungeon.Stolen.Sum(s => s.amount) + " | herds " + sim.Herds.Positions.Count + " | " + Plants(sim));
+        }
+
+        /// Trees and berry bushes within 45 tiles of the camp, living and dead.
+        static string Plants(SimulationContext sim)
+        {
+            int trees = 0, bushes = 0, deadTrees = 0, deadBushes = 0;
+            var c = sim.Planner.CampCentre.Value;
+            for (int x = c.x - 45; x <= c.x + 45; x++)
+                for (int y = c.y - 45; y <= c.y + 45; y++)
+                {
+                    var t = sim.Grid.GetTile(x, y);
+                    if (t == null) continue;
+                    foreach (var r in t.resources)
+                        if (r.IsBush) bushes++; else if (r.IsLivingPlant) trees++;
+                        else if (r.stage == PlantStage.DeadTree) deadTrees++; else if (r.stage == PlantStage.DeadBush) deadBushes++;
+                }
+            return "trees " + trees + " dead " + deadTrees + " bushes " + bushes + " dead " + deadBushes;
         }
     }
 }

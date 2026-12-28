@@ -49,6 +49,7 @@ public static class TileInfo
             case PlantStage.Sapling:  return "Sapling, " + Years(r.ageDays);
             case PlantStage.Stump:    return "Stump, felled " + Years(r.ageDays) + " ago" + (r.quantity > 0f ? " (being dug out: " + F1(r.quantity) + " h)" : "");
             case PlantStage.DeadTree: return "Dead tree, dead " + Years(r.ageDays) + ": " + F0(r.quantity) + " wood (dry)";
+            case PlantStage.DeadBush: return "Withered berry bush, dead " + Years(r.ageDays);
             case PlantStage.YoungTree:
             case PlantStage.Tree:
             case PlantStage.OldTree:

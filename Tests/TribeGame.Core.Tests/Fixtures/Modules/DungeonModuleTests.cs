@@ -187,5 +187,70 @@ namespace TribeGame.Core.Tests
             Assert.That(_env.Dungeon.Traces, Is.Empty);
             Assert.That(_env.Logged("sign.trace").Count, Is.EqualTo(1));
         }
+
+        // ── Dying trees and bushes ───────────────────────────────────────────
+
+        // A wood of old trees and a few bushes, 12 to 18 tiles east of the camp.
+        void Plant()
+        {
+            for (int x = 32; x < 39; x++)
+                for (int y = 16; y < 25; y++)
+                    _env.Tile(x, y).resources.Add((x + y) % 4 == 0 ? PlantRules.NewBush(5f, _env.Config.Plants.bushes)
+                                                                  : PlantRules.NewTree(30f, _env.Config.Plants.trees));
+        }
+
+        int Count(System.Predicate<ResourceNode> which)
+        {
+            int n = 0;
+            for (int x = 0; x < 40; x++) for (int y = 0; y < 40; y++) n += _env.Tile(x, y).resources.FindAll(which).Count;
+            return n;
+        }
+
+        [Test]
+        public void ABlight_KillsTreesAndBushes_BitByBit_OnlyInItsArea()
+        {
+            Plant();
+            _env.Foes.enabled = true;
+            int living = Count(r => r.IsLivingPlant);
+            Assert.That(_env.Give(SignKind.Blight, "Grey leaves."), Is.True);
+            var b = _env.Dungeon.Blights.Single();
+            Assert.That(Count(r => r.IsLivingPlant), Is.EqualTo(living), "nothing dies at once");
+            _env.Active.nextSignHour = long.MaxValue;      // no other sign meanwhile
+            _env.Days(1);
+            int first = b.killed;
+            _env.Days(7);
+            Assert.That(b.killed, Is.GreaterThan(first).And.GreaterThan(5));
+            Assert.That(Count(r => r.IsLivingPlant), Is.EqualTo(living - b.killed));
+            Assert.That(Count(r => r.stage == PlantStage.DeadTree), Is.GreaterThan(0));
+            Assert.That(Count(r => r.stage == PlantStage.DeadTree || r.stage == PlantStage.DeadBush), Is.EqualTo(b.killed));
+            for (int x = 0; x < 40; x++)
+                for (int y = 0; y < 40; y++)
+                    foreach (var r in _env.Tile(x, y).resources)
+                        if (!r.IsLivingPlant) Assert.That(GridPos.Distance(new GridPos(x, y), b.tile), Is.LessThanOrEqualTo(b.radius));
+            int killed = b.killed;
+            _env.Days(30);
+            Assert.That(Count(r => r.IsLivingPlant), Is.EqualTo(living - killed), "it stops");
+        }
+
+        [Test]
+        public void ABlight_IsToldOnce_ByWhoeverComesNear()
+        {
+            Plant();
+            _env.Give(SignKind.Blight, "Grey leaves.");
+            _env.Active.nextSignHour = long.MaxValue;
+            _env.Days(3);
+            Assert.That(_env.Logged("sign.blight"), Is.Empty);
+            var c = _env.Person(_env.Dungeon.Blights.Single().tile);
+            _env.Sim.AdvanceMinutes(10);
+            var told = _env.Logged("sign.blight").Single();
+            Assert.That(told.creatureId, Is.EqualTo(c.Id));
+            Assert.That(told.text, Is.StringEnding("sees trees and bushes dying. Grey leaves."));
+        }
+
+        [Test]
+        public void WithoutPlants_ThereIsNoBlight()
+        {
+            Assert.That(_env.Give(SignKind.Blight), Is.False);
+        }
     }
 }

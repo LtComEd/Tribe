@@ -76,7 +76,7 @@ public class TileData
     /// Returns how many were cleared.
     public int ClearSmallPlants()
     {
-        return resources.RemoveAll(r => r.stage == PlantStage.Sapling || r.stage == PlantStage.YoungTree || r.IsBush);
+        return resources.RemoveAll(r => r.stage == PlantStage.Sapling || r.stage == PlantStage.YoungTree || r.IsBush || r.stage == PlantStage.DeadBush);
     }
 
     /// Pathfinding weight for stepping onto this tile (1 = open grass).

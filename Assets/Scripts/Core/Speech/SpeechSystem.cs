@@ -23,7 +23,9 @@ public class Utterance
 ///
 /// It only watches. It reads the simulation, uses a random generator of its
 /// own, and keeps its lines in its own log, which isn't saved: a game runs
-/// exactly the same with or without it, like the SimulationMonitor.
+/// exactly the same with or without it, like the SimulationMonitor. What
+/// matters to the elder also goes into the ElderBook, which is saved but
+/// which nothing in the game reads.
 /// </summary>
 public class SpeechSystem
 {
@@ -97,7 +99,7 @@ public class SpeechSystem
             // What the speaker spoke of is known to the listener too.
             f.words.Remove("rumour"); f.words.Remove("direction");
             foreach (var w in facts[k].words)
-                if (w.Key == "rumour" || w.Key == "direction" || w.Key.EndsWith(".who") || w.Key.EndsWith(".building")) f.words[w.Key] = w.Value;
+                if (w.Key == "rumour" || w.Key == "direction" || w.Key.EndsWith(".who") || w.Key.EndsWith(".building") || w.Key.EndsWith(".what")) f.words[w.Key] = w.Value;
             var answer = Book.Pick(Book.Fitting(f, line.topic), _rng);
             if (answer != null) Say(other, answer, f, true);
         }
@@ -120,6 +122,7 @@ public class SpeechSystem
             _recent.Enqueue(line);
             while (_recent.Count > Math.Max(0, _cfg.rememberLines)) _recent.Dequeue();
         }
+        _ctx.ElderBook.Hear(u);
         if (Said != null) Said(u);
         return u;
     }
@@ -253,7 +256,18 @@ public class SpeechSystem
                 }
                 var b = entry.buildingId >= 0 ? _ctx.Grid.GetBuilding(entry.buildingId) : null;
                 if (b != null) f.Word(ev.tag + ".building", Book.WordFor(b.buildingType.ToString()));
+                if (entry.category == LogCategory.Strange) f.Word(ev.tag + ".what", SignText(entry.text));
             }
+    }
+
+    /// The words of the sign this chronicle entry tells of, as they stand in dungeon.json; null if none fits.
+    string SignText(string entry)
+    {
+        foreach (var e in Entrances)
+            foreach (var s in e.config.signs)
+                foreach (var t in s.texts)
+                    if (entry.Contains(t)) return t;
+        return null;
     }
 
     static bool IsFamily(CharacterSheet a, CharacterSheet b)

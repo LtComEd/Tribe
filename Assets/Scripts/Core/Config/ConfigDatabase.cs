@@ -400,7 +400,7 @@ public class ConfigDatabase
             {
                 growsOn = new[] { "Grass" }, oldAtYears = 4,
                 youngBerries = 30, youngRegrowPerDay = 0.4f, oldBerries = 120, oldRegrowPerDay = 1f,
-                spreadChancePerYear = 0.1f, spreadRadius = 1
+                spreadChancePerYear = 0.1f, spreadRadius = 1, deadRotYears = 1f
             };
         }
         if (p.herds == null || p.herds.roamsOn == null || p.herds.roamsOn.Length == 0)
@@ -685,6 +685,7 @@ public class ConfigDatabase
             if (string.IsNullOrEmpty(e.code) || string.IsNullOrEmpty(e.tag)) _problems.Add("speech.json: an event needs a code and a tag.");
             known.Add(e.tag + ".who");
             known.Add(e.tag + ".building");
+            known.Add(e.tag + ".what");
         }
 
         var topics = new HashSet<string>();
@@ -698,6 +699,20 @@ public class ConfigDatabase
             CheckSpeechNames(l.text, known);
         }
         foreach (var f in cfg.fragments) foreach (var o in f.options) CheckSpeechNames(o, known);
+
+        // The elder's screen: every subject needs a name and topics people talk about.
+        if (cfg.elder == null) cfg.elder = new ElderConfig();
+        if (cfg.elder.subjects == null) cfg.elder.subjects = new ElderSubject[0];
+        cfg.elder.keepPerSubject = AtLeast(cfg.elder.keepPerSubject, 1, "speech.json: elder.keepPerSubject");
+        if (cfg.elder.subjects.Length == 0) _problems.Add("speech.json: elder has no subjects — the elder's screen stays empty.");
+        var names = new HashSet<string>();
+        foreach (var s in cfg.elder.subjects)
+        {
+            if (s.topics == null) s.topics = new string[0];
+            if (string.IsNullOrEmpty(s.name) || !names.Add(s.name)) _problems.Add("speech.json: elder subject '" + s.name + "' needs a name of its own.");
+            foreach (var t in s.topics)
+                if (!topics.Contains(t)) _problems.Add("speech.json: elder subject '" + s.name + "' has the topic '" + t + "', which no line has.");
+        }
     }
 
     void CheckSpeechNames(string text, HashSet<string> known)
@@ -757,6 +772,11 @@ public class ConfigDatabase
         f.theftShareFirst = Share(f.theftShareFirst, "dungeon.json: foes.theftShareFirst");
         f.theftShareLast  = Share(f.theftShareLast, "dungeon.json: foes.theftShareLast");
         f.safetyLoss      = AtLeast(f.safetyLoss, 0f, "dungeon.json: foes.safetyLoss");
+        f.blightRadiusFirst = AtLeast(f.blightRadiusFirst, 1, "dungeon.json: foes.blightRadiusFirst");
+        f.blightRadiusLast  = AtLeast(f.blightRadiusLast, 1, "dungeon.json: foes.blightRadiusLast");
+        f.blightDays        = AtLeast(f.blightDays, 1, "dungeon.json: foes.blightDays");
+        f.blightDailyDeath  = Share(f.blightDailyDeath, "dungeon.json: foes.blightDailyDeath");
+        if (f.blightTo <= f.blightFrom) _problems.Add("dungeon.json: foes.blightTo is not beyond blightFrom — no land ever withers.");
     }
 
     // An entrance's signs; those that can't be used are left out.

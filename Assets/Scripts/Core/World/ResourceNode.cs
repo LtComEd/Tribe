@@ -16,11 +16,13 @@ public class ResourceNode
 
     public bool isDepleted
     {
-        get { return quantity <= 0 || stage == PlantStage.Sapling || stage == PlantStage.Stump; }
+        get { return quantity <= 0 || stage == PlantStage.Sapling || stage == PlantStage.Stump || stage == PlantStage.DeadBush; }
     }
 
     public bool IsTree  { get { return stage >= PlantStage.Sapling && stage <= PlantStage.Stump; } }
-    public bool IsBush  { get { return stage == PlantStage.YoungBush || stage == PlantStage.OldBush; } }
+    public bool IsBush  { get { return stage == PlantStage.YoungBush || stage == PlantStage.OldBush; } }   // a living one
+    /// A living tree or bush: something that can still wither.
+    public bool IsLivingPlant { get { return IsBush || (stage >= PlantStage.Sapling && stage <= PlantStage.OldTree); } }
 
     public ResourceNode(ResourceType type, float max, float regen)
     {

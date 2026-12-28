@@ -89,7 +89,7 @@ namespace TribeGame.Core.Tests
             AssertProblem(db, "Wheet");
             AssertProblem(db, "names no goods");
             AssertProblem(db, "maxStolenShare");
-            Assert.That(System.Array.Find(db.Dungeon.entrances, e => e.type == "AncientGate").signs.Length, Is.EqualTo(2));
+            Assert.That(System.Array.Find(db.Dungeon.entrances, e => e.type == "AncientGate").signs.Length, Is.EqualTo(3));
         }
 
         [Test]
@@ -100,10 +100,12 @@ namespace TribeGame.Core.Tests
                 s.speech = Swap(s.speech, "{bigmeal}.", "{bigmael}.");
                 s.speech = Swap(s.speech, "\"replyTo\": \"thirst\"", "\"replyTo\": \"thrist\"");
                 s.speech = Swap(s.speech, "\"rumourPauseHours\": ", "\"rumourPauseHours\": -");
+                s.speech = Swap(s.speech, "\"topics\": [\"rumour\"]", "\"topics\": [\"rumuor\"]");
             });
             AssertProblem(db, "bigmael");
             AssertProblem(db, "thrist");
             AssertProblem(db, "rumourPauseHours");
+            AssertProblem(db, "rumuor");
             Assert.That(db.Speech.rumourPauseHours, Is.EqualTo(0));
         }
 

@@ -1,14 +1,16 @@
 {
-  "_comment": "Ways down into the dungeon (DungeonPlacer). Each map has shareOfTypes of the kinds below, one of each, spread out: at least minApartShare of the map's shorter side apart, not within minFromCamp tiles of the camp; the first within firstWithin of it. rumour fits after 'there is'. rumourWrongShare of the rumours give a wrong direction. Days are played days. An entrance's foe is who lives below (never shown to the player); its signs are what it does before it dares more: Theft (goods it takes, texts: what it leaves behind, a whole sentence), Noise, Smell, Chill (texts fit after 'heard', 'smelled', 'felt' and 'was woken by'), Herds (texts: whole sentences), Trace (texts fit after 'finds'); one text is picked each time.",
+  "_comment": "Ways down into the dungeon (DungeonPlacer). Each map has shareOfTypes of the kinds below, one of each, spread out: at least minApartShare of the map's shorter side apart, not within minFromCamp tiles of the camp; the first within firstWithin of it. rumour fits after 'there is'. rumourWrongShare of the rumours give a wrong direction. Days are played days. An entrance's foe is who lives below (never shown to the player); its signs are what it does before it dares more: Theft (goods it takes, texts: what it leaves behind, a whole sentence), Noise, Smell, Chill (texts fit after 'heard', 'smelled', 'felt' and 'was woken by'), Herds (texts: whole sentences), Trace (texts fit after 'finds'), Blight (texts: whole sentences); one text is picked each time.",
   "shareOfTypes": 0.5, "edgeMargin": 12, "minFromCamp": 35, "firstWithin": 90, "minApartShare": 0.2,
   "rumourFirstDay": 15, "rumourEveryDays": 40, "rumourWrongShare": 0.3,
   "foes": {
-    "_comment": "Only the first entrance, the one people whisper about first, is active at first. From firstDay on its foe gives a sign about every quietDaysFirst days, after growSigns signs every quietDaysLast. One theft takes theftShareFirst to theftShareLast of all food, and never more than maxStolenShare goes within a year. A thief avoids stores with someone awake within shyTiles. strength is that of noises, smells and cold; safetyLoss what noticing a sign costs.",
+    "_comment": "Only the first entrance, the one people whisper about first, is active at first. From firstDay on its foe gives a sign about every quietDaysFirst days, after growSigns signs every quietDaysLast. One theft takes theftShareFirst to theftShareLast of all food, and never more than maxStolenShare goes within a year. A thief avoids stores with someone awake within shyTiles. strength is that of noises, smells and cold; safetyLoss what noticing a sign costs. A Blight strikes blightFrom to blightTo tiles from the camp where at least blightLeastPlants trees and bushes stand within its radius (blightRadiusFirst to blightRadiusLast); for blightDays each living one dies with blightDailyDeath a day.",
     "enabled": true, "firstDay": 150, "quietDaysFirst": 10, "quietDaysLast": 5, "growSigns": 12,
     "nightFrom": 22, "nightTo": 3, "shyTiles": 5,
     "maxStolenShare": 0.2, "theftShareFirst": 0.03, "theftShareLast": 0.1,
     "strengthFirst": 0.5, "strengthLast": 0.9, "chillTiles": 8,
-    "herdTiles": 45, "herdFleeTiles": 12, "seenTiles": 25, "traceDays": 5, "safetyLoss": 10
+    "herdTiles": 45, "herdFleeTiles": 12, "seenTiles": 25, "traceDays": 5, "safetyLoss": 10,
+    "blightFrom": 12, "blightTo": 45, "blightRadiusFirst": 3, "blightRadiusLast": 6,
+    "blightDays": 8, "blightDailyDeath": 0.25, "blightLeastPlants": 6, "blightSeenTiles": 4
   },
   "entrances": [
     { "type": "GiantTree",    "displayName": "Giant Tree",    "rumour": "a hollow tree as big as a hill",        "ground": [ "Forest" ],                   "nearMountain": false,
@@ -20,7 +22,8 @@
       "foe": "the restless dead", "signs": [
         {"kind": "Noise", "texts": ["slow, dragging steps", "someone knocking on wood, slowly"], "goods": []},
         {"kind": "Smell", "texts": ["a smell of fresh earth", "a smell of wet clay and old cloth"], "goods": []},
-        {"kind": "Trace", "texts": ["clods of grave earth where nobody has dug", "a rusted coffin nail", "a wreath gone to dust"], "goods": []} ] },
+        {"kind": "Trace", "texts": ["clods of grave earth where nobody has dug", "a rusted coffin nail", "a wreath gone to dust"], "goods": []},
+        {"kind": "Blight", "texts": ["The leaves are grey, and the ground between the roots has sunk.", "It smells of old cloth there."], "goods": []} ] },
     { "type": "TempleRuins",  "displayName": "Temple Ruins",  "rumour": "a ruined temple with stairs going down", "ground": [ "Desert", "Sand", "Grass" ],  "nearMountain": false,
       "foe": "pale crawlers", "signs": [
         {"kind": "Noise", "texts": ["a dry scraping along the ground", "a clicking, like nails on stone"], "goods": []},
@@ -30,7 +33,8 @@
       "foe": "shades", "signs": [
         {"kind": "Chill", "texts": ["a sudden cold, as if a door stood open", "a breath of ice on the face"], "goods": []},
         {"kind": "Herds", "texts": ["Nothing was there to chase it.", "The birds had gone silent before."], "goods": []},
-        {"kind": "Trace", "texts": ["frost on the grass in the shape of a foot", "a patch of grass gone grey overnight", "a dead bird without a mark on it"], "goods": []} ] },
+        {"kind": "Trace", "texts": ["frost on the grass in the shape of a foot", "a patch of grass gone grey overnight", "a dead bird without a mark on it"], "goods": []},
+        {"kind": "Blight", "texts": ["The leaves are frozen black, and it never froze.", "No bird sits in the branches."], "goods": []} ] },
     { "type": "CaveMouth",    "displayName": "Cave Mouth",    "rumour": "a cave that breathes warm air",         "ground": [ "Grass", "Forest", "Mountain", "Snow" ], "nearMountain": true,
       "foe": "cave goblins", "signs": [
         {"kind": "Theft", "texts": ["Small bare footprints lead away and are lost on the stones.", "Crumbs and gnawed bones lie in a corner."], "goods": ["CookedMeat", "Bread", "Berries", "RawMeat", "Wheat"]},
@@ -45,11 +49,13 @@
       "foe": "well creepers", "signs": [
         {"kind": "Noise", "texts": ["voices, as if from under the ground", "a slow dripping where there is no water"], "goods": []},
         {"kind": "Smell", "texts": ["a foul smell of old water", "a smell of mud and dead fish"], "goods": []},
-        {"kind": "Trace", "texts": ["a trail of slime that ends at nothing", "wet marks of long fingers", "a clump of black weed"], "goods": []} ] },
+        {"kind": "Trace", "texts": ["a trail of slime that ends at nothing", "wet marks of long fingers", "a clump of black weed"], "goods": []},
+        {"kind": "Blight", "texts": ["The bark is slimy, and the roots stand in black water.", "The leaves hang down like wet rags."], "goods": []} ] },
     { "type": "SunkenCrypt",  "displayName": "Sunken Crypt",  "rumour": "a crypt sinking into the mud",          "ground": [ "Swamp", "Forest" ],          "nearMountain": false,
       "foe": "bog ghouls", "signs": [
         {"kind": "Smell", "texts": ["a sweet smell of rot", "a smell like an opened grave"], "goods": []},
         {"kind": "Herds", "texts": ["A smell of rot hung where it had stood.", "The mud there was churned up."], "goods": []},
-        {"kind": "Theft", "texts": ["Muddy hand marks are on the wall.", "A bone lies there, cracked open."], "goods": ["RawMeat", "WildGame", "CookedMeat"]} ] }
+        {"kind": "Theft", "texts": ["Muddy hand marks are on the wall.", "A bone lies there, cracked open."], "goods": ["RawMeat", "WildGame", "CookedMeat"]},
+        {"kind": "Blight", "texts": ["They are rotting from the roots up.", "The ground there gives way like old bread."], "goods": []} ] }
   ]
 }

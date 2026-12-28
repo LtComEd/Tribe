@@ -20,7 +20,8 @@ public class SaveGame
     /// 7: BuildingSnapshot.frostBitten (a growing field hit by the frost).
     /// 8: the event log as structured entries (`log`), no longer text lines (`eventLog`).
     /// 9: the dungeon's entrances, their foes, thefts and traces (`dungeon`).
-    public const int CurrentFormatVersion = 9;
+    /// 10: dying land (`dungeon.blights`) and what the elder has heard (`elderBook`).
+    public const int CurrentFormatVersion = 10;
 
     public int    formatVersion = CurrentFormatVersion;
     public string savedAtUtc;            // ISO 8601
@@ -47,6 +48,7 @@ public class SaveGame
     public StockSample[] stockHistory;   // readings for the stock graph
     public Zone[] zones;                 // the player's zones (ZoneMap)
     public DungeonSnapshot dungeon;      // entrances and their foes (DungeonSystem)
+    public ElderNote[] elderBook;        // what the elder has heard (ElderBook)
 }
 
 /// <summary>Small, readable description of a save, also stored next to the file.</summary>

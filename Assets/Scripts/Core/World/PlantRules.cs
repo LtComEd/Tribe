@@ -84,9 +84,7 @@ public static class PlantRules
             case PlantStage.OldTree:
                 if (rng.Value < c.oldDeathChancePerYear / DaysPerYear)
                 {
-                    n.stage = PlantStage.DeadTree; n.ageDays = 0f;
-                    n.quantity = n.quantity * c.deadWoodShare;
-                    n.maxQuantity = n.quantity; n.regenRate = 0f;
+                    Die(n, c);
                     return DayOutcome.Stays;
                 }
                 break;
@@ -99,6 +97,21 @@ public static class PlantRules
         n.regenRate   = c.woodRegrowPerYear / DaysPerYear;
         n.quantity    = uncut ? capacity : System.Math.Min(capacity, n.quantity + n.regenRate);
         return DayOutcome.Stays;
+    }
+
+    /// A living tree or bush dies where it stands: a tree keeps part of its
+    /// wood (dry), a bush loses its berries. False for a sapling: nothing is
+    /// left of it (the caller removes it).
+    public static bool Die(ResourceNode n, TreeConfig c)
+    {
+        if (!n.IsLivingPlant) return true;
+        if (n.stage == PlantStage.Sapling) return false;
+        bool bush = n.IsBush;
+        n.stage = bush ? PlantStage.DeadBush : PlantStage.DeadTree;
+        n.ageDays = 0f;
+        n.quantity = bush ? 0f : n.quantity * c.deadWoodShare;
+        n.maxQuantity = n.quantity; n.regenRate = 0f;
+        return true;
     }
 
     /// Does this tree drop a seed that takes root today?
@@ -131,6 +144,13 @@ public static class PlantRules
         n.Regenerate(1f);
     }
 
+    /// One day of a withered bush. True when it has crumbled away (the caller removes it).
+    public static bool DeadBushDay(ResourceNode n, BushConfig c)
+    {
+        n.ageDays += 1f;
+        return n.ageDays >= c.deadRotYears * DaysPerYear;
+    }
+
     public static bool SpreadsToday(ResourceNode n, BushConfig c, IRandom rng)
     {
         return n.IsBush && rng.Value < c.spreadChancePerYear / DaysPerYear;
@@ -159,6 +179,7 @@ public static class PlantRules
             case PlantStage.Stump:     return "Stump";
             case PlantStage.YoungBush: return "Young berry bush";
             case PlantStage.OldBush:   return "Old berry bush";
+            case PlantStage.DeadBush:  return "Withered berry bush";
             default:                   return s.ToString();
         }
     }

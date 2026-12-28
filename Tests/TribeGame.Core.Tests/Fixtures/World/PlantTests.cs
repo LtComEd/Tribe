@@ -267,5 +267,20 @@ namespace TribeGame.Core.Tests
                 Assert.That(p.x, Is.InRange(1, 2));
             }
         }
+
+        [Test]
+        public void AWitheredBush_HoldsNothing_AndCrumblesAway()
+        {
+            var cfg = TestConfig.Default.Plants;
+            var bush = PlantRules.NewBush(5f, cfg.bushes);
+            Assert.That(PlantRules.Die(bush, cfg.trees), Is.True);
+            Assert.That(bush.stage, Is.EqualTo(PlantStage.DeadBush));
+            Assert.That(bush.isDepleted, Is.True);
+            Assert.That(bush.IsBush || bush.IsTree, Is.False);
+            int days = 1;
+            while (!PlantRules.DeadBushDay(bush, cfg.bushes)) days++;
+            Assert.That(days, Is.EqualTo((int)(cfg.bushes.deadRotYears * PlantRules.DaysPerYear)));
+            Assert.That(PlantRules.Die(PlantRules.NewTree(0f, cfg.trees), cfg.trees), Is.False, "nothing is left of a sapling");
+        }
     }
 }

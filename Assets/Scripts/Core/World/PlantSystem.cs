@@ -47,6 +47,10 @@ public class PlantSystem
                         if (PlantRules.SpreadsToday(n, _cfg.bushes, _rng)) _bushSeeds.Add(new GridPos(x, y));
                         PlantRules.BushDay(n, _cfg.bushes);
                     }
+                    else if (n.stage == PlantStage.DeadBush)
+                    {
+                        if (PlantRules.DeadBushDay(n, _cfg.bushes)) list.RemoveAt(i);
+                    }
                     else n.Regenerate(1f);
                 }
             }

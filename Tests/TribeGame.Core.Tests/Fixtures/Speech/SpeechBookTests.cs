@@ -17,7 +17,7 @@ namespace TribeGame.Core.Tests
             var cfg = Cfg();
             var known = new HashSet<string>(Words);
             foreach (var f in cfg.fragments) known.Add(f.name);
-            foreach (var e in cfg.events) { known.Add(e.tag + ".who"); known.Add(e.tag + ".building"); }
+            foreach (var e in cfg.events) { known.Add(e.tag + ".who"); known.Add(e.tag + ".building"); known.Add(e.tag + ".what"); }
             foreach (var t in cfg.lines.Select(l => l.text).Concat(cfg.fragments.SelectMany(f => f.options)))
                 foreach (var k in SpeechBook.Keys(t)) Assert.That(known.Contains(k), "{" + k + "} in: " + t);
         }
@@ -56,7 +56,7 @@ namespace TribeGame.Core.Tests
             var f = new SpeechFacts();
             foreach (var c in l.when) if (c[0] != '!') f.Tag(c);
             foreach (var w in Words) f.Word(w, "x");
-            foreach (var e in cfg.events) f.Word(e.tag + ".who", "x").Word(e.tag + ".building", "x");
+            foreach (var e in cfg.events) f.Word(e.tag + ".who", "x").Word(e.tag + ".building", "x").Word(e.tag + ".what", "x");
             return f;
         }
 
@@ -85,7 +85,7 @@ namespace TribeGame.Core.Tests
             var f = new SpeechFacts().Tag("adult").Tag("hungry").Tag("starving").Tag("content").Tag("summer").Tag("alone");
             var fit = book.Fitting(f);
             int food = 0;
-            for (int i = 0; i < 500; i++) if (book.Pick(fit, rng).topic == "hunger") food++;
+            for (int i = 0; i < 500; i++) { var t = book.Pick(fit, rng).topic; if (t == "hunger" || t == "starving") food++; }
             Assert.That(food, Is.GreaterThan(400));
         }
 

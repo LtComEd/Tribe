@@ -16,6 +16,7 @@ using System.Globalization;
 ///     known once someone awake comes by; until then the HUD counts stolen
 ///     food as still there (Unnoticed). A noise nobody woke from was never heard.
 ///     The chronicle never names the foe; the DiagnosticsLog has the truth.
+///     Dying land is seen by whoever comes near it.
 ///   • Never more than maxStolenShare of the tribe's food is taken in a year.
 ///
 /// This is game, not show: it uses the context's IRandom and is saved.
@@ -29,6 +30,7 @@ public class DungeonSystem
     readonly List<DungeonEntrance> _entrances = new List<DungeonEntrance>();
     readonly List<StolenGoods> _stolen = new List<StolenGoods>();
     readonly List<SignTrace>   _traces = new List<SignTrace>();
+    readonly List<Blight>      _blights = new List<Blight>();
     bool _placed;
 
     public DungeonSystem(SimulationContext ctx) { _ctx = ctx; }
@@ -42,6 +44,8 @@ public class DungeonSystem
     public IList<StolenGoods>     Stolen    { get { return _stolen.AsReadOnly(); } }
     public IList<SignTrace>       Traces    { get { return _traces.AsReadOnly(); } }
 
+    public IList<Blight>          Blights   { get { return _blights.AsReadOnly(); } }
+
     // ── Time ─────────────────────────────────────────────────────────────────
 
     public void OnHour()
@@ -49,6 +53,7 @@ public class DungeonSystem
         Place();
         Forget();
         if (!Foes.enabled || Now < (long)Foes.firstDay * GameCalendar.HoursPerDay) return;
+        Wither();
         foreach (var e in _entrances)
         {
             if (!e.active || e.config.signs.Length == 0) continue;
@@ -77,6 +82,37 @@ public class DungeonSystem
             _traces.RemoveAt(i);
             Tell("sign.trace", finder, About.Creature(finder.Id).At(t.tile), finder.Sheet.FullName + " finds " + t.text + ".");
         }
+        foreach (var b in _blights)
+        {
+            if (b.noticed || b.killed < 2) continue;      // one dead tree is just a dead tree
+            var finder = Passer(p => (int)GridPos.Distance(b.tile, p), b.radius + Foes.blightSeenTiles);
+            if (finder == null) continue;
+            b.noticed = true;
+            Tell("sign.blight", finder, About.Creature(finder.Id).At(b.tile), finder.Sheet.FullName + " sees trees and bushes dying. " + b.text);
+        }
+    }
+
+    /// Once a day each blight kills some of what still lives there.
+    void Wither()
+    {
+        foreach (var b in _blights)
+        {
+            long age = Now - b.hour;
+            if (age > (long)Foes.blightDays * GameCalendar.HoursPerDay || age % GameCalendar.HoursPerDay != 0) continue;
+            for (int x = b.tile.x - b.radius; x <= b.tile.x + b.radius; x++)
+                for (int y = b.tile.y - b.radius; y <= b.tile.y + b.radius; y++)
+                {
+                    var p = new GridPos(x, y);
+                    var t = _ctx.Grid.GetTile(p);
+                    if (t == null || GridPos.Distance(p, b.tile) > b.radius) continue;
+                    for (int i = t.resources.Count - 1; i >= 0; i--)
+                    {
+                        if (!t.resources[i].IsLivingPlant || _ctx.Random.Value >= Foes.blightDailyDeath) continue;
+                        if (!PlantRules.Die(t.resources[i], _ctx.Config.Plants.trees)) t.resources.RemoveAt(i);
+                        b.killed++;
+                    }
+                }
+        }
     }
 
     void Place()
@@ -98,6 +134,8 @@ public class DungeonSystem
         foreach (var s in _stolen)
             if (!s.noticed && _ctx.Grid.GetBuilding(s.buildingId) == null) s.noticed = true;   // the store is gone: nobody will ever know
         _traces.RemoveAll(t => Now - t.hour > (long)Foes.traceDays * GameCalendar.HoursPerDay);
+        // Over; the dead trees stay, and for a while someone may still come upon them.
+        _blights.RemoveAll(b => Now - b.hour > (long)Foes.blightDays * GameCalendar.HoursPerDay * (b.noticed ? 1 : 5));
     }
 
     // ── Planning ─────────────────────────────────────────────────────────────
@@ -148,6 +186,7 @@ public class DungeonSystem
             case SignKind.Theft: return Steal(e, sign, text);
             case SignKind.Herds: return FrightenHerds(e, text);
             case SignKind.Trace: return LeaveTrace(e, text);
+            case SignKind.Blight: return Blast(e, text);
             default:             return Disturb(e, sign.parsedKind, text);
         }
     }
@@ -299,6 +338,45 @@ public class DungeonSystem
         return true;
     }
 
+    /// Trees and bushes begin to die somewhere not far from the camp.
+    bool Blast(DungeonEntrance e, string text)
+    {
+        var camp = _ctx.Planner.CampCentre;
+        if (!camp.HasValue) return false;
+        int radius = (int)Math.Round(MathUtil.Lerp(Foes.blightRadiusFirst, Foes.blightRadiusLast, Boldness(e)));
+        // Every living plant is a possible middle, if enough others stand round it.
+        var plants = new List<GridPos>();
+        for (int x = camp.Value.x - Foes.blightTo; x <= camp.Value.x + Foes.blightTo; x++)
+            for (int y = camp.Value.y - Foes.blightTo; y <= camp.Value.y + Foes.blightTo; y++)
+            {
+                var p = new GridPos(x, y);
+                float far = GridPos.Distance(p, camp.Value);
+                if (far >= Foes.blightFrom && far <= Foes.blightTo && LivingPlants(p) > 0) plants.Add(p);
+            }
+        for (int tries = 0; tries < 20 && plants.Count > 0; tries++)
+        {
+            var at = plants[_ctx.Random.Range(0, plants.Count)];
+            if (_blights.Exists(b => GridPos.Distance(b.tile, at) < b.radius + radius)) continue;
+            int near = 0;
+            for (int x = at.x - radius; x <= at.x + radius; x++)
+                for (int y = at.y - radius; y <= at.y + radius; y++)
+                    if (GridPos.Distance(new GridPos(x, y), at) <= radius) near += LivingPlants(new GridPos(x, y));
+            if (near < Foes.blightLeastPlants) continue;
+            _blights.Add(new Blight { hour = Now, tile = at, radius = radius, text = text });
+            Truth(e, "sign.blight", at, near + " trees and bushes begin to wither");
+            return true;
+        }
+        return false;
+    }
+
+    int LivingPlants(GridPos p)
+    {
+        var t = _ctx.Grid.GetTile(p);
+        int n = 0;
+        if (t != null) foreach (var r in t.resources) if (r.IsLivingPlant) n++;
+        return n;
+    }
+
     // ── Helpers ──────────────────────────────────────────────────────────────
 
     List<BuildingData> SortedBuildings()
@@ -382,13 +460,14 @@ public class DungeonSystem
                 nextSignHour = e.nextSignHour, nextKind = e.nextKind, lastKind = e.lastKind
             }).ToArray(),
             stolen = _stolen.ToArray(),
-            traces = _traces.ToArray()
+            traces = _traces.ToArray(),
+            blights = _blights.ToArray()
         };
     }
 
     public void Restore(DungeonSnapshot s)
     {
-        _entrances.Clear(); _stolen.Clear(); _traces.Clear();
+        _entrances.Clear(); _stolen.Clear(); _traces.Clear(); _blights.Clear();
         _placed = s.placed;
         foreach (var e in s.entrances)
         {
@@ -404,5 +483,6 @@ public class DungeonSystem
         }
         _stolen.AddRange(s.stolen);
         _traces.AddRange(s.traces);
+        _blights.AddRange(s.blights);
     }
 }

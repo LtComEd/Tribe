@@ -167,7 +167,7 @@ public class ZoneTool : MonoBehaviour
 
         var gui = new Vector2(screen.x, Screen.height - screen.y);
         if (leftPressed && !_panelRect.Contains(gui) && !_buttonRect.Contains(gui) && gui.y > 28f
-            && !(SpeechView.Instance != null && SpeechView.Instance.WantsMouse(screen)))
+            && !(SpeechView.Instance != null && SpeechView.Instance.WantsMouse(screen)) && !ElderView.HasMouse)
         {
             _dragging  = true;
             _dragStart = _dragEnd = TileUnder(screen, ctx);

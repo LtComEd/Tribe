@@ -337,6 +337,9 @@ namespace TribeGame.Core.Tests
             Assert.That(topics, Has.Member("rumour"));
             Assert.That(topics.Count, Is.GreaterThan(5), "little was said: the test proves nothing");
             Assert.That(answers, Is.GreaterThan(0));
+            // The elder's book is the one thing speech leaves in a save; nothing in the game reads it.
+            Assert.That(heard.ElderBook.Capture(), Is.Not.Empty);
+            heard.ElderBook.Restore(new ElderNote[0]);
             Assert.That(StateOf(heard), Is.EqualTo(StateOf(silent)));
         }
 
@@ -369,6 +372,8 @@ namespace TribeGame.Core.Tests
             cfg.Dungeon.foes.quietDaysFirst = 1f;
             cfg.Dungeon.foes.quietDaysLast = 1f;
             cfg.Dungeon.foes.theftShareFirst = 0.05f;
+            cfg.Dungeon.foes.blightFrom = 5;
+            cfg.Dungeon.foes.blightTo = 20;
             return cfg;
         }
 
@@ -393,10 +398,24 @@ namespace TribeGame.Core.Tests
             pile.AddStored(ResourceType.Wheat, 500f);
             Assert.That(original.Dungeon.Give(active, new SignConfig { parsedKind = SignKind.Theft, texts = new[] { "Gone." }, parsedGoods = new[] { ResourceType.Wheat } }), Is.True);
             Assert.That(original.Dungeon.Give(active, new SignConfig { parsedKind = SignKind.Trace, texts = new[] { "a feather" } }), Is.True);
+            // Land that has begun to die, and something the elder heard.
+            Assert.That(original.Planner.CampCentre.HasValue, Is.True);
+            var camp = original.Planner.CampCentre.Value;
+            for (int dx = -20; dx <= 20; dx++)
+                for (int dy = -20; dy <= 20; dy++)
+                {
+                    var t = original.Grid.GetTile(camp.x + dx, camp.y + dy);
+                    if (t != null && Math.Max(Math.Abs(dx), Math.Abs(dy)) > 7 && t.IsStandable && t.buildingId < 0 && t.resources.Count == 0)
+                        t.resources.Add(PlantRules.NewTree(20f, Config.Plants.trees));
+                }
+            Assert.That(original.Dungeon.Give(active, new SignConfig { parsedKind = SignKind.Blight, texts = new[] { "Grey leaves." } }), Is.True);
+            original.ElderBook.Hear(new Utterance { topic = "rumour", speaker = "Edda", text = "There is a cave.", hour = 5, date = "x" });
 
             var loaded = RoundTrip(original, new SaveCodecOptions());
             Assert.That(StateOf(loaded), Is.EqualTo(StateOf(original)), "state right after loading");
             Assert.That(loaded.Dungeon.Unnoticed(pile.id, ResourceType.Wheat), Is.GreaterThan(0f));
+            Assert.That(loaded.Dungeon.Blights.Count, Is.GreaterThan(0));
+            Assert.That(loaded.ElderBook.Capture()[0].speaker, Is.EqualTo("Edda"));
             original.AdvanceHours(8 * 24);
             loaded.AdvanceHours(8 * 24);
             Assert.That(StateOf(loaded), Is.EqualTo(StateOf(original)), "state after 8 more days");
@@ -414,6 +433,7 @@ namespace TribeGame.Core.Tests
             var save = SaveGameMapper.Capture(original, "old", FixedTime);
             save.formatVersion = 8;
             save.dungeon = null;
+            save.elderBook = null;
             var loaded = SaveGameMapper.Restore(save, Config, Log);
             loaded.AdvanceHours(1);
             Assert.That(loaded.Dungeon.Entrances.Count, Is.EqualTo(original.Dungeon.Entrances.Count));
@@ -423,6 +443,23 @@ namespace TribeGame.Core.Tests
                 Assert.That(loaded.Dungeon.Entrances[i].position, Is.EqualTo(original.Dungeon.Entrances[i].position));
             }
             Assert.That(loaded.Dungeon.Entrances[0].active, Is.True);
+        }
+
+        [Test]
+        public void AFormat9Save_HasNoDyingLand_AndAnEmptyElderBook()
+        {
+            Config = RestlessConfig();
+            var original = NewGame(6);
+            original.AdvanceHours(4 * 24);
+            var save = SaveGameMapper.Capture(original, "old", FixedTime);
+            save.formatVersion = 9;
+            save.dungeon.blights = null;
+            save.elderBook = null;
+            var loaded = SaveGameMapper.Restore(save, Config, Log);
+            Assert.That(loaded.Dungeon.Blights, Is.Empty);
+            Assert.That(loaded.ElderBook.Capture(), Is.Empty);
+            Assert.That(loaded.Dungeon.Entrances[0].signs, Is.EqualTo(original.Dungeon.Entrances[0].signs));
+            loaded.AdvanceHours(24);
         }
 
         [Test]
