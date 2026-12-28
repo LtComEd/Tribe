@@ -146,7 +146,8 @@ see-through stone wash.
 0.5, 0.5, 1. Real character art is still open.
 
 **UI:** dark panels (0.05, 0.05, 0.08 at 85 %), titles in warm
-yellow-white (1, 0.9, 0.6), bold 12 pt, using IMGUI (`OnGUI`). There is no
+yellow-white (1, 0.9, 0.6), bold 18 px (12 × `Hud.Scale`), using IMGUI; all
+panels take their look from `UI/Hud.cs`. There is no
 UI art yet.
 
 ## 4. Colour variation: tints and jitter
