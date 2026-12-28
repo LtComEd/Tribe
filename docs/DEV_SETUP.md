@@ -277,6 +277,7 @@ plans) are updated there.
 | `ZzFingerprint.cs` | determinism fingerprint (copy into the tests, run, delete) |
 | `ZzYear.cs` | a played year on seeds 3, 7, 11 with monthly Q lines and chronicle and diagnostics counts |
 | `ZzFoes.cs` | the second year with and without foes, from the same save: deaths, food, what was stolen, every sign |
+| `hudcheck.sh` | run the real panels with a real village outside Unity: lists text that doesn't fit at four window sizes, draws them to `/tmp/pv/hud_*.png` (`HudFake.cs`, `HudCheck.cs`) |
 | `preview.sh` | compile the real art code against stand-ins, render pictures (`scene`, `fields`, `program`) |
 | `UnityFake.cs`, `GameRootFake.cs` | stand-ins for the Unity types the art uses |
 | `Scene2.cs`, `FieldPic.cs` | preview programs |

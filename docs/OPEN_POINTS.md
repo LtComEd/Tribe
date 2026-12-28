@@ -125,6 +125,8 @@ within each section. Keep this file current: remove items when they are done.
   show three "Missing script" entries (`CharacterMovement`, `CharacterNeeds`,
   `CharacterLifecycle`). Remove them.
 
+- **The larger text, the Exit button** and scrolling panels (28 Dec 2026)
+  haven't run in Unity; checked with `tools/hudcheck.sh` only.
 - **The first foes' signs, dying land and the elder's screen** (28 Dec 2026)
   haven't run in Unity. Speech works there (the user, 28 Dec).
   What to check and the known limits: `DUNGEON_AND_SPEECH.md`.

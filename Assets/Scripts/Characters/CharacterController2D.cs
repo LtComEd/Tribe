@@ -56,7 +56,7 @@ public class CharacterController2D : MonoBehaviour
 
     // ── Selection ─────────────────────────────────────────────────────────────
 
-    void OnMouseDown()           { if (!ElderView.HasMouse) ShowSheet(); }   // not through the elder's screen
+    void OnMouseDown()           { if (!Hud.HasMouse) ShowSheet(); }   // not through a panel
     public void OnPointerClick() { ShowSheet(); }
 
     void ShowSheet()

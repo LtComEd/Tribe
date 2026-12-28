@@ -23,16 +23,18 @@ public class OnScreenUI : MonoBehaviour
     public Color graphBackColor = new Color(0f, 0f, 0f, 0.35f);
     private Texture2D _graphTex;
     private long      _graphDrawnHour = -1;
-    const int GraphW = 344, GraphH = 120;   // pixels
+    const int GraphW = 516, GraphH = 180;   // pixels
 
     private SimulationManager _sim;
     private TribeManager      _tribeManager;
     private WorldRenderer     _worldRenderer;
     private CharacterController2D _selectedChar;
 
-    // Styles
-    private GUIStyle _panelStyle, _labelStyle, _titleStyle, _logStyle, _buttonStyle, _jumpStyle;
-    private bool     _stylesBuilt;
+    // Scrolling panels
+    private Vector2 _tribeScroll, _sheetScroll, _tileScroll;
+    private float   _tribeHeight, _sheetHeight;   // of their contents, as last drawn
+    private float   _skillWidth, _needWidth;      // of the widest name
+    const float     Bar = 16f;                    // room for a scroll bar
 
     private readonly List<LogEntry> _logLines = new List<LogEntry>();
     private int _logFilter = -1;   // -1: all; else a LogCategory
@@ -40,7 +42,6 @@ public class OnScreenUI : MonoBehaviour
     // Tile panel
     private bool    _hasTile;
     private GridPos _selectedTile;
-    private readonly List<Rect> _panels = new List<Rect>();   // HUD areas drawn this pass; clicks there aren't tile clicks
 
     void Start()
     {
@@ -101,20 +102,24 @@ public class OnScreenUI : MonoBehaviour
 
     void OnGUI()
     {
-        BuildStyles();
+        Hud.Begin();
         float sw = Screen.width, sh = Screen.height;
-        _panels.Clear();
+        bool sheet = _selectedChar != null && _selectedChar.Sheet != null;
+        Hud.MiddleEnd = sw - Hud.Gap - ((sheet ? 1 : 0) + (_hasTile ? 1 : 0)) * (Hud.RightWidth + Hud.Gap);
+        Hud.BelowGraph = Hud.Top;
 
         DrawTopBar(sw);
         DrawTribePanel(sh);
-        DrawEventLog(sw, sh);
+        DrawEventLog(sw, sheet);
+        if (sheet)          DrawCharacterSheet(sw, sh);
+        if (_hasTile)       DrawTilePanel(sw, sheet);
+        if (showStockGraph) DrawStockGraph();
+    }
 
-        if (_selectedChar != null && _selectedChar.Sheet != null)
-            DrawCharacterSheet(sw, sh);
-        if (_hasTile)
-            DrawTilePanel(sw);
-        if (showStockGraph)
-            DrawStockGraph();
+    static void Panel(string name, Rect rect)
+    {
+        Hud.Cover(name, rect);
+        GUI.Box(rect, GUIContent.none, Hud.Panel);
     }
 
     // ── Stock graph ───────────────────────────────────────────────────────────
@@ -124,10 +129,10 @@ public class OnScreenUI : MonoBehaviour
     {
         var ctx = GameRoot.Context;
         if (ctx == null) return;
-        float px = 212, py = 32, pw = GraphW + 12, ph = GraphH + 58;
-        var rect = new Rect(px, py, pw, ph);
-        _panels.Add(rect);
-        GUI.Box(rect, GUIContent.none, _panelStyle);
+        float title = Hud.Row(Hud.Title), row = Hud.Row(Hud.Small);
+        float px = Hud.MiddleX, py = Hud.Top, pw = GraphW + 12, ph = 6 + title + row + 4 + GraphH + row + 6;
+        Panel("stocks", new Rect(px, py, pw, ph));
+        Hud.BelowGraph = py + ph + Hud.Gap;
 
         var samples = new List<StockSample>(ctx.Stocks.Samples);
         var now = ctx.Stocks.Measure();
@@ -145,23 +150,27 @@ public class OnScreenUI : MonoBehaviour
         }
 
         float days = (now.hour - samples[0].hour) / 24f;
-        GUI.Label(new Rect(px + 6, py + 4, pw - 12, 18), "STOCKS  (last " + Mathf.Max(1, Mathf.RoundToInt(days)) + " days)", _titleStyle);
-        LegendItem(px + 6,   py + 22, graphWoodColor, "Wood " + Fmt(now.wood));
-        LegendItem(px + 116, py + 22, graphFoodColor, "Food " + Fmt(now.food));
-        LegendItem(px + 226, py + 22, graphClayColor, "Clay " + Fmt(now.clay));
-        GUI.DrawTexture(new Rect(px + 6, py + 40, GraphW, GraphH), _graphTex);
-        GUI.Label(new Rect(px + 8, py + 40, 80, 14), Fmt(max), _logStyle);
-        GUI.Label(new Rect(px + 8, py + 40 + GraphH - 14, 40, 14), "0", _logStyle);
-        GUI.Label(new Rect(px + pw - 40, py + 40 + GraphH, 34, 14), "now", _logStyle);
+        float y = py + 6;
+        GUI.Label(new Rect(px + 6, y, pw - 12, title), "STOCKS  (last " + Mathf.Max(1, Mathf.RoundToInt(days)) + " days)", Hud.Title);
+        y += title;
+        LegendItem(px + 6,                    y, row, graphWoodColor, "Wood " + Fmt(now.wood));
+        LegendItem(px + 6 + GraphW / 3,       y, row, graphFoodColor, "Food " + Fmt(now.food));
+        LegendItem(px + 6 + GraphW * 2 / 3,   y, row, graphClayColor, "Clay " + Fmt(now.clay));
+        y += row + 4;
+        GUI.DrawTexture(new Rect(px + 6, y, GraphW, GraphH), _graphTex);
+        GUI.Label(new Rect(px + 9, y, 120, row), Fmt(max), Hud.Small);
+        GUI.Label(new Rect(px + 9, y + GraphH - row, 60, row), "0", Hud.Small);
+        float w = Hud.Width("now", Hud.Small);
+        GUI.Label(new Rect(px + 6 + GraphW - w, y + GraphH, w, row), "now", Hud.Small);
     }
 
-    void LegendItem(float x, float y, Color c, string text)
+    void LegendItem(float x, float y, float row, Color c, string text)
     {
         var old = GUI.color;
         GUI.color = c;
-        GUI.Box(new Rect(x, y + 4, 10, 8), GUIContent.none);
+        GUI.Box(new Rect(x, y + row / 2 - 6, 15, 12), GUIContent.none);
         GUI.color = old;
-        GUI.Label(new Rect(x + 14, y, 96, 16), text, _logStyle);
+        GUI.Label(new Rect(x + 21, y, GraphW / 3 - 24, row), text, Hud.Small);
     }
 
     // 1, 2 or 5 times a power of ten, at least v.
@@ -205,7 +214,7 @@ public class OnScreenUI : MonoBehaviour
     {
         if (x < 0 || y < 0 || x >= GraphW || y >= GraphH) return;
         px[y * GraphW + x] = c;
-        if (y + 1 < GraphH) px[(y + 1) * GraphW + x] = c;   // two pixels thick
+        for (int up = 1; up < 3 && y + up < GraphH; up++) px[(y + up) * GraphW + x] = c;   // three pixels thick
     }
 
     static void Line(Color[] px, int x0, int y0, int x1, int y1, Color c)
@@ -247,11 +256,8 @@ public class OnScreenUI : MonoBehaviour
     /// that tile (clicking it again closes the panel).
     void HandleTileClick(Vector2 screen)
     {
-        var guiPos = new Vector2(screen.x, Screen.height - screen.y);   // GUI rects count from the top
-        foreach (var r in _panels) if (r.Contains(guiPos)) return;
+        if (Hud.HasMouse) return;
         if (ZoneTool.Instance != null && ZoneTool.Instance.WantsMouse(screen)) return;   // drawing a zone or road
-        if (SpeechView.Instance != null && SpeechView.Instance.WantsMouse(screen)) return;   // the Talk panel
-        if (ElderView.HasMouse) return;
 
         var cam = _worldRenderer != null && _worldRenderer.mainCamera != null ? _worldRenderer.mainCamera : Camera.main;
         if (cam == null || GameRoot.Context == null) return;
@@ -282,125 +288,131 @@ public class OnScreenUI : MonoBehaviour
         return false;
     }
 
-    void DrawTilePanel(float sw)
+    void DrawTilePanel(float sw, bool besideSheet)
     {
         var lines = TileInfo.Describe(GameRoot.Context, _selectedTile);
         if (lines.Count == 0) { _hasTile = false; return; }
 
-        float cw = 212, cx = (_selectedChar != null ? sw - 436 : sw - 218), cy = 32;
-        float ch = 12 + 18 + (lines.Count - 1) * 14;
-        var rect = new Rect(cx, cy, cw, ch);
-        _panels.Add(rect);
-        GUI.Box(rect, GUIContent.none, _panelStyle);
+        float cw = Hud.RightWidth, cx = sw - (cw + Hud.Gap) * (besideSheet ? 2 : 1), cy = Hud.Top;
+        float close = Hud.S(18), inner = cw - 12 - Bar;
+        float head = Mathf.Max(close, Hud.Height(lines[0], cw - 18 - close, Hud.Title));
+        float text = 0f;
+        for (int i = 1; i < lines.Count; i++) text += Hud.Height(lines[i], inner, Hud.Small);
+        float ch = Mathf.Min(6 + head + 4 + text + 6, Hud.LogTop - Hud.Gap - cy);
+        Panel("tile", new Rect(cx, cy, cw, ch));
 
-        float y = cy + 6;
-        GUI.Label(new Rect(cx + 6, y, cw - 30, 18), lines[0], _titleStyle); y += 18;
-        for (int i = 1; i < lines.Count; i++)
-        {
-            GUI.Label(new Rect(cx + 6, y, cw - 12, 14), lines[i], _logStyle);
-            y += 14;
-        }
-        if (GUI.Button(new Rect(cx + cw - 22, cy + 4, 18, 16), "x", _buttonStyle)) _hasTile = false;
+        GUI.Label(new Rect(cx + 6, cy + 6, cw - 18 - close, head), lines[0], Hud.Title);
+        if (GUI.Button(new Rect(cx + cw - close - 6, cy + 6, close, close), "x", Hud.Button)) _hasTile = false;
+
+        var view = new Rect(cx + 6, cy + 6 + head + 4, cw - 12, ch - head - 16);
+        _tileScroll = GUI.BeginScrollView(view, _tileScroll, new Rect(0, 0, inner, text));
+        float y = 0f;
+        for (int i = 1; i < lines.Count; i++) Hud.Line(0, ref y, inner, lines[i], Hud.Small);
+        GUI.EndScrollView();
     }
 
     // ── Top Bar ───────────────────────────────────────────────────────────────
 
+    // The places are in Hud.BarRect. "Zones" is drawn by ZoneTool, "Talk" by
+    // SpeechView, "Elder" by ElderView and "Exit" by ExitView.
     void DrawTopBar(float sw)
     {
-        _panels.Add(new Rect(0, 0, sw, 28));
-        GUI.Box(new Rect(0, 0, sw, 28), GUIContent.none, _panelStyle);
+        Panel("bar", new Rect(0, 0, sw, Hud.BarHeight));
         string date = _sim != null ? _sim.GetDateString() : "Initialising...";
-        GUI.Label(new Rect(8, 4, 500, 22), date, _titleStyle);
-        if (GUI.Button(new Rect(sw - 360f, 5, 60, 18), showStockGraph ? "Hide" : "Stocks", _buttonStyle))
-            showStockGraph = !showStockGraph;
-        // Left of it stand "Zones" (ZoneTool) and "Talk" (SpeechView) and "Elder" (ElderView).
+        float row = Hud.Row(Hud.Title), room = Hud.BarRect(Hud.Bar.Elder).x - 20;
+        // In a narrow window the date gives way: without the season, then smaller.
+        int season = date.IndexOf("  [");
+        if (season > 0 && Hud.Width(date, Hud.Title) > room) date = date.Substring(0, season);
+        var style = Hud.Width(date, Hud.Title) > room ? Hud.Small : Hud.Title;
+        GUI.Label(new Rect(8, Mathf.Round((Hud.BarHeight - row) / 2), room, row), date, style);
 
-        if (_sim != null)
-        {
-            float bx = sw - 290f;
-            string pauseLabel = _sim.isPaused ? "PAUSED" : "Running";
-            GUI.Label(new Rect(bx, 5, 60, 18), pauseLabel, _labelStyle);
-            bx += 62f;
-            if (GUI.Button(new Rect(bx,      5, 26, 18), "||",  _buttonStyle)) _sim.SetPaused(!_sim.isPaused);
-            if (GUI.Button(new Rect(bx + 30, 5, 28, 18), "x1",  _buttonStyle)) { _sim.SetPaused(false); _sim.SetTimeScale(1f);  }
-            if (GUI.Button(new Rect(bx + 62, 5, 28, 18), "x3",  _buttonStyle)) { _sim.SetPaused(false); _sim.SetTimeScale(3f);  }
-            if (GUI.Button(new Rect(bx + 94, 5, 32, 18), "x10", _buttonStyle)) { _sim.SetPaused(false); _sim.SetTimeScale(10f); }
-            if (GUI.Button(new Rect(bx +130, 5, 32, 18), "x20", _buttonStyle)) { _sim.SetPaused(false); _sim.SetTimeScale(20f); }
-        }
+        if (GUI.Button(Hud.BarRect(Hud.Bar.Stocks), showStockGraph ? "Hide" : "Stocks", showStockGraph ? Hud.ButtonOn : Hud.Button))
+            showStockGraph = !showStockGraph;
+        if (_sim == null) return;
+
+        var state = Hud.BarRect(Hud.Bar.State);
+        float line = Hud.Row(Hud.Small);
+        GUI.Label(new Rect(state.x, Mathf.Round((Hud.BarHeight - line) / 2), state.width, line), _sim.isPaused ? "PAUSED" : "Running", Hud.Small);
+        if (GUI.Button(Hud.BarRect(Hud.Bar.Pause), "||", Hud.Button)) _sim.SetPaused(!_sim.isPaused);
+        SpeedButton(Hud.Bar.X1,  "x1",  1f);
+        SpeedButton(Hud.Bar.X3,  "x3",  3f);
+        SpeedButton(Hud.Bar.X10, "x10", 10f);
+        SpeedButton(Hud.Bar.X20, "x20", 20f);
+    }
+
+    void SpeedButton(Hud.Bar slot, string label, float speed)
+    {
+        if (!GUI.Button(Hud.BarRect(slot), label, Hud.Button)) return;
+        _sim.SetPaused(false);
+        _sim.SetTimeScale(speed);
     }
 
     // ── Tribe Panel ───────────────────────────────────────────────────────────
 
     void DrawTribePanel(float sh)
     {
-        float px = 6, py = 32, pw = 200, ph = sh - 175;
-        _panels.Add(new Rect(px, py, pw, ph));
-        GUI.Box(new Rect(px, py, pw, ph), GUIContent.none, _panelStyle);
+        float px = Hud.Gap, py = Hud.Top, pw = Hud.LeftWidth, ph = sh - Hud.Gap - py;
+        Panel("tribe", new Rect(px, py, pw, ph));
 
         float y = py + 6;
-        GUI.Label(new Rect(px+6, y, pw-12, 18), "TRIBE  [pop: " + (_tribeManager != null ? _tribeManager.Population : 0) + "]", _titleStyle);
-        y += 20;
+        Hud.Line(px + 6, ref y, pw - 12, "TRIBE  [pop: " + (_tribeManager != null ? _tribeManager.Population : 0) + "]", Hud.Title);
+        if (_tribeManager == null) return;
 
-        // Resource summary
-        if (_tribeManager != null)
-        {
-            GUI.Label(new Rect(px+6, y, pw-12, 14),
-                "Wood:" + Fmt(_tribeManager.Goods.Amount(ResourceType.Wood)) +
-                " Stone:" + Fmt(_tribeManager.Goods.Amount(ResourceType.Stone)), _logStyle);
-            y += 14;
-            GUI.Label(new Rect(px+6, y, pw-12, 14),
-                "Berries:" + Fmt(_tribeManager.Goods.Amount(ResourceType.Berries)) +
-                " Meat:" + Fmt(_tribeManager.Goods.Amount(ResourceType.RawMeat)), _logStyle);
-            y += 16;
+        Hud.Line(px + 6, ref y, pw - 12, "Wood: " + Fmt(_tribeManager.Goods.Amount(ResourceType.Wood))
+                 + "  Stone: " + Fmt(_tribeManager.Goods.Amount(ResourceType.Stone)), Hud.Small);
+        Hud.Line(px + 6, ref y, pw - 12, "Berries: " + Fmt(_tribeManager.Goods.Amount(ResourceType.Berries))
+                 + "  Meat: " + Fmt(_tribeManager.Goods.Amount(ResourceType.RawMeat)), Hud.Small);
+        y += 6;
 
-            // Character rows
-            foreach (var c in _tribeManager.Characters)
-            {
-                if (c == null || c.Sheet == null || y > py + ph - 28) continue;
-                var s   = c.Sheet;
-                bool sel = _selectedChar == c;
-
-                // Background highlight for selected
-                if (sel)
-                {
-                    GUI.color = new Color(1f, 0.85f, 0.3f, 0.25f);
-                    GUI.Box(new Rect(px+2, y-1, pw-4, 18), GUIContent.none);
-                    GUI.color = Color.white;
-                }
-
-                // Colour: red=starving, blue=exhausted, yellow=selected, white=normal
-                Color nameColor = sel             ? new Color(1f, 0.9f, 0.3f)
-                                : s.IsStarving    ? new Color(1f, 0.3f, 0.3f)
-                                : s.IsExhausted   ? new Color(0.5f, 0.6f, 1f)
-                                : Color.white;
-
-                string jobTag  = s.currentJob != JobType.Idle ? " [" + s.currentJob + "]" : "";
-                string label   = s.firstName + " " + s.lastName[0] + ". " + (int)s.age + jobTag;
-
-                // Name button — click to select
-                var oldColor = GUI.contentColor;
-                GUI.contentColor = nameColor;
-                if (GUI.Button(new Rect(px+4, y, pw-50, 16), label, _logStyle))
-                    SelectCharacter(c);
-                GUI.contentColor = oldColor;
-
-                // Jump button
-                if (GUI.Button(new Rect(px + pw - 44, y, 38, 16), ">> Go", _jumpStyle))
-                {
-                    JumpAndFollow(c);
-                }
-
-                y += 17;
-            }
-        }
-
-        // Follow status indicator at bottom of panel
+        // Below the list: whom the camera follows
+        float bottom = py + ph - 6;
         if (_worldRenderer != null && _worldRenderer.followTarget)
         {
+            const string Hint = "Following: click map to release";
+            float h = Hud.Height(Hint, pw - 12, Hud.Small);
+            bottom -= h;
             GUI.color = new Color(1f, 0.9f, 0.3f, 0.9f);
-            GUI.Label(new Rect(px+6, py+ph-20, pw-12, 16), "Following — click map to release", _logStyle);
+            GUI.Label(new Rect(px + 6, bottom, pw - 12, h), Hint, Hud.Small);
             GUI.color = Color.white;
+            bottom -= 4;
         }
+
+        var view = new Rect(px + 3, y, pw - 6, bottom - y);
+        float width = view.width - Bar, jump = Hud.Width(">> Go", Hud.Jump) + 4;
+        _tribeScroll = GUI.BeginScrollView(view, _tribeScroll, new Rect(0, 0, width, _tribeHeight));
+        float ry = 0f;
+        foreach (var c in _tribeManager.Characters)
+        {
+            if (c == null || c.Sheet == null) continue;
+            var s    = c.Sheet;
+            bool sel = _selectedChar == c;
+
+            string jobTag = s.currentJob != JobType.Idle ? " [" + s.currentJob + "]" : "";
+            string label  = s.firstName + " " + s.lastName[0] + ". " + (int)s.age + jobTag;
+            float  nameW  = width - jump - 9, h = Mathf.Max(Hud.Height(label, nameW, Hud.Small), Hud.S(16)) + 2;
+
+            // Background highlight for selected
+            if (sel)
+            {
+                GUI.color = new Color(1f, 0.85f, 0.3f, 0.25f);
+                GUI.Box(new Rect(0, ry, width, h), GUIContent.none);
+                GUI.color = Color.white;
+            }
+
+            // Colour: red=starving, blue=exhausted, yellow=selected, white=normal
+            var oldColor = GUI.contentColor;
+            GUI.contentColor = sel             ? new Color(1f, 0.9f, 0.3f)
+                             : s.IsStarving    ? new Color(1f, 0.3f, 0.3f)
+                             : s.IsExhausted   ? new Color(0.5f, 0.6f, 1f)
+                             : Color.white;
+            if (GUI.Button(new Rect(3, ry + 1, nameW, h - 2), label, Hud.Small)) SelectCharacter(c);
+            GUI.contentColor = oldColor;
+
+            if (GUI.Button(new Rect(width - jump - 2, ry + 1, jump, h - 2), ">> Go", Hud.Jump)) JumpAndFollow(c);
+            ry += h;
+        }
+        GUI.EndScrollView();
+        _tribeHeight = ry;
     }
 
     static string Fmt(float v) { return ((int)v).ToString(); }
@@ -444,35 +456,37 @@ public class OnScreenUI : MonoBehaviour
 
     // ── Event Log ─────────────────────────────────────────────────────────────
 
-    void DrawEventLog(float sw, float sh)
+    void DrawEventLog(float sw, bool besideSheet)
     {
-        float lx = 212, ly = sh - 148, lw = sw - 220, lh = 142;
+        float lx = Hud.MiddleX, ly = Hud.LogTop, lh = Hud.LogHeight;
+        float lw = sw - Hud.Gap - lx - (besideSheet ? Hud.RightWidth + Hud.Gap : 0);   // the sheet reaches the bottom
+        Panel("log", new Rect(lx, ly, lw, lh));
 
-        // Shrink if character sheet is open
-        if (_selectedChar != null) lw = sw - 440;
-
-        _panels.Add(new Rect(lx-2, ly-2, lw+4, lh+4));
-        GUI.Box(new Rect(lx-2, ly-2, lw+4, lh+4), GUIContent.none, _panelStyle);
-        GUI.Label(new Rect(lx, ly, 80, 16), "EVENT LOG", _titleStyle);
+        float title = Hud.Row(Hud.Title), tw = Hud.Width("EVENT LOG", Hud.Title);
+        GUI.Label(new Rect(lx + 6, ly + 4, tw, title), "EVENT LOG", Hud.Title);
         // Which category to show: click to go through them (General = uncategorised).
-        string shown = _logFilter < 0 ? "All" : ((LogCategory)_logFilter).ToString();
-        if (GUI.Button(new Rect(lx + 84, ly, 110, 16), "Show: " + shown, _logStyle))
+        string shown = "Show: " + (_logFilter < 0 ? "All" : ((LogCategory)_logFilter).ToString());
+        if (GUI.Button(new Rect(lx + 6 + tw + 12, ly + 4, Hud.Width(shown, Hud.Small), title), shown, Hud.Small))
         {
             _logFilter++;
             if (_logFilter == (int)LogCategory.Diagnostic) _logFilter++;   // those are in the debug panel (F12)
             if (_logFilter > (int)LogCategory.Strange) _logFilter = -1;   // the last category
         }
 
-        // The newest lines of that category, oldest of them first.
-        var lines = new List<LogEntry>();
+        // The newest lines of that category that fit, oldest of them first. Long ones wrap.
+        float width = lw - 12, room = lh - title - 12, used = 0f;
+        var lines   = new List<string>();
         for (int i = _logLines.Count - 1; i >= 0 && lines.Count < maxLogLines; i--)
-            if (_logFilter < 0 || (int)_logLines[i].category == _logFilter) lines.Add(_logLines[i]);
-        float ty  = ly + 18;
-        for (int i = lines.Count - 1; i >= 0 && ty < ly + lh - 4; i--)
         {
-            GUI.Label(new Rect(lx, ty, lw - 8, 14), lines[i].ToString(), _logStyle);
-            ty += 14;
+            if (_logFilter >= 0 && (int)_logLines[i].category != _logFilter) continue;
+            string text = _logLines[i].ToString();
+            float h = Hud.Height(text, width, Hud.Small);
+            if (used + h > room) break;
+            used += h;
+            lines.Add(text);
         }
+        float y = ly + 4 + title + 2;
+        for (int i = lines.Count - 1; i >= 0; i--) Hud.Line(lx + 6, ref y, width, lines[i], Hud.Small);
     }
 
     // ── Character Sheet ────────────────────────────────────────────────────────
@@ -480,49 +494,48 @@ public class OnScreenUI : MonoBehaviour
     void DrawCharacterSheet(float sw, float sh)
     {
         var s  = _selectedChar.Sheet;
-        float cx = sw - 218, cy = 32, cw = 212, ch = sh - 175;
-        _panels.Add(new Rect(cx, cy, cw, ch));
-        GUI.Box(new Rect(cx, cy, cw, ch), GUIContent.none, _panelStyle);
+        float cw = Hud.RightWidth, cx = sw - Hud.Gap - cw, cy = Hud.Top, ch = sh - Hud.Gap - cy;
+        Panel("sheet", new Rect(cx, cy, cw, ch));
 
-        float y = cy + 6;
+        // Fixed above and below: name and close button, camera buttons. The rest scrolls.
+        float close = Hud.S(18), button = Hud.S(18);
+        float head = Mathf.Max(close, Hud.Height(s.FullName, cw - 18 - close, Hud.Title));
+        GUI.Label(new Rect(cx + 6, cy + 6, cw - 18 - close, head), s.FullName, Hud.Title);
+        bool closed = GUI.Button(new Rect(cx + cw - close - 6, cy + 6, close, close), "x", Hud.Button);
 
-        // Header
-        GUI.Label(new Rect(cx+6, y, cw-30, 18), s.FullName, _titleStyle); y += 18;
-        GUI.Label(new Rect(cx+6, y, cw-12, 14),
-            "Age " + (int)s.age + " (birthday " + GameCalendar.DayOfYearName(s.birthDayOfYear) + ")  " + s.gender + "  [" + s.AgeGroup + "]", _labelStyle); y += 15;
-        GUI.Label(new Rect(cx+6, y, cw-12, 14),
-            "HP: " + s.CurrentHP + "/" + s.MaxHP + "   Job: " + s.currentJob, _labelStyle); y += 15;
+        var view = new Rect(cx + 6, cy + 6 + head + 4, cw - 12, ch - head - button - 26);
+        float w = view.width - Bar;
+        _sheetScroll = GUI.BeginScrollView(view, _sheetScroll, new Rect(0, 0, w, _sheetHeight));
+        float y = 0f;
+
+        Hud.Line(0, ref y, w, "Age " + (int)s.age + ", " + s.gender + " [" + s.AgeGroup + "]", Hud.Label);
+        Hud.Line(0, ref y, w, "Birthday " + GameCalendar.DayOfYearName(s.birthDayOfYear), Hud.Label);
+        Hud.Line(0, ref y, w, "HP: " + s.CurrentHP + "/" + s.MaxHP + "   Job: " + s.currentJob, Hud.Label);
 
         // AI state
         var brain = _selectedChar.GetComponent<BrainController>();
         if (brain != null)
         {
-            GUI.Label(new Rect(cx+6, y, cw-12, 14), "State: " + brain.CurrentState, _logStyle); y += 14;
+            Hud.Line(0, ref y, w, "State: " + brain.CurrentState, Hud.Small);
             var b = brain.Brain;
-            if (b != null && b.ActiveTask != null)
-            {
-                GUI.Label(new Rect(cx+6, y, cw-12, 14), "Doing: " + b.ActiveTask, _logStyle); y += 14;
-            }
-            if (brain.CurrentTask != null)
-            {
-                GUI.Label(new Rect(cx+6, y, cw-12, 14), "Step: " + brain.CurrentTask, _logStyle); y += 14;
-            }
+            if (b != null && b.ActiveTask != null) Hud.Line(0, ref y, w, "Doing: " + b.ActiveTask, Hud.Small);
+            if (brain.CurrentTask != null)         Hud.Line(0, ref y, w, "Step: " + brain.CurrentTask, Hud.Small);
             if (b != null && b.PausedTasks.Count > 0)
             {
-                var names = new System.Collections.Generic.List<string>();
+                var names = new List<string>();
                 for (int i = b.PausedTasks.Count - 1; i >= 0; i--) names.Add(b.PausedTasks[i].Step != null ? b.PausedTasks[i].Step.ToString() : b.PausedTasks[i].ToString());
-                GUI.Label(new Rect(cx+6, y, cw-12, 14), "Put aside: " + string.Join("; ", names.ToArray()), _logStyle); y += 14;
+                Hud.Line(0, ref y, w, "Put aside: " + string.Join("; ", names.ToArray()), Hud.Small);
             }
         }
 
         // Home: where, how warm, what is in store
-        GUI.Label(new Rect(cx+6, y, cw-12, 14), HomeLine(s.id), _logStyle); y += 14;
+        Hud.Line(0, ref y, w, HomeLine(s.id), Hud.Small);
 
         // Work: tool, hours on the job today, what is being carried
         if (brain != null)
         {
-            GUI.Label(new Rect(cx+6, y, cw-12, 14), WorkLine(s, brain), _logStyle); y += 14;
-            GUI.Label(new Rect(cx+6, y, cw-12, 14), LoadLine(s, brain), _logStyle); y += 14;
+            Hud.Line(0, ref y, w, WorkLine(s, brain), Hud.Small);
+            Hud.Line(0, ref y, w, LoadLine(s, brain), Hud.Small);
         }
 
         // Status effects
@@ -530,157 +543,108 @@ public class OnScreenUI : MonoBehaviour
         {
             string effects = "";
             foreach (var e in s.StatusEffects) effects += e + " ";
-            GUI.Label(new Rect(cx+6, y, cw-12, 14), effects.Trim(), _logStyle); y += 14;
+            Hud.Line(0, ref y, w, effects.Trim(), Hud.Small);
         }
 
-        y += 4;
+        Heading(ref y, w, "STATS");
+        StatRow(ref y, w, "STR", s.Strength,     s.StrMod);
+        StatRow(ref y, w, "DEX", s.Dexterity,    s.DexMod);
+        StatRow(ref y, w, "CON", s.Constitution, s.ConMod);
+        StatRow(ref y, w, "INT", s.Intelligence, s.IntMod);
+        StatRow(ref y, w, "WIS", s.Wisdom,       s.WisMod);
+        StatRow(ref y, w, "CHA", s.Charisma,     s.ChaMod);
 
-        // Stats
-        GUI.Label(new Rect(cx+6, y, cw-12, 14), "─── STATS ───", _logStyle); y += 14;
-        StatRow(cx, ref y, cw, "STR", s.Strength,     s.StrMod);
-        StatRow(cx, ref y, cw, "DEX", s.Dexterity,    s.DexMod);
-        StatRow(cx, ref y, cw, "CON", s.Constitution, s.ConMod);
-        StatRow(cx, ref y, cw, "INT", s.Intelligence, s.IntMod);
-        StatRow(cx, ref y, cw, "WIS", s.Wisdom,       s.WisMod);
-        StatRow(cx, ref y, cw, "CHA", s.Charisma,     s.ChaMod);
-
-        y += 4;
-
-        // Needs
-        GUI.Label(new Rect(cx+6, y, cw-12, 14), "─── NEEDS ───", _logStyle); y += 14;
-        NeedBar(cx, ref y, cw, "Hunger",  s.Hunger,  new Color(0.9f, 0.5f, 0.15f));
-        NeedBar(cx, ref y, cw, "Water",   100f - s.Thirst, new Color(0.3f, 0.75f, 0.95f));   // full = not thirsty
-        GUI.Label(new Rect(cx+6, y, cw-12, 13), "Flask " + s.FlaskL.ToString("F1") + " l", _logStyle); y += 14;
-        NeedBar(cx, ref y, cw, "Rest",    s.Rest,    new Color(0.3f, 0.5f, 0.9f));
-        NeedBar(cx, ref y, cw, "Safety",  s.Safety,  new Color(0.8f, 0.25f, 0.25f));
-        NeedBar(cx, ref y, cw, "Social",  s.Social,  new Color(0.4f, 0.85f, 0.4f));
-
-        y += 4;
+        Heading(ref y, w, "NEEDS");
+        if (_needWidth <= 0f) _needWidth = Widest(new[] { "Hunger", "Water", "Rest", "Safety", "Social" });
+        BarRow(ref y, w, _needWidth, "Hunger", s.Hunger,         new Color(0.9f, 0.5f, 0.15f));
+        BarRow(ref y, w, _needWidth, "Water",  100f - s.Thirst,  new Color(0.3f, 0.75f, 0.95f));   // full = not thirsty
+        Hud.Line(0, ref y, w, "Flask " + s.FlaskL.ToString("F1") + " l", Hud.Small);
+        BarRow(ref y, w, _needWidth, "Rest",   s.Rest,           new Color(0.3f, 0.5f, 0.9f));
+        BarRow(ref y, w, _needWidth, "Safety", s.Safety,         new Color(0.8f, 0.25f, 0.25f));
+        BarRow(ref y, w, _needWidth, "Social", s.Social,         new Color(0.4f, 0.85f, 0.4f));
 
         // Skills (non-zero only)
         bool anySkill = false;
         foreach (var kv in s.Skills)
-            if (kv.Value >= 1f) { anySkill = true; break; }
-
-        if (anySkill)
         {
-            GUI.Label(new Rect(cx+6, y, cw-12, 14), "─── SKILLS ───", _logStyle); y += 14;
-            foreach (var kv in s.Skills)
+            if (kv.Value < 1f) continue;
+            if (!anySkill)
             {
-                if (kv.Value < 1f || y > cy+ch-24) continue;
-                float barW = (cw - 80f) * Mathf.Clamp01(kv.Value / 100f);
-                GUI.Label(new Rect(cx+6, y, 65, 13), kv.Key.ToString(), _logStyle);
-                var oc = GUI.color;
-                GUI.color = new Color(0.3f, 0.7f, 0.4f, 0.8f);
-                GUI.Box(new Rect(cx+72, y+2, barW, 9), GUIContent.none);
-                GUI.color = oc;
-                GUI.Label(new Rect(cx+72+(int)barW+2, y, 30, 13), ((int)kv.Value).ToString(), _logStyle);
-                y += 14;
+                anySkill = true;
+                Heading(ref y, w, "SKILLS");
+                if (_skillWidth <= 0f) _skillWidth = Widest(System.Enum.GetNames(kv.Key.GetType()));
             }
+            BarRow(ref y, w, _skillWidth, kv.Key.ToString(), kv.Value, new Color(0.3f, 0.7f, 0.4f));
+        }
+        GUI.EndScrollView();
+        _sheetHeight = y;
+
+        // Jump / Follow toggle at bottom
+        bool following = _worldRenderer != null && _worldRenderer.followTarget;
+        float third = Mathf.Floor((cw - 12 - 8) / 3), by = cy + ch - button - 6;
+        if (GUI.Button(new Rect(cx + 6, by, third, button), following ? "Unfollow" : "Follow", Hud.Button))
+        {
+            if (following)                   _worldRenderer.StopFollowing();
+            else if (_worldRenderer != null) _worldRenderer.FollowTransform(_selectedChar.transform, snapNow: false);
+        }
+        if (GUI.Button(new Rect(cx + 6 + third + 4, by, third, button), "Jump To", Hud.Button))
+        {
+            if (_worldRenderer != null) _worldRenderer.FollowTransform(_selectedChar.transform, snapNow: true);
+        }
+        if (GUI.Button(new Rect(cx + 6 + 2 * (third + 4), by, third, button), "Detach", Hud.Button))
+        {
+            if (_worldRenderer != null) _worldRenderer.StopFollowing();
         }
 
-        // Close button
-        if (GUI.Button(new Rect(cx+cw-22, cy+4, 18, 16), "x", _buttonStyle))
+        if (closed)
         {
             _selectedChar = null;
             if (_worldRenderer != null) _worldRenderer.StopFollowing();
         }
-
-        // Jump / Follow toggle at bottom
-        if (y < cy+ch-22)
-        {
-            bool following = _worldRenderer != null && _worldRenderer.followTarget;
-            string followLabel = following ? "Unfollow" : "Follow";
-            if (GUI.Button(new Rect(cx+6, cy+ch-22, 68, 18), followLabel, _buttonStyle))
-            {
-                if (following)                   _worldRenderer.StopFollowing();
-                else if (_worldRenderer != null) _worldRenderer.FollowTransform(_selectedChar.transform, snapNow: false);
-            }
-            if (GUI.Button(new Rect(cx+78, cy+ch-22, 58, 18), "Jump To", _buttonStyle))
-            {
-                if (_worldRenderer != null) _worldRenderer.FollowTransform(_selectedChar.transform, snapNow: true);
-            }
-            if (GUI.Button(new Rect(cx+140, cy+ch-22, 54, 18), "Detach", _buttonStyle))
-            {
-                if (_worldRenderer != null) _worldRenderer.StopFollowing();
-            }
-        }
     }
 
-    void StatRow(float cx, ref float y, float cw, string stat, int val, int mod)
+    static void Heading(ref float y, float w, string text)
     {
-        string sign = mod >= 0 ? "+" : "";
-        GUI.Label(new Rect(cx+6,  y, 30, 13), stat,                    _labelStyle);
-        GUI.Label(new Rect(cx+38, y, 22, 13), val.ToString(),          _labelStyle);
-        GUI.Label(new Rect(cx+62, y, 35, 13), "(" + sign + mod + ")",  _logStyle);
-
-        // Mini stat bar
-        float bw = cw - 105f;
-        float fill = (val / 20f) * bw;
-        var oc = GUI.color;
-        GUI.color = new Color(0.2f, 0.2f, 0.2f, 0.5f);
-        GUI.Box(new Rect(cx+100, y+2, bw, 8), GUIContent.none);
-        GUI.color = new Color(0.4f, 0.7f, 0.9f, 0.8f);
-        GUI.Box(new Rect(cx+100, y+2, fill, 8), GUIContent.none);
-        GUI.color = oc;
-        y += 14;
+        y += 6;
+        Hud.Line(0, ref y, w, "─── " + text + " ───", Hud.Small);
     }
 
-    void NeedBar(float cx, ref float y, float cw, string label, float val, Color col)
+    static float Widest(string[] names)
     {
-        float bw   = cw - 72f;
-        float fill = Mathf.Clamp01(val / 100f) * bw;
-        GUI.Label(new Rect(cx+6, y, 60, 13), label, _logStyle);
-        var oc = GUI.color;
-        GUI.color = new Color(0.15f, 0.15f, 0.15f, 0.7f);
-        GUI.Box(new Rect(cx+66, y+2, bw, 9), GUIContent.none);
-        GUI.color = col;
-        GUI.Box(new Rect(cx+66, y+2, fill, 9), GUIContent.none);
-        GUI.color = oc;
-        GUI.Label(new Rect(cx+66+bw+2, y, 28, 13), ((int)val).ToString(), _logStyle);
-        y += 14;
+        float w = 0f;
+        foreach (var n in names) w = Mathf.Max(w, Hud.Width(n, Hud.Small));
+        return w;
     }
 
-    // ── Style Builder ─────────────────────────────────────────────────────────
-
-    void BuildStyles()
+    static void StatRow(ref float y, float w, string stat, int val, int mod)
     {
-        if (_stylesBuilt) return;
-        _stylesBuilt = true;
-
-        _panelStyle = new GUIStyle(GUI.skin.box);
-        _panelStyle.normal.background = MakeTex(2, 2, new Color(0.04f, 0.05f, 0.06f, 0.90f));
-
-        _labelStyle = new GUIStyle(GUI.skin.label);
-        _labelStyle.fontSize = 11;
-        _labelStyle.normal.textColor = new Color(0.88f, 0.88f, 0.82f);
-
-        _titleStyle = new GUIStyle(GUI.skin.label);
-        _titleStyle.fontSize  = 12;
-        _titleStyle.fontStyle = FontStyle.Bold;
-        _titleStyle.normal.textColor = new Color(1f, 0.85f, 0.45f);
-
-        _logStyle = new GUIStyle(GUI.skin.label);
-        _logStyle.fontSize = 10;
-        _logStyle.normal.textColor = new Color(0.75f, 0.78f, 0.72f);
-
-        _buttonStyle = new GUIStyle(GUI.skin.button);
-        _buttonStyle.fontSize = 10;
-        _buttonStyle.padding  = new RectOffset(3, 3, 2, 2);
-
-        _jumpStyle = new GUIStyle(GUI.skin.button);
-        _jumpStyle.fontSize = 9;
-        _jumpStyle.padding  = new RectOffset(2, 2, 2, 2);
-        _jumpStyle.normal.textColor = new Color(0.6f, 1f, 0.6f);
+        float row = Hud.Row(Hud.Label), col = Hud.Width("WWW", Hud.Label), num = Hud.Width("20", Hud.Label) + 8;
+        float signed = Hud.Width("(+10)", Hud.Small) + 6;
+        GUI.Label(new Rect(0, y, col, row), stat, Hud.Label);
+        GUI.Label(new Rect(col, y, num, row), val.ToString(), Hud.Label);
+        GUI.Label(new Rect(col + num, y, signed, row), "(" + (mod >= 0 ? "+" : "") + mod + ")", Hud.Small);
+        DrawBar(col + num + signed, y, w - col - num - signed, row, val / 20f, new Color(0.4f, 0.7f, 0.9f, 0.8f));
+        y += row;
     }
 
-    static Texture2D MakeTex(int w, int h, Color col)
+    /// A name, a bar from 0 to 100 and the number behind it.
+    static void BarRow(ref float y, float w, float nameWidth, string name, float val, Color colour)
     {
-        var tex = new Texture2D(w, h);
-        var px  = new Color[w * h];
-        for (int i = 0; i < px.Length; i++) px[i] = col;
-        tex.SetPixels(px);
-        tex.Apply();
-        return tex;
+        float row = Hud.Row(Hud.Small), num = Hud.Width("100", Hud.Small);
+        GUI.Label(new Rect(0, y, nameWidth, row), name, Hud.Small);
+        DrawBar(nameWidth + 6, y, w - nameWidth - num - 12, row, val / 100f, colour);
+        GUI.Label(new Rect(w - num, y, num, row), ((int)val).ToString(), Hud.Small);
+        y += row;
+    }
+
+    static void DrawBar(float x, float y, float w, float row, float share, Color colour)
+    {
+        float h = Hud.S(8), top = y + Mathf.Round((row - h) / 2);
+        var old = GUI.color;
+        GUI.color = new Color(0.2f, 0.2f, 0.2f, 0.6f);
+        GUI.Box(new Rect(x, top, w, h), GUIContent.none);
+        GUI.color = colour;
+        GUI.Box(new Rect(x, top, Mathf.Clamp01(share) * w, h), GUIContent.none);
+        GUI.color = old;
     }
 }

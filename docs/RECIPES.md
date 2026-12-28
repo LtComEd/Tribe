@@ -37,7 +37,7 @@ without the bodies with `python3 tools/bundle.py . /tmp/sig` and a search in
 | New job or skill | `config/skills.json`, `LabourSystem` (jobs), `TaskBoard.CanDo` | CONFIG |
 | Farming, food, cooking | `FarmSystem`, `FarmingRules`, `FoodSupply`, `FoodRules`, `ProductionRules`, `HousingSystem` (home cooking), `SpoilageSystem` | ARCHITECTURE "Farming", "Food" |
 | New zone kind | `Core/Buildings/ZoneMap.cs` (`ZoneKind`, layers), `UI/ZoneTool.cs` (colour, button), the systems that obey it | ARCHITECTURE "Zones" |
-| New HUD part | `UI/OnScreenUI.cs` (layout, styles, `_panels`), §6 below | — |
+| New HUD part | `UI/OnScreenUI.cs` (layout), `UI/Hud.cs` (styles, places), §6 below | — |
 | New saved state | §2 below | SAVING |
 | New config file | §1a below | CONFIG |
 | World generation | `Core/World/WorldGenerationAlgorithm`, `WorldGenSettings`, `World/WorldGenerator.cs` (Inspector values), `StartSiteFinder` | ARCHITECTURE "World" |
@@ -156,17 +156,16 @@ Examples: `SimulationMonitor` (in Core), speech (`SpeechSystem`).
 All UI is IMGUI (`OnGUI`), no art. **Screen areas in use** (`sw`, `sh` =
 screen width and height):
 
-| Area | Who |
+| Area (names from `Hud`) | Who |
 |---|---|
-| top bar, full width, 28 px: date left; Stocks button at `sw−360`; pause and speed buttons; Zones button at `sw−426`; Talk button at `sw−484`; Elder button at `sw−552` | `OnScreenUI`, `ZoneTool`, `SpeechView`, `ElderView` |
-| left column x 6–206, y 32 to `sh−143`: tribe list | `OnScreenUI` |
-| x 212…, y 32: stock graph (when shown) | `OnScreenUI` |
-| right column x `sw−218`, width 212: character panel; tile panel beside it (`sw−436`) when both | `OnScreenUI` |
-| bottom strip from x 212, height 142: event log | `OnScreenUI` |
-| x 212–572, up to 260 px high just above the event log: Talk panel (when open) | `SpeechView` |
-| top right under the bar: diagnostics badge and panel (F12) | `DiagnosticsPanel` |
-| zone panel (open from its button) | `ZoneTool` |
-| centre, up to 640 × 460, over everything else: the elder's screen (when open) | `ElderView` |
+| top bar, full width: date left; buttons from the right: Exit, speeds, pause, state, Stocks, Zones, Talk, Elder (`Hud.BarRect(Hud.Bar.X)`) | `OnScreenUI`, `ExitView`, `ZoneTool`, `SpeechView`, `ElderView` |
+| left column, `LeftWidth` (300 px), down to the bottom: tribe list, scrolls | `OnScreenUI` |
+| right column, `RightWidth` (318 px), down to the bottom: character sheet, scrolls; tile panel beside it when both | `OnScreenUI` |
+| between them, below `LogTop`: event log | `OnScreenUI` |
+| from `MiddleX`, under the bar: stock graph or zone panel | `OnScreenUI`, `ZoneTool` |
+| just above the event log: Talk panel (beside the zone panel, below the graph) | `SpeechView` |
+| left of the right-hand panels, under the bar: diagnostics badge; its panel (F12) at the right | `DiagnosticsPanel` |
+| centre, over everything else: the elder's screen; over that the question on leaving | `ElderView`, `ExitView` |
 
 **Keys and mouse in use:** Space (pause), 1–4 (speed), F5 save, F9 load,
 F12 diagnostics, Esc (zone tool off), Backspace (orders), arrows/WASD
@@ -174,12 +173,17 @@ F12 diagnostics, Esc (zone tool off), Backspace (orders), arrows/WASD
 (select, draw zones), right click and drag (pan; orders).
 
 **Rules:**
-- Add your panel's rect to `OnScreenUI._panels` (or give `ZoneTool` a
-  similar hit test), so clicks on it aren't taken as clicks on the map.
-- Use the shared look: dark box (0.05, 0.05, 0.08, 85 %), title 12 pt bold
-  in (1, 0.9, 0.6), lines 11 pt. Copy the `GUIStyle` setup from
-  `OnScreenUI` (styles are built once in `OnGUI`); there is no shared style
-  class yet.
+- Call `Hud.Begin()` first in `OnGUI`, and use its styles (`Title`, `Label`,
+  `Small`, `Bright`, `Button`, ...). `Hud.Scale` (1.5) sizes all text; lengths
+  go through `Hud.S(...)`.
+- **Never give text a fixed height.** Use `Hud.Line` (wraps, moves y on),
+  `Hud.Row` or `Hud.Height`. Fixed rows of 13-14 px cut the lower part of the
+  text off until 28 Dec.
+- Call `Hud.Cover("name", rect)` while your panel shows, so clicks and the
+  wheel on it aren't taken as meant for the map (`Hud.HasMouse`); a panel over
+  others also calls `Hud.KeepClicks(rect)`.
+- Run `tools/hudcheck.sh`: it lists text that doesn't fit and draws the panels.
+  Add a new panel to `tools/HudCheck.cs`.
 - Claim a free key and area in `claude/STATUS.md` when two chats add HUD
   parts at the same time.
 

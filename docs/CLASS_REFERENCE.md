@@ -938,8 +938,10 @@ See [SAVING.md](SAVING.md) for the big picture.
 | `CharacterVisuals` | Size, colour by gender and needs, facing, death fade (Inspector look values). Stands the sprite on its feet (`footHeight`, sort point = pivot) so people sort with trees and buildings. `Bind`, `FadeOut`, `CentreHeight` |
 | `BrainController` | Shows `Brain` state on the prefab: `Bind`, `CurrentState`, `CurrentTask`, `IsSleeping`, `Brain` |
 | `OnScreenUI` | IMGUI HUD: event log (reloaded after a load; "Show:" picks a category), population, store, selected character sheet with state and task, follow and jump buttons. Adds the `DiagnosticsPanel`. `SelectCharacter`, `JumpAndFollow` |
-| `SpeechView` | Creates itself. Runs the `SpeechSystem` of the current game; bubbles, the "Talk" button and panel, `Logs/talk.log`. `Speech`, `WantsMouse(screen)` (the Talk panel: no tile is selected and no zone drawn there) |
-| `ElderView` | Creates itself. The elder's screen: subjects on the left, what was said on the right; the "Elder" button counts what is new. `ElderView.HasMouse`: the mouse is on it, so clicks and the wheel aren't for the map |
+| `SpeechView` | Creates itself. Runs the `SpeechSystem` of the current game; bubbles, the "Talk" button and panel, `Logs/talk.log`. `Speech` |
+| `Hud` | Shared by all panels: text size (`Scale`), styles, `Line` / `Row` / `Height` (rows as high as the font needs), places (`BarRect`, `Top`, `MiddleX`, `LogTop`...), `Cover` and `HasMouse` (is the mouse on a panel?) |
+| `ExitView` | Creates itself. The "Exit" button and its question: save and quit (quick save), quit without saving, keep playing; the game is paused meanwhile |
+| `ElderView` | Creates itself. The elder's screen: subjects on the left, what was said on the right; the "Elder" button counts what is new. |
 | `DungeonEntranceViews`, `EntranceArt` | One sprite per entrance: `Show(entrances, order)`, `Clear()`; placeholder pictures, 128 × 128 px with the foot at (64, 24) |
 | `DiagnosticsPanel` | Debug panel (F12): the monitor's open issues and recent reports (Info optional); click a line to jump to its tile; a badge with the counts while hidden; "Open log folder" |
 | `LogFiles` (static) | Writes `diagnostics.log` and `chronicle.log` (every chronicle entry, beyond the 2,000 kept) to `persistentDataPath/Logs`; a session's files replace the last ones (kept as `*-previous.log`). `GameRoot` attaches each new or loaded simulation |
