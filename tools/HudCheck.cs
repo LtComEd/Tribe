@@ -4,7 +4,7 @@ using System; using System.Collections.Generic; using System.IO; using System.Li
 public static class GameRoot{public static SimulationContext Context;}
 public class SimulationManager:MonoBehaviour{public static SimulationManager Instance;public bool isPaused;public void SetPaused(bool b){isPaused=b;}public void SetTimeScale(float f){}public string GetDateString(){return GameRoot.Context.Calendar.GetDateString();}}
 public class SaveGameManager:MonoBehaviour{public static SaveGameManager Instance;public bool Works;public bool QuickSave(){return Works;}}
-public class CharacterVisuals:MonoBehaviour{public float tileSize=.5f,CentreHeight=.2f;}
+public class CharacterVisuals:MonoBehaviour{public float HalfSize=.25f,CentreHeight=.2f,Height=.7f;}
 public class BrainController:MonoBehaviour{public Character C;public Brain Brain{get{return C.Brain;}}public BrainState CurrentState{get{return Brain.State;}}public BrainTask CurrentTask{get{return Brain.CurrentTask;}}public Cargo Cargo{get{return Brain.Cargo;}}public float SpeedFactor{get{return C.Body.SpeedFactor;}}public float JobHoursToday{get{return Brain.JobHoursToday;}}}
 public class CharacterController2D:MonoBehaviour{public Character C;public CharacterSheet Sheet{get{return C.Sheet;}}public CharacterVisuals Visuals{get{return null;}}}
 public class TribeManager:MonoBehaviour{public static TribeManager Instance;public List<CharacterController2D> Characters=new List<CharacterController2D>();public Goods Goods{get{return GameRoot.Context.Goods;}}public int Population{get{return Characters.Count;}}public CharacterController2D FindController(int id){return null;}}

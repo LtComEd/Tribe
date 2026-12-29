@@ -44,7 +44,7 @@ public class CharacterController2D : MonoBehaviour
         var body  = Character.Body;
         float x   = Mathf.Lerp(body.PrevWorldX, body.WorldX, t);
         float y   = Mathf.Lerp(body.PrevWorldY, body.WorldY, t);
-        transform.position = IsoView.TileToWorld(x, y, transform.position.z);
+        transform.position = IsoView.TileToWorld(x, y, transform.position.z) + (Visuals != null ? Visuals.Offset : Vector3.zero);
     }
 
     /// Fade out, then remove the GameObject.

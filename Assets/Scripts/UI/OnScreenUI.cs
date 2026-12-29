@@ -270,8 +270,7 @@ public class OnScreenUI : MonoBehaviour
         else { _hasTile = true; _selectedTile = tile; }
     }
 
-    // Is a living creature drawn under this world point? Each sprite is
-    // CharacterVisuals.tileSize wide (half a tile by default) and stands on its feet.
+    // Is a living creature drawn under this world point? They stand on their feet.
     static bool CharacterAt(float x, float y)
     {
         var tribe = TribeManager.Instance;
@@ -280,7 +279,7 @@ public class OnScreenUI : MonoBehaviour
             if (!c.IsAlive) continue;
             var view = tribe != null ? tribe.FindController(c.Id) : null;
             var visuals = view != null ? view.Visuals : null;
-            float half = visuals != null ? visuals.tileSize * 0.5f : 0.25f;
+            float half = visuals != null ? visuals.HalfSize : 0.25f;
             var drawn = IsoView.TileToWorld(c.Body.WorldX, c.Body.WorldY);   // the feet
             drawn.y += visuals != null ? visuals.CentreHeight : 0.21f;        // the sprite's middle
             if (Mathf.Abs(drawn.x - x) <= half && Mathf.Abs(drawn.y - y) <= half) return true;

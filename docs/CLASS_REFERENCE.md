@@ -936,7 +936,9 @@ See [SAVING.md](SAVING.md) for the big picture.
 | `FieldTiles` | Field pictures: 5 stages × 4 variants (`Build()`, `Paint(stage, variant)`, `Index`); WorldRenderer draws them per tile by `BuildingLook.FieldStageAt` |
 | `RoadTiles` | Road art: 16 cobble variants as ground diamonds, `Build()`, `Paint(variant)`. WorldRenderer draws finished road on the tilemap "Roads" |
 | `CharacterController2D` | View of one `Character`: draws it between its previous and current tick position in `LateUpdate`, click selects, `PlayDeath()`. `Bind`, `Character`, `Sheet`, `Visuals` |
-| `CharacterVisuals` | Size, colour by gender and needs, facing, death fade (Inspector look values). Stands the sprite on its feet (`footHeight`, sort point = pivot) so people sort with trees and buildings. `Bind`, `FadeOut`, `CentreHeight` |
+| `CharacterVisuals` | The person's picture (changes with age), tint for needs, facing, death fade (Inspector look values). Sorts by the feet with trees and buildings. `Bind`, `FadeOut`, `Height`, `HalfSize` (click area), `CentreHeight`, `Offset` (a carried child at the carrier's shoulder) |
+| `SettlerArt`, `SettlerPictures` | The 32 painted settlers (`Paint(gender, stage, variant, shadow)`, 40 × 64 px, foot at (20, 6), looking right) and their sprites, kept once painted |
+| `CharacterLook` (Core) | Which picture: `StageOf(AgeGroup)` (`LifeStage` SmallChild, Teenager, Adult, Old) and `VariantOf(id)` 0–3. Not saved |
 | `BrainController` | Shows `Brain` state on the prefab: `Bind`, `CurrentState`, `CurrentTask`, `IsSleeping`, `Brain` |
 | `OnScreenUI` | IMGUI HUD: event log (reloaded after a load; "Show:" picks a category), population, store, selected character sheet with state and task, follow and jump buttons. Adds the `DiagnosticsPanel`. `SelectCharacter`, `JumpAndFollow` |
 | `SpeechView` | Creates itself. Runs the `SpeechSystem` of the current game; bubbles, the "Talk" button and panel, `Logs/talk.log`. `Speech` |

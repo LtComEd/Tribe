@@ -30,8 +30,11 @@ within each section. Keep this file current: remove items when they are done.
     clicking a character still shows its sheet.
   - The camera starts on the settlement, pans, and stops at the map's edge.
   - Markers and characters stand on their tiles (marker pivot 0.2 from the
-    bottom); characters are drawn above markers. Characters are half a tile
-    wide now (`CharacterVisuals.tileSize` 0.5), and clicking them still hits.
+    bottom); characters are drawn above markers.
+  - The settlers' pictures (29 Dec): right size beside huts and trees, they
+    look the way they walk, clicking them hits (children too), red when
+    starving, bluish when exhausted, a carried child sits behind the carrier's
+    shoulder, speech bubbles sit just above the head.
   - Dragging with the right button pans the map (also while following a
     character); a right-click without moving still gives an order.
   - The ground tiles are 64×32 px.

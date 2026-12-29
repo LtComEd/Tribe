@@ -13,7 +13,7 @@ using UnityEngine;
 /// </summary>
 public class SpeechView : MonoBehaviour
 {
-    const float SecondsShown = 5f, ReplyDelay = 1.6f, BubbleWidth = 230f * Hud.Scale, HeadHeight = 0.62f;
+    const float SecondsShown = 5f, ReplyDelay = 1.6f, BubbleWidth = 230f * Hud.Scale, AboveHead = 0.06f;
     const int   MostBubbles = 4, PanelLines = 60;
 
     class Bubble { public Utterance said; public float from, until; }
@@ -136,7 +136,7 @@ public class SpeechView : MonoBehaviour
             var c = _ctx.Tribe.FindMember(b.said.speakerId);
             if (c == null) continue;
             var foot = IsoView.TileToWorld(c.Body.WorldX, c.Body.WorldY);
-            var at = cam.WorldToScreenPoint(new Vector3(foot.x, foot.y + HeadHeight, 0f));
+            var at = cam.WorldToScreenPoint(new Vector3(foot.x, foot.y + HeadOf(c) + AboveHead, 0f));
             if (at.x < 0f || at.y < 0f || at.x > Screen.width || at.y > Screen.height) continue;   // out of view: only in the log
             var text = new GUIContent(b.said.text);
             float w = Mathf.Min(BubbleWidth, _bubbleStyle.CalcSize(text).x + 4f);
@@ -144,6 +144,14 @@ public class SpeechView : MonoBehaviour
             float left = Mathf.Clamp(at.x - w / 2f, 0f, Screen.width - w);   // whole at the edge of the screen too
             GUI.Box(new Rect(left, Mathf.Max(Hud.Top, Screen.height - at.y - h), w, h), text, _bubbleStyle);
         }
+    }
+
+    /// How far a person's head is above their feet (a child's is lower).
+    static float HeadOf(Character c)
+    {
+        var tribe = TribeManager.Instance;
+        var view  = tribe != null ? tribe.FindController(c.Id) : null;
+        return view != null && view.Visuals != null ? view.Visuals.Height : 0.7f;
     }
 
     void DrawPanel()

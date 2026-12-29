@@ -226,7 +226,7 @@ EXTRA_ART="$REPO/Assets/Scripts/World/EntranceArt.cs" \
 
 - `Scene2.cs` draws like WorldRenderer: dual-grid ground, a road, zone
   washes, every standing object, a fixed set of buildings at offsets from
-  the centre, and 10 people as circles, sorted by foot height. The buildings
+  the centre, and 16 settlers of every age, sorted by foot height. The buildings
   are placed blindly, so choose a centre on land.
 - Look at the result with the Read tool, and send new art to the user as a
   PNG.

@@ -93,24 +93,17 @@ public static class Scene2 {
       items.RemoveAll(it => false);
       var p = pic; items.Add(new Item { sortY = wy, draw = () => Blit(p.pixels, p.width, p.height, p.pivot.x, p.pivot.y, wx, wy, Color.white, false) });
     }
-    // people: circles of 0.5 tile standing on their feet (CharacterVisuals: pivot 0.08 up)
-    var circle = new Color32[32*32]; for (int y=0;y<32;y++) for (int x=0;x<32;x++){ float dx=x+0.5f-16, dy=y+0.5f-16; circle[y*32+x] = dx*dx+dy*dy<=15.5f*15.5f ? new Color32(255,255,255,255) : new Color32(0,0,0,0); }
+    // people (CharacterVisuals: SettlerArt, foot at its place), every age, some looking left
     var rnd = new System.Random(3);
-    for (int k = 0; k < 10; k++) {
-      float tx = cxT + (float)rnd.NextDouble()*8-4, ty = cyT + (float)rnd.NextDouble()*8-4; float wx, wy; IsoMath.TileToScreen(tx, ty, out wx, out wy);
-      var col = k % 2 == 0 ? new Color(0.6f,0.75f,1f) : new Color(1f,0.7f,0.65f);
-      items.Add(new Item { sortY = wy, draw = () => BlitScaled(circle, 32, 0.5f, 0.08f, wx, wy, col, 0.5f) });
+    for (int k = 0; k < 16; k++) {
+      float tx = cxT + (float)rnd.NextDouble()*10-5, ty = cyT + (float)rnd.NextDouble()*10-5; float wx, wy; IsoMath.TileToScreen(tx, ty, out wx, out wy);
+      var pix = SettlerArt.Paint(k % 2 == 0 ? Gender.Male : Gender.Female, (LifeStage)(k / 2 % 4 == 0 ? 0 : k / 2 % 4 == 1 ? 1 : k / 2 % 4 == 2 ? 2 : k > 8 ? 3 : 2), k / 2 % 4 + k / 8); bool left = rnd.Next(2) == 0;
+      items.Add(new Item { sortY = wy, draw = () => Blit(pix, SettlerArt.Width, SettlerArt.Height, (float)SettlerArt.FootX/SettlerArt.Width, (float)SettlerArt.FootY/SettlerArt.Height, wx, wy, Color.white, left) });
     }
     items.Sort((p, q) => q.sortY.CompareTo(p.sortY));   // higher up the screen first
     foreach (var it in items) it.draw();
     var bytes = new byte[img.Length]; for (int i = 0; i < img.Length; i++) bytes[i] = (byte)Math.Max(0, Math.Min(255, img[i]*255));
     using (var f = File.Create(outPath)) { var h = System.Text.Encoding.ASCII.GetBytes("P6\n" + W + " " + H + "\n255\n"); f.Write(h,0,h.Length); f.Write(bytes,0,bytes.Length); }
-  }
-  static void BlitScaled(Color32[] px, int n, float pivX, float pivY, float wx, float wy, Color tint, float sizeUnits) {
-    int s = (int)(sizeUnits * PPU); var o = new Color32[s*s];
-    for (int y=0;y<s;y++) for (int x=0;x<s;x++) o[y*s+x] = px[(y*n/s)*n + x*n/s];
-    // dark outline for readability
-    Blit(o, s, s, pivX, pivY, wx, wy, tint, false);
   }
   static IEnumerable<Tilemap> GameObjectsUnder(Transform t, ResourceMarkers m) {
     var f = typeof(ResourceMarkers).GetField("_layers", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);

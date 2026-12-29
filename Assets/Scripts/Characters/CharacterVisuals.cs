@@ -1,9 +1,11 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// How a character looks: size, colour by needs, facing, death fade.
-/// Listens to Core Character events; no game rules here.
+/// How a character looks: the picture for gender, age and person
+/// (CharacterLook, SettlerArt), a tint for hunger and exhaustion, facing,
+/// death fade. Listens to Core Character events; no game rules here.
 ///
 /// Look-and-feel values are Inspector fields (not JSON) because they are
 /// presentation, not simulation rules.
@@ -11,25 +13,23 @@ using UnityEngine;
 [RequireComponent(typeof(SpriteRenderer))]
 public class CharacterVisuals : MonoBehaviour
 {
-    [Header("Size & layering")]
-    [Tooltip("Width of the sprite in tiles (1 = fills a tile), whatever the sprite's pixel size.")]
-    public float tileSize = 0.5f;
     [Tooltip("The standing objects' order (WorldRenderer.objectSortingOrder): people, trees and buildings sort together by how far up the screen they stand.")]
     public int sortingOrder = 5;
-    [Tooltip("Where the feet are, from the bottom of the sprite (0..1). The character stands there on its tile.")]
-    public float footHeight = 0.08f;
 
-    [Header("Colours")]
-    public Color maleColor      = new Color(0.6f, 0.75f, 1.0f);
-    public Color femaleColor    = new Color(1.0f, 0.7f, 0.65f);
-    public Color starvingColor  = Color.red;
-    public Color exhaustedColor = new Color(0.5f, 0.5f, 1f);
+    [Header("Tints over the picture")]
+    public Color starvingTint  = new Color(1f, 0.50f, 0.45f);
+    public Color exhaustedTint = new Color(0.62f, 0.66f, 1f);
 
     [Header("Death")]
     public float deathFadeSeconds = 1.5f;
 
+    // A little one on someone's back: beside the carrier's shoulder, drawn behind them.
+    const float CarriedAside = 0.13f, CarriedUp = 0.24f;
+
     private SpriteRenderer _sprite;
     private Character _character;
+    private LifeStage _stage;
+    private bool      _carried, _shown;
 
     public void Bind(Character character)
     {
@@ -38,65 +38,63 @@ public class CharacterVisuals : MonoBehaviour
 
         _sprite.sortingLayerName = "Default";
         _sprite.sortingOrder     = sortingOrder;
-        StandOnFeet();
-        FitToTile();
+        _sprite.spriteSortPoint  = SpriteSortPoint.Pivot;   // the feet
+        transform.localScale     = Vector3.one;             // the pictures have the map's pixel size
 
-        character.NeedsChanged       += RefreshTint;
+        character.NeedsChanged       += Refresh;
         character.Body.FacingChanged += OnFacingChanged;
-        RefreshTint();
+        Refresh();
     }
 
-    // Move the sprite's pivot to its feet, so the character stands on the
-    // point it is at (not centred on it), and sorts by that point.
-    void StandOnFeet()
+    /// Height of the figure in world units.
+    public float Height { get { return (float)SettlerArt.TallOf(_stage) / GroundTiles.Width; } }
+
+    /// Half the size of the area that counts as the person when clicked.
+    public float HalfSize { get { return Mathf.Max(0.2f, Height * 0.45f); } }
+
+    /// Where the middle of the figure is, above the feet (world units).
+    public float CentreHeight { get { return Height * 0.5f; } }
+
+    /// Where the picture stands relative to the person's place: not at it only while carried.
+    public Vector3 Offset
     {
-        _sprite.spriteSortPoint = SpriteSortPoint.Pivot;
-        var s = _sprite.sprite;
-        if (s == null) return;
-        var feet = new Vector2(0.5f, footHeight);
-        if (Mathf.Abs(s.pivot.x / s.rect.width - feet.x) < 0.01f && Mathf.Abs(s.pivot.y / s.rect.height - feet.y) < 0.01f) return;
-        _sprite.sprite = Sprite.Create(s.texture, s.rect, feet, s.pixelsPerUnit);
+        get
+        {
+            if (_character == null || _character.Sheet.carriedById < 0) return Vector3.zero;
+            var carrier = GameRoot.Context.Tribe.FindMember(_character.Sheet.carriedById);
+            if (carrier == null) return Vector3.zero;
+            _sprite.flipX = carrier.Body.FacingLeft;
+            return new Vector3(carrier.Body.FacingLeft ? CarriedAside : -CarriedAside, CarriedUp, 0f);
+        }
     }
 
-    /// Where the middle of the drawn sprite is, above the feet (world units).
-    public float CentreHeight { get { return tileSize * (0.5f - footHeight); } }
-
-    // Scale so the sprite is tileSize tiles across; the click area matches it.
-    void FitToTile()
+    // Once an hour: another age, put down or picked up, hungry or tired.
+    void Refresh()
     {
-        float spriteSize = 1f;
-        if (_sprite.sprite != null)
-        {
-            var b = _sprite.sprite.bounds.size;
-            spriteSize = Mathf.Max(b.x, b.y);
-            if (spriteSize <= 0f) spriteSize = 1f;
-        }
-        float scale = tileSize / spriteSize;
-        transform.localScale = new Vector3(scale, scale, 1f);
+        var sheet = _character.Sheet;
+        if (!sheet.isAlive) return;
 
-        var col = GetComponent<CircleCollider2D>();
-        if (col != null)
+        var  stage   = CharacterLook.StageOf(sheet.AgeGroup);
+        bool carried = sheet.carriedById >= 0;
+        if (!_shown || stage != _stage || carried != _carried)
         {
-            col.radius = spriteSize * 0.5f;
-            col.offset = new Vector2(0f, spriteSize * (0.5f - footHeight));   // round the drawn sprite, above the feet
+            _shown = true; _stage = stage; _carried = carried;
+            _sprite.sprite = SettlerPictures.Of(sheet.gender, stage, CharacterLook.VariantOf(sheet.id), !carried);
+            var col = GetComponent<CircleCollider2D>();
+            if (col != null)
+            {
+                col.radius = HalfSize;
+                col.offset = new Vector2(0f, CentreHeight);
+            }
         }
+        _sprite.color = sheet.IsStarving ? starvingTint : sheet.IsExhausted ? exhaustedTint : Color.white;
     }
 
     void OnDestroy()
     {
         if (_character == null) return;
-        _character.NeedsChanged       -= RefreshTint;
+        _character.NeedsChanged       -= Refresh;
         _character.Body.FacingChanged -= OnFacingChanged;
-    }
-
-    void RefreshTint()
-    {
-        var sheet = _character.Sheet;
-        if (!sheet.isAlive) return;
-
-        if (sheet.IsStarving)       _sprite.color = starvingColor;
-        else if (sheet.IsExhausted) _sprite.color = exhaustedColor;
-        else                        _sprite.color = sheet.gender == Gender.Male ? maleColor : femaleColor;
     }
 
     void OnFacingChanged(bool facingLeft) { _sprite.flipX = facingLeft; }
@@ -115,5 +113,26 @@ public class CharacterVisuals : MonoBehaviour
             yield return null;
         }
         if (onComplete != null) onComplete();
+    }
+}
+
+/// <summary>The settlers' pictures (SettlerArt) as sprites, painted once and kept.</summary>
+public static class SettlerPictures
+{
+    static readonly Dictionary<int, Sprite> Sprites = new Dictionary<int, Sprite>();
+
+    public static Sprite Of(Gender gender, LifeStage stage, int variant, bool shadow)
+    {
+        int key = ((int)gender * 8 + (int)stage) * CharacterLook.Variants * 2 + variant * 2 + (shadow ? 1 : 0);
+        Sprite s;
+        if (Sprites.TryGetValue(key, out s) && s != null) return s;
+        var tex = new Texture2D(SettlerArt.Width, SettlerArt.Height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+        tex.SetPixels32(SettlerArt.Paint(gender, stage, variant, shadow));
+        tex.Apply();
+        s = Sprite.Create(tex, new Rect(0, 0, SettlerArt.Width, SettlerArt.Height),
+                          new Vector2((float)SettlerArt.FootX / SettlerArt.Width, (float)SettlerArt.FootY / SettlerArt.Height),
+                          GroundTiles.Width, 0, SpriteMeshType.FullRect);
+        Sprites[key] = s;
+        return s;
     }
 }
