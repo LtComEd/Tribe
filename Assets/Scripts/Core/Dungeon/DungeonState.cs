@@ -12,7 +12,9 @@ public enum SignKind
     Chill,   // sudden cold round the sleepers
     Herds,   // game frightened away from the camp
     Trace,   // something left lying near a building
-    Blight   // trees and bushes wither in some area
+    Blight,  // trees and bushes wither in some area
+    Watched, // someone alone out of doors feels eyes on them
+    Sighting // it stands at the edge of the village, looks, and goes
     // Append only
 }
 
@@ -54,6 +56,34 @@ public class Blight
     public string  text;
 }
 
+/// <summary>
+/// A foe standing about near the village (SignKind.Sighting). The player sees
+/// it only once a villager has. Saved as it is.
+/// </summary>
+[Serializable]
+public class Lurker
+{
+    public int     type;          // EntranceType: whose foe it is
+    public GridPos tile;
+    public long    since;         // minutes (hours * 60 + minute) when it came
+    public long    seenAt = -1;   // and when someone saw it (-1: nobody yet)
+    public bool    leaving;
+    public int     steps;         // walked on its way back
+    public string  text;          // what it looks like to whoever sees it
+}
+
+/// <summary>What someone saw: kept for the map and the elder's screen. Saved as it is.</summary>
+[Serializable]
+public class FoeSighting
+{
+    public long    hour;
+    public string  date = "";
+    public int     type;          // EntranceType
+    public GridPos tile;
+    public string  seer = "";
+    public string  text = "";
+}
+
 /// <summary>An entrance in a save: where it is and what its foe is up to.</summary>
 [Serializable]
 public class EntranceSnapshot
@@ -75,6 +105,8 @@ public class DungeonSnapshot
     public StolenGoods[] stolen = new StolenGoods[0];
     public SignTrace[]   traces = new SignTrace[0];
     public Blight[]      blights = new Blight[0];
+    public Lurker[]      lurkers = new Lurker[0];
+    public FoeSighting[] sightings = new FoeSighting[0];
 }
 
 /// <summary>dungeon.json "foes": when the signs come and how bad they get.</summary>
@@ -107,6 +139,18 @@ public class FoesConfig
     public float blightDailyDeath = 0.25f; // each day this share of its living plants dies
     public int   blightLeastPlants = 6;    // it only strikes where at least so many stand
     public int   blightSeenTiles = 4;      // someone awake this near its edge sees it
+    public int   duskFrom = 17;            // hours for being watched and for sightings: dusk, people still up
+    public int   duskTo   = 21;
+    public int   aloneTiles = 6;           // watched: nobody else awake this near
+    public int   sightingsAfter = 3;       // a foe shows itself only after so many other signs
+    public int   lurkTilesFirst = 10;      // it stands this far from a building
+    public int   lurkTilesLast  = 5;       // and this near once it is bold
+    public int   sightTiles = 12;          // someone awake this near sees it
+    public int   lurkMinutes = 240;        // unseen, it goes away after this
+    public int   stareMinutes = 180;       // seen, it stays so long
+    public int   shyOfPeople = 3;          // someone awake this near: it goes at once
+    public int   retreatSteps = 15;        // tiles it is seen walking away
+    public int   retreatStepMinutes = 4;
     public float safetyLoss = 10f;         // Safety it costs whoever notices a sign
 }
 

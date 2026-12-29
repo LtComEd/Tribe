@@ -1,10 +1,12 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// The elder's screen: what people say about things that matter, collected by
 /// subject (ElderBook, speech.json "elder"): rumours, strange things, food,
 /// the people. Opened with the "Elder" button in the top bar, which counts
-/// what is new since it was last open. Time goes on while it is open.
+/// what is new since it was last open. Time goes on while it is open. Over
+/// "Strange things" stand pictures of the foes people have seen.
 ///
 /// Creates itself when the game starts, so scenes need no change. It only
 /// shows; what is collected is decided in Core.
@@ -78,6 +80,32 @@ public class ElderView : MonoBehaviour
         return n;
     }
 
+    /// Pictures of what people saw: each kind once, the latest first, with who saw it last.
+    void DrawSeen(float x, ref float y, float width)
+    {
+        var all  = _ctx.Dungeon.Sightings;
+        var seen = new List<int>();
+        for (int i = all.Count - 1; i >= 0; i--) if (!seen.Contains(all[i].type)) seen.Add(all[i].type);
+        if (seen.Count == 0) return;
+
+        float w = Hud.S(FoePictures.Width), h = Hud.S(FoePictures.Height), gap = Hud.S(8f);
+        int fit = Mathf.Max(1, (int)((width + gap) / (w * 2f + gap)));
+        float cell = Mathf.Min(w * 2.6f, (width - gap * (fit - 1)) / fit), bottom = y;
+        for (int k = 0; k < seen.Count && k < fit; k++)
+        {
+            int times = 0;
+            FoeSighting last = null;
+            foreach (var s in all) if (s.type == seen[k]) { times++; last = s; }
+            float cx = x + k * (cell + gap), cy = y;
+            GUI.DrawTexture(new Rect(cx, cy, w, h), FoePictures.Of((EntranceType)seen[k]));
+            float tx = cx + w + 4f, tw = cell - w - 4f, ty = cy;
+            Hud.Line(tx, ref ty, tw, times > 1 ? "Seen " + times + " times, last by " + last.seer : "Seen by " + last.seer, _head);
+            Hud.Line(tx, ref ty, tw, last.text, Hud.Small);
+            bottom = Mathf.Max(bottom, Mathf.Max(cy + h, ty));
+        }
+        y = bottom + gap;
+    }
+
     void Draw()
     {
         float w = Mathf.Min(Hud.S(Width), Screen.width - 20f), h = Mathf.Min(Hud.S(Height), Screen.height - Hud.Top - 10f);
@@ -106,6 +134,7 @@ public class ElderView : MonoBehaviour
         }
 
         float left = x + tabs + pad;
+        if (System.Array.IndexOf(subjects[_subject].topics, "sighting") >= 0) DrawSeen(left, ref y, _rect.xMax - pad - left);
         GUILayout.BeginArea(new Rect(left, y, _rect.xMax - pad - left, _rect.yMax - pad - y));
         _scroll = GUILayout.BeginScrollView(_scroll);
         var notes = _ctx.ElderBook.About(subjects[_subject]);

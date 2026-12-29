@@ -11,6 +11,7 @@ public class TribeManager:MonoBehaviour{public static TribeManager Instance;publ
 public class WorldRenderer:MonoBehaviour{public const float DragThresholdPixels=5;public bool followTarget;public Camera mainCamera;public Tilemap terrainTilemap,buildingTilemap;public int objectSortingOrder;public void StopFollowing(){}public void FollowTransform(Transform t,bool snapNow){}public void JumpToTile(Vector2Int v){}}
 public static class IsoView{public static Vector3 TileToWorld(float x,float y,float z=0){return new Vector3(x,y);}public static GridPos TileUnderScreen(Camera c,Vector2 s){return new GridPos(0,0);}}
 public static class GroundTiles{public const int Width=64,Height=32;public static bool InDiamond(int x,int y){return true;}public static Tile MakeTile(Texture2D t,Rect r){return null;}}
+public static class FoePictures{public const int Width=64,Height=72;public static Texture2D Of(EntranceType t){return new Texture2D(1,1){fill=new Color(.5f,.6f,.4f)};}}
 public class DungeonEntranceViews{public void Show(IList<DungeonEntrance> e,int o){}public void Clear(){}}
 public static class LogFiles{public static string Folder="/tmp/hudlogs";} public static class Adapt{public static Vector2Int ToVector2Int(this GridPos p){return new Vector2Int(p.x,p.y);}}
 public class HudBench:TribeGame.Core.Tests.CoreTestBase{public SimulationContext Game(int seed,int days){var sim=Sim().Size(200,200).Random(new SeededRandom(seed)).AtHour(6).Build();sim.WorldSeed=seed;new WorldGenerationAlgorithm(new WorldGenSettings(),new PerlinNoise(seed),seed,null).GenerateAll(sim.Grid);sim.Tribe.Settle(sim.Planner.ChooseStart(),12,Config.Individuals.generation.parsedStartingStock);Days=days;return sim;} public int Days;}
@@ -29,6 +30,10 @@ public static class HudCheck{
   // Every sign, told once with its longest text, so that the elder and the log have the long lines.
   foreach(var c in ctx.Tribe.Members)foreach(SkillType k in Enum.GetValues(typeof(SkillType)))c.Sheet.Skills[k]=55f;
   foreach(var s in ctx.Config.Speech.lines.Where(l=>l.replyTo=="").OrderByDescending(l=>l.text.Length).Take(30))ctx.ElderBook.Hear(new Utterance{topic=s.topic=="weather"?"rumour":s.topic,speaker="Jorunn",text=s.text,date=ctx.Calendar.GetDateString(),hour=ctx.Calendar.TotalHours});
+  // Foes seen: each kind's longest description, three kinds.
+  var snap=ctx.Dungeon.Capture();var sighted=new List<FoeSighting>();
+  foreach(var e in ctx.Dungeon.Entrances.Take(3))for(int n=0;n<2;n++)sighted.Add(new FoeSighting{hour=1,date="x",type=(int)e.type,tile=new GridPos(1,1),seer="Jorunn",text=e.config.signs.First(z=>z.parsedKind==SignKind.Sighting).texts.OrderByDescending(z=>z.Length).First()});
+  snap.sightings=sighted.ToArray();ctx.Dungeon.Restore(snap);
   var sim=new SimulationManager();SimulationManager.Instance=sim;var save=new SaveGameManager();SaveGameManager.Instance=save;var tribe=new TribeManager();TribeManager.Instance=tribe;
   foreach(var c in ctx.Tribe.Members)tribe.Characters.Add(new CharacterController2D{C=c});
   Fake.Component=(c,t)=>c is CharacterController2D&&t==typeof(BrainController)?new BrainController{C=((CharacterController2D)c).C}:null;
@@ -49,7 +54,7 @@ public static class HudCheck{
    Press(zones,"Zones");
    foreach(ZoneLayer l in Enum.GetValues(typeof(ZoneLayer))){typeof(ZoneTool).GetProperty("Layer").SetValue(zones,l,null);foreach(ZoneTool.Mode m in Enum.GetValues(typeof(ZoneTool.Mode))){typeof(ZoneTool).GetProperty("Current").SetValue(zones,m,null);Frame("zones",pic&&l==ZoneLayer.Building&&m==ZoneTool.Mode.Forbid);if(pic&&l==ZoneLayer.Building&&m==ZoneTool.Mode.Forbid)File.Copy("/tmp/pv/hud_zones_"+Screen.width+".tsv","/tmp/pv/hud_zoning_"+Screen.width+".tsv",true);}}
    Press(zones,"Close");Press(speech,"Close");
-   Press(elder,"Elder*");for(int i=0;i<ctx.ElderBook.Subjects.Count;i++){Set(elder,"_subject",i);Frame("elder"+i,pic&&i==0);}Press(elder,"Close");
+   Press(elder,"Elder*");for(int i=0;i<ctx.ElderBook.Subjects.Count;i++){Set(elder,"_subject",i);Frame("elder"+i,pic&&i<2);}Press(elder,"Close");
    diag.visible=true;Frame("diagnostics",pic);Set(diag,"_showOpen",false);Set(diag,"_showInfo",true);Frame("diagnostics2",false);Set(diag,"_showOpen",true);diag.visible=false;
    save.Works=false;Press(exit,"Exit");if(!sim.isPaused)Fake.Problem("not paused");Press(exit,"Save and quit");if(Fake.Quit)Fake.Problem("quit although saving failed");Frame("exit",pic);Press(exit,"Keep playing");if(sim.isPaused)Fake.Problem("still paused");
    Set(ui,"_hasTile",false);ui.SelectCharacter(tribe.Characters[2]);

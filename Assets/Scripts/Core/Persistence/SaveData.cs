@@ -21,7 +21,8 @@ public class SaveGame
     /// 8: the event log as structured entries (`log`), no longer text lines (`eventLog`).
     /// 9: the dungeon's entrances, their foes, thefts and traces (`dungeon`).
     /// 10: dying land (`dungeon.blights`) and what the elder has heard (`elderBook`).
-    public const int CurrentFormatVersion = 10;
+    /// 11: foes seen near the village (`dungeon.lurkers`, `sightings`) and part-healed health (`healing`).
+    public const int CurrentFormatVersion = 11;
 
     public int    formatVersion = CurrentFormatVersion;
     public string savedAtUtc;            // ISO 8601
@@ -171,6 +172,7 @@ public class SheetSnapshot
 
     public int strength, dexterity, constitution, intelligence, wisdom, charisma, comeliness;
     public int currentHP;
+    public float healing;                   // part of a health point
     public SkillValueSnapshot[] skills;
 
     public float aggression, ambition, loyalty, curiosity, empathy, caution;

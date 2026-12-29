@@ -89,7 +89,7 @@ namespace TribeGame.Core.Tests
             AssertProblem(db, "Wheet");
             AssertProblem(db, "names no goods");
             AssertProblem(db, "maxStolenShare");
-            Assert.That(System.Array.Find(db.Dungeon.entrances, e => e.type == "AncientGate").signs.Length, Is.EqualTo(3));
+            Assert.That(System.Array.Find(db.Dungeon.entrances, e => e.type == "AncientGate").signs.Length, Is.EqualTo(5));
         }
 
         [Test]

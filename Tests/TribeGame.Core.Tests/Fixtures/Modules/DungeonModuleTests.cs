@@ -252,5 +252,83 @@ namespace TribeGame.Core.Tests
         {
             Assert.That(_env.Give(SignKind.Blight), Is.False);
         }
+
+        // ── Being watched, sightings ─────────────────────────────────────────
+
+        [Test]
+        public void OnlySomeoneAlone_FeelsWatched()
+        {
+            var a = _env.Person(new GridPos(30, 30));
+            var b = _env.Person(new GridPos(32, 30));
+            Assert.That(_env.Give(SignKind.Watched, "Eyes."), Is.False, "two together");
+            b.Body.PlaceAt(5, 5);
+            b.Sheet.age = 4f;        // too young to say so
+            float safety = a.Sheet.Safety;
+            Assert.That(_env.Give(SignKind.Watched, "Eyes."), Is.True);
+            var told = _env.Logged("sign.watched").Single();
+            Assert.That(told.creatureId, Is.EqualTo(a.Id));
+            Assert.That(told.text, Is.StringEnding("felt watched, out there alone. Eyes."));
+            Assert.That(a.Sheet.Safety, Is.LessThan(safety));
+        }
+
+        [Test]
+        public void AFoe_NobodySees_GoesAway_AndNobodyKnows()
+        {
+            Assert.That(_env.Give(SignKind.Sighting, "a shape"), Is.True);
+            Assert.That(_env.Dungeon.Lurkers.Single().seenAt, Is.EqualTo(-1));
+            Assert.That(_env.Give(SignKind.Sighting, "a shape"), Is.False, "one at a time");
+            _env.Sim.AdvanceMinutes(_env.Foes.lurkMinutes + 1);
+            Assert.That(_env.Dungeon.Lurkers, Is.Empty);
+            Assert.That(_env.Dungeon.Sightings, Is.Empty);
+            Assert.That(_env.Logged("sign.sighting"), Is.Empty);
+        }
+
+        [Test]
+        public void ASeenFoe_IsToldOnce_Stares_ThenWalksHome()
+        {
+            _env.Give(SignKind.Sighting, "a shape");
+            var l = _env.Dungeon.Lurkers.Single();
+            var seer = _env.Person(new GridPos(l.tile.x + (l.tile.x > 20 ? -8 : 8), l.tile.y));
+            _env.Sim.AdvanceMinutes(1);
+            Assert.That(l.seenAt, Is.GreaterThanOrEqualTo(0));
+            Assert.That(_env.Logged("sign.sighting").Single().creatureId, Is.EqualTo(seer.Id));
+            Assert.That(_env.Dungeon.Sightings.Single().text, Is.EqualTo("a shape"));
+            var stood = l.tile;
+            _env.Sim.AdvanceMinutes(_env.Foes.stareMinutes / 2);
+            Assert.That(l.tile, Is.EqualTo(stood), "it stares");
+            float far = GridPos.Distance(l.tile, _env.Active.position);
+            _env.Sim.AdvanceMinutes(_env.Foes.stareMinutes / 2 + _env.Foes.retreatStepMinutes * 2 + 2);
+            Assert.That(l.steps, Is.GreaterThan(0));
+            Assert.That(GridPos.Distance(l.tile, _env.Active.position), Is.LessThan(far));
+            _env.Sim.AdvanceMinutes(_env.Foes.retreatStepMinutes * (_env.Foes.retreatSteps + 2));
+            Assert.That(_env.Dungeon.Lurkers, Is.Empty);
+            Assert.That(_env.Logged("sign.sighting").Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ASeenFoe_LeavesAtOnce_WhenSomeoneComesClose()
+        {
+            _env.Give(SignKind.Sighting, "a shape");
+            var l = _env.Dungeon.Lurkers.Single();
+            _env.Person(new GridPos(l.tile.x + (l.tile.x > 20 ? -2 : 2), l.tile.y));
+            _env.Sim.AdvanceMinutes(2);
+            Assert.That(l.leaving, Is.True);
+        }
+
+        [Test]
+        public void AFoe_ShowsItself_OnlyAfterOtherSigns()
+        {
+            var cfg = _env.Active.config;
+            cfg.signs = new[]
+            {
+                new SignConfig { kind = "Sighting", parsedKind = SignKind.Sighting, texts = new[] { "a shape" } },
+                new SignConfig { kind = "Trace", parsedKind = SignKind.Trace, texts = new[] { "a feather" } },
+            };
+            _env.Foes.sightingsAfter = 4;
+            while (_env.Active.signs < 4) { Assert.That(_env.Dungeon.Lurkers, Is.Empty); _env.Hours(1); }
+            for (int h = 0; h < 40 * 24 && _env.Dungeon.Lurkers.Count == 0; h++) _env.Hours(1);
+            Assert.That(_env.Dungeon.Lurkers.Count, Is.EqualTo(1));
+            Assert.That(_env.Sim.Calendar.Hour, Is.InRange(_env.Foes.duskFrom, _env.Foes.duskTo + 1));
+        }
     }
 }

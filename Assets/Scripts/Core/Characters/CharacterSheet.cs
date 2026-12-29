@@ -88,6 +88,8 @@ public class CharacterSheet
     }
 
     public int CurrentHP;
+    /// Part of a health point already healed (0..1); see LifecycleRules.ApplyDailyHealing.
+    public float Healing;
 
     public float MovementSpeed
     {

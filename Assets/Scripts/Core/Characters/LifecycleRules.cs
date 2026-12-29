@@ -4,13 +4,19 @@
 /// </summary>
 public static class LifecycleRules
 {
-    /// Heal a little each day if well fed and rested.
+    /// Heal a little each day if well fed and rested: sharePerWeek of full health
+    /// in 7 played days. Health is in whole points, so parts add up in s.Healing.
     public static void ApplyDailyHealing(CharacterSheet s, SpeciesConfig species)
     {
         var heal = species.dailyHealing;
         if (s.Hunger > heal.minHunger && s.Rest > heal.minRest && s.Thirst < 50f)   // parched people don't heal
-            s.CurrentHP = System.Math.Min(s.MaxHP, s.CurrentHP + heal.amount);
-        if (s.CurrentHP >= s.MaxHP) s.RemoveStatus(StatusEffect.Wounded);   // healed (e.g. after childbirth)
+            s.Healing += s.MaxHP * heal.sharePerWeek / 7f;
+        int points = (int)(s.Healing + 0.0001f);
+        s.CurrentHP = System.Math.Min(s.MaxHP, s.CurrentHP + points);
+        s.Healing  -= points;
+        if (s.CurrentHP < s.MaxHP) return;
+        s.Healing = 0f;
+        s.RemoveStatus(StatusEffect.Wounded);   // healed (e.g. after childbirth)
     }
 
     /// Advance pregnancy by `calendarDays` (pregnancyDays are calendar days,

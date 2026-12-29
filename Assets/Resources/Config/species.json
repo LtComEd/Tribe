@@ -50,7 +50,7 @@
         "exhaustionPerHour": 1
       },
 
-      "dailyHealing": { "amount": 1, "minHunger": 50, "minRest": 50 },
+      "dailyHealing": { "_comment": "sharePerWeek of full health comes back in 7 days, while hunger and rest are above these and the person isn't parched.", "sharePerWeek": 0.1, "minHunger": 50, "minRest": 50 },
 
       "reproduction": {
         "_daysComment": "pregnancyDays, postpartumDays and conceptionChancePerDay count calendar days (individuals.json calendar), so a pregnancy is 9 months and births per year stay the same at any year length.",

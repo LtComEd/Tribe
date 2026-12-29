@@ -41,7 +41,8 @@ namespace TribeGame.Core.Tests
             save.elderBook = null;
             save.formatVersion = save.summary.formatVersion = 8;
             string json8 = new TestJsonSerializer().ToJson(save).Replace(",\"dungeon\":null", "").Replace("\"dungeon\":null,", "")
-                .Replace(",\"elderBook\":null", "").Replace("\"elderBook\":null,", "");
+                .Replace(",\"elderBook\":null", "").Replace("\"elderBook\":null,", "")
+                .Replace(",\"healing\":0", "").Replace("\"healing\":0,", "");
             System.Console.WriteLine("Q seed " + seed + " start " + start + " hash " + Hash(json) + " len " + json.Length
                 + " format8 " + Hash(json8) + " len " + json8.Length
                 + " alive " + sim.Tribe.Members.Count(m => m.IsAlive)

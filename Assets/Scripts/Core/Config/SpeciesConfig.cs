@@ -85,7 +85,7 @@ public class NeedsDecayConfig
 
 
 [Serializable] public class DamageConfig       { public int starvationPerHour; public int exhaustionPerHour; }
-[Serializable] public class DailyHealingConfig { public int amount; public float minHunger; public float minRest; }
+[Serializable] public class DailyHealingConfig { public float sharePerWeek; public float minHunger; public float minRest; }
 
 [Serializable]
 public class ReproductionConfig

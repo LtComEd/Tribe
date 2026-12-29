@@ -411,8 +411,17 @@ namespace TribeGame.Core.Tests
             Assert.That(original.Dungeon.Give(active, new SignConfig { parsedKind = SignKind.Blight, texts = new[] { "Grey leaves." } }), Is.True);
             original.ElderBook.Hear(new Utterance { topic = "rumour", speaker = "Edda", text = "There is a cave.", hour = 5, date = "x" });
 
+            // A foe standing about, and someone half healed.
+            if (original.Dungeon.Lurkers.Count == 0)
+                Assert.That(original.Dungeon.Give(active, new SignConfig { parsedKind = SignKind.Sighting, texts = new[] { "a shape" } }), Is.True);
+            original.AdvanceMinutes(7);
+            original.Tribe.Members[0].Sheet.CurrentHP = 2;
+            original.Tribe.Members[0].Sheet.Healing = 0.4f;
+
             var loaded = RoundTrip(original, new SaveCodecOptions());
             Assert.That(StateOf(loaded), Is.EqualTo(StateOf(original)), "state right after loading");
+            Assert.That(loaded.Dungeon.Lurkers.Count, Is.EqualTo(1));
+            Assert.That(loaded.Tribe.Members[0].Sheet.Healing, Is.EqualTo(0.4f));
             Assert.That(loaded.Dungeon.Unnoticed(pile.id, ResourceType.Wheat), Is.GreaterThan(0f));
             Assert.That(loaded.Dungeon.Blights.Count, Is.GreaterThan(0));
             Assert.That(loaded.ElderBook.Capture()[0].speaker, Is.EqualTo("Edda"));
@@ -459,6 +468,22 @@ namespace TribeGame.Core.Tests
             Assert.That(loaded.Dungeon.Blights, Is.Empty);
             Assert.That(loaded.ElderBook.Capture(), Is.Empty);
             Assert.That(loaded.Dungeon.Entrances[0].signs, Is.EqualTo(original.Dungeon.Entrances[0].signs));
+            loaded.AdvanceHours(24);
+        }
+
+        [Test]
+        public void AFormat10Save_HasSeenNoFoes()
+        {
+            Config = RestlessConfig();
+            var original = NewGame(6);
+            original.AdvanceHours(24);
+            var save = SaveGameMapper.Capture(original, "old", FixedTime);
+            save.formatVersion = 10;
+            save.dungeon.lurkers = null;
+            save.dungeon.sightings = null;
+            var loaded = SaveGameMapper.Restore(save, Config, Log);
+            Assert.That(loaded.Dungeon.Lurkers, Is.Empty);
+            Assert.That(loaded.Dungeon.Sightings, Is.Empty);
             loaded.AdvanceHours(24);
         }
 

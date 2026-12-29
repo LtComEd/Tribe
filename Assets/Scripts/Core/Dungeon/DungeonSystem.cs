@@ -16,7 +16,8 @@ using System.Globalization;
 ///     known once someone awake comes by; until then the HUD counts stolen
 ///     food as still there (Unnoticed). A noise nobody woke from was never heard.
 ///     The chronicle never names the foe; the DiagnosticsLog has the truth.
-///     Dying land is seen by whoever comes near it.
+///     Dying land is seen by whoever comes near it, and so is a foe standing
+///     about (Lurker): the map shows it only once a villager has seen it.
 ///   • Never more than maxStolenShare of the tribe's food is taken in a year.
 ///
 /// This is game, not show: it uses the context's IRandom and is saved.
@@ -25,12 +26,15 @@ using System.Globalization;
 public class DungeonSystem
 {
     const int Reach = 1;          // tiles from a store or a trace to notice something
+    const int SightingsKept = 40;
 
     readonly SimulationContext _ctx;
     readonly List<DungeonEntrance> _entrances = new List<DungeonEntrance>();
     readonly List<StolenGoods> _stolen = new List<StolenGoods>();
     readonly List<SignTrace>   _traces = new List<SignTrace>();
     readonly List<Blight>      _blights = new List<Blight>();
+    readonly List<Lurker>      _lurkers = new List<Lurker>();
+    readonly List<FoeSighting> _sightings = new List<FoeSighting>();   // oldest first
     bool _placed;
 
     public DungeonSystem(SimulationContext ctx) { _ctx = ctx; }
@@ -43,8 +47,12 @@ public class DungeonSystem
     public IList<DungeonEntrance> Entrances { get { return _entrances.AsReadOnly(); } }
     public IList<StolenGoods>     Stolen    { get { return _stolen.AsReadOnly(); } }
     public IList<SignTrace>       Traces    { get { return _traces.AsReadOnly(); } }
-
     public IList<Blight>          Blights   { get { return _blights.AsReadOnly(); } }
+    /// Foes near the village right now; show only those with seenAt >= 0.
+    public IList<Lurker>          Lurkers   { get { return _lurkers.AsReadOnly(); } }
+    /// What people saw, oldest first.
+    public IList<FoeSighting>     Sightings { get { return _sightings.AsReadOnly(); } }
+    long NowMinutes { get { return Now * 60 + _ctx.Calendar.Minute; } }
 
     // ── Time ─────────────────────────────────────────────────────────────────
 
@@ -64,9 +72,10 @@ public class DungeonSystem
         }
     }
 
-    /// Every minute: has someone come by a robbed store or a trace?
+    /// Every minute: has someone come by a robbed store or a trace, or seen something?
     public void Update()
     {
+        UpdateLurkers();
         for (int i = 0; i < _stolen.Count; i++)
         {
             if (_stolen[i].noticed) continue;
@@ -90,6 +99,60 @@ public class DungeonSystem
             b.noticed = true;
             Tell("sign.blight", finder, About.Creature(finder.Id).At(b.tile), finder.Sheet.FullName + " sees trees and bushes dying. " + b.text);
         }
+    }
+
+    /// Each foe standing about: is it seen, does it go, how far has it got?
+    void UpdateLurkers()
+    {
+        for (int i = _lurkers.Count - 1; i >= 0; i--)
+        {
+            var l = _lurkers[i];
+            if (l.seenAt < 0)
+            {
+                var seer = Passer(p => (int)GridPos.Distance(l.tile, p), Foes.sightTiles);
+                if (seer != null)
+                {
+                    l.seenAt = NowMinutes;
+                    _sightings.Add(new FoeSighting { hour = Now, date = _ctx.Calendar.GetDateString(), type = l.type, tile = l.tile, seer = seer.Sheet.firstName, text = l.text });
+                    if (_sightings.Count > SightingsKept) _sightings.RemoveAt(0);
+                    Tell("sign.sighting", seer, About.Creature(seer.Id).At(l.tile), seer.Sheet.FullName + " saw " + l.text + ". Then it was gone.");
+                }
+                else if (NowMinutes - l.since >= Foes.lurkMinutes) _lurkers.RemoveAt(i);   // nobody ever knew
+                continue;
+            }
+            if (!l.leaving)
+            {
+                l.leaving = NowMinutes - l.seenAt >= Foes.stareMinutes
+                         || Passer(p => GridPos.Chebyshev(l.tile, p), Foes.shyOfPeople) != null;
+                if (l.leaving) l.since = NowMinutes;       // from now on: when it took its last step
+                continue;
+            }
+            if (NowMinutes - l.since < Foes.retreatStepMinutes) continue;
+            l.since = NowMinutes;
+            var next = l.steps < Foes.retreatSteps ? StepHome(l) : null;
+            if (next == null) { _lurkers.RemoveAt(i); continue; }
+            l.tile = next.Value;
+            l.steps++;
+        }
+    }
+
+    /// The next open tile nearer to where it came from; null: out of sight.
+    GridPos? StepHome(Lurker l)
+    {
+        var home = _entrances.Find(e => (int)e.type == l.type);
+        if (home == null) return null;
+        GridPos? best = null;
+        float least = GridPos.Distance(l.tile, home.position);
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                var p = new GridPos(l.tile.x + dx, l.tile.y + dy);
+                var t = _ctx.Grid.GetTile(p);
+                if (t == null || !t.IsStandable || t.buildingId >= 0) continue;
+                float d = GridPos.Distance(p, home.position);
+                if (d < least) { least = d; best = p; }
+            }
+        return best;
     }
 
     /// Once a day each blight kills some of what still lives there.
@@ -148,16 +211,21 @@ public class DungeonSystem
         var signs = e.config.signs;
         // Any of its signs but the one just given (unless it has no other).
         var may = new List<SignKind>();
-        foreach (var s in signs) if ((int)s.parsedKind != e.lastKind && !may.Contains(s.parsedKind)) may.Add(s.parsedKind);
-        e.nextKind = may.Count > 0 ? (int)may[_ctx.Random.Range(0, may.Count)] : (int)signs[0].parsedKind;
+        foreach (var s in signs) if ((int)s.parsedKind != e.lastKind && !may.Contains(s.parsedKind) && Dares(e, s.parsedKind)) may.Add(s.parsedKind);
+        e.nextKind = may.Count > 0 ? (int)may[_ctx.Random.Range(0, may.Count)] : (int)(Array.Find(signs, s => Dares(e, s.parsedKind)) ?? signs[0]).parsedKind;
 
         float quiet = MathUtil.Lerp(Foes.quietDaysFirst, Foes.quietDaysLast, Boldness(e)) * _ctx.Random.Range(0.6f, 1.4f);
         int hour = e.nextKind == (int)SignKind.Herds
             ? _ctx.Random.Range(8, 18)                                                              // by day, when it can be seen
+            : e.nextKind == (int)SignKind.Watched || e.nextKind == (int)SignKind.Sighting
+            ? _ctx.Random.Range(Foes.duskFrom, Foes.duskTo + 1)                                     // at dusk, people still up
             : (Foes.nightFrom + _ctx.Random.Range(0, NightHours + 1)) % GameCalendar.HoursPerDay;
         long at = Now + Math.Max(1L, (long)Math.Round(quiet)) * GameCalendar.HoursPerDay;
         e.nextSignHour = at + (hour - _ctx.Calendar.Hour + GameCalendar.HoursPerDay) % GameCalendar.HoursPerDay;
     }
+
+    /// A foe shows itself only once it has grown a little bold.
+    bool Dares(DungeonEntrance e, SignKind kind) { return kind != SignKind.Sighting || e.signs >= Foes.sightingsAfter; }
 
     int NightHours { get { return (Foes.nightTo - Foes.nightFrom + GameCalendar.HoursPerDay) % GameCalendar.HoursPerDay; } }
 
@@ -165,8 +233,8 @@ public class DungeonSystem
     void GiveSign(DungeonEntrance e)
     {
         var order = new List<SignConfig>();
-        foreach (var s in e.config.signs) if ((int)s.parsedKind == e.nextKind) order.Add(s);
-        foreach (var s in e.config.signs) if (!order.Contains(s)) order.Add(s);
+        foreach (var s in e.config.signs) if ((int)s.parsedKind == e.nextKind && Dares(e, s.parsedKind)) order.Add(s);
+        foreach (var s in e.config.signs) if (!order.Contains(s) && Dares(e, s.parsedKind)) order.Add(s);
         foreach (var s in order)
         {
             if (!Give(e, s)) continue;
@@ -187,6 +255,8 @@ public class DungeonSystem
             case SignKind.Herds: return FrightenHerds(e, text);
             case SignKind.Trace: return LeaveTrace(e, text);
             case SignKind.Blight: return Blast(e, text);
+            case SignKind.Watched: return Watch(e, text);
+            case SignKind.Sighting: return Lurk(e, text);
             default:             return Disturb(e, sign.parsedKind, text);
         }
     }
@@ -369,6 +439,41 @@ public class DungeonSystem
         return false;
     }
 
+    // ── Being watched, sightings ─────────────────────────────────────────────
+
+    /// Someone awake, out of doors and alone feels eyes on them.
+    bool Watch(DungeonEntrance e, string text)
+    {
+        float age = _ctx.Config.Individuals.labour.childWorkAge;
+        var awake = new List<Character>();
+        foreach (var c in _ctx.Tribe.Members)
+            if (c.IsAlive && !SensoryWorld.IsAsleep(c) && c.Sheet.age >= age) awake.Add(c);
+        var alone = awake.FindAll(c =>
+        {
+            var t = _ctx.Grid.GetTile(c.Body.TilePosition);
+            return t != null && t.buildingId < 0
+                && !awake.Exists(o => o != c && GridPos.Chebyshev(o.Body.TilePosition, c.Body.TilePosition) <= Foes.aloneTiles);
+        });
+        if (alone.Count == 0) return false;
+        var who = alone[_ctx.Random.Range(0, alone.Count)];
+        var at = who.Body.TilePosition;
+        Truth(e, "sign.watched", at, "watched " + who.Sheet.FullName);
+        Tell("sign.watched", who, About.Creature(who.Id).At(at), who.Sheet.FullName + " felt watched, out there alone. " + text);
+        return true;
+    }
+
+    /// It comes to the edge of the village and stands there (UpdateLurkers does the rest).
+    bool Lurk(DungeonEntrance e, string text)
+    {
+        if (_lurkers.Count > 0) return false;
+        int near = (int)Math.Round(MathUtil.Lerp(Foes.lurkTilesFirst, Foes.lurkTilesLast, Boldness(e)));
+        var at = NearABuilding(near, near + 3, Foes.shyOfPeople + 1);
+        if (at == null) return false;
+        _lurkers.Add(new Lurker { type = (int)e.type, tile = at.Value, since = NowMinutes, text = text });
+        Truth(e, "sign.sighting", at.Value, "stands at the edge of the village");
+        return true;
+    }
+
     int LivingPlants(GridPos p)
     {
         var t = _ctx.Grid.GetTile(p);
@@ -387,8 +492,8 @@ public class DungeonSystem
         return list;
     }
 
-    /// Open ground this far from some finished building, with nobody awake right there.
-    GridPos? NearABuilding(int from, int to)
+    /// Open ground this far from some finished building, with nobody awake within `clear` tiles.
+    GridPos? NearABuilding(int from, int to, int clear = 2)
     {
         var buildings = SortedBuildings();
         if (buildings.Count == 0) return null;
@@ -402,7 +507,7 @@ public class DungeonSystem
                 if (t == null || !t.IsStandable || t.buildingId >= 0) continue;
                 int d = GridPos.Chebyshev(b.NearestTileTo(p), p);
                 if (d < from || d > to) continue;
-                if (Passer(q => GridPos.Chebyshev(p, q), 2) == null) free.Add(p);
+                if (Passer(q => GridPos.Chebyshev(p, q), clear) == null) free.Add(p);
             }
         return free.Count > 0 ? free[_ctx.Random.Range(0, free.Count)] : (GridPos?)null;
     }
@@ -461,13 +566,15 @@ public class DungeonSystem
             }).ToArray(),
             stolen = _stolen.ToArray(),
             traces = _traces.ToArray(),
-            blights = _blights.ToArray()
+            blights = _blights.ToArray(),
+            lurkers = _lurkers.ToArray(),
+            sightings = _sightings.ToArray()
         };
     }
 
     public void Restore(DungeonSnapshot s)
     {
-        _entrances.Clear(); _stolen.Clear(); _traces.Clear(); _blights.Clear();
+        _entrances.Clear(); _stolen.Clear(); _traces.Clear(); _blights.Clear(); _lurkers.Clear(); _sightings.Clear();
         _placed = s.placed;
         foreach (var e in s.entrances)
         {
@@ -484,5 +591,7 @@ public class DungeonSystem
         _stolen.AddRange(s.stolen);
         _traces.AddRange(s.traces);
         _blights.AddRange(s.blights);
+        _lurkers.AddRange(s.lurkers);
+        _sightings.AddRange(s.sightings);
     }
 }

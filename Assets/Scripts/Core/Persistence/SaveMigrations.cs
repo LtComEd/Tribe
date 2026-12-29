@@ -29,7 +29,17 @@ public static class SaveMigrations
         { 7, Upgrade7To8 },
         { 8, Upgrade8To9 },
         { 9, Upgrade9To10 },
+        { 10, Upgrade10To11 },
     };
+
+    // 10 → 11: foes can be seen near the village: none has been yet. Health
+    // heals in parts of a point: 0 is right, nothing to convert.
+    static void Upgrade10To11(SaveGame save)
+    {
+        if (save.dungeon == null) return;
+        save.dungeon.lurkers = new Lurker[0];
+        save.dungeon.sightings = new FoeSighting[0];
+    }
 
     // 9 → 10: dying land and the elder's book added: nothing withers yet, and
     // the elder has heard nothing yet.

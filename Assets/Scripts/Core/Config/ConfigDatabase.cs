@@ -776,6 +776,15 @@ public class ConfigDatabase
         f.blightRadiusLast  = AtLeast(f.blightRadiusLast, 1, "dungeon.json: foes.blightRadiusLast");
         f.blightDays        = AtLeast(f.blightDays, 1, "dungeon.json: foes.blightDays");
         f.blightDailyDeath  = Share(f.blightDailyDeath, "dungeon.json: foes.blightDailyDeath");
+        f.sightTiles         = AtLeast(f.sightTiles, 1, "dungeon.json: foes.sightTiles");
+        f.lurkTilesFirst     = AtLeast(f.lurkTilesFirst, 1, "dungeon.json: foes.lurkTilesFirst");
+        f.lurkTilesLast      = AtLeast(f.lurkTilesLast, 1, "dungeon.json: foes.lurkTilesLast");
+        f.retreatStepMinutes = AtLeast(f.retreatStepMinutes, 1, "dungeon.json: foes.retreatStepMinutes");
+        if (f.duskFrom < 0 || f.duskTo > 23 || f.duskTo < f.duskFrom)
+        {
+            _problems.Add("dungeon.json: foes.duskFrom to duskTo must be hours of one day, 0 to 23 — using 17 to 21.");
+            f.duskFrom = 17; f.duskTo = 21;
+        }
         if (f.blightTo <= f.blightFrom) _problems.Add("dungeon.json: foes.blightTo is not beyond blightFrom — no land ever withers.");
     }
 
