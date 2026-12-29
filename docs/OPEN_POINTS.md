@@ -31,6 +31,8 @@ within each section. Keep this file current: remove items when they are done.
   - The camera starts on the settlement, pans, and stops at the map's edge.
   - Markers and characters stand on their tiles (marker pivot 0.2 from the
     bottom); characters are drawn above markers.
+  - The first fights and the developer menu (29 Dec): see
+    `DUNGEON_AND_SPEECH.md`, "To check in Unity".
   - The settlers' pictures (29 Dec): right size beside huts and trees, they
     look the way they walk, clicking them hits (children too), red when
     starving, bluish when exhausted, a carried child sits behind the carrier's
@@ -358,8 +360,9 @@ purpose, but nothing uses them yet.
   are still handed out with a job rather than taken from the pile or put
   back when a job ends.
 - **Personality traits** (Aggression, Ambition, Loyalty, Curiosity, Empathy,
-  Caution) are only rolled and inherited; they don't affect behaviour yet.
-- **`BrainState`:** Socialising, Fleeing, Patrolling, Researching, Trading and
+  Caution) are rolled and inherited; Aggression, Loyalty and Caution count
+  for the fear rating in fights, and all colour what people say.
+- **`BrainState`:** Socialising, Patrolling, Researching, Trading and
   Grieving are reserved.
 - **Scents:** `Smoke` and `Predator` are configured, but nothing produces them
   yet (fires and chimneys give no smoke scent; no animals).
@@ -447,8 +450,9 @@ purpose, but nothing uses them yet.
   never appear: hunting slowly empties the map.
 
 **World and danger**
-- No predators, combat, disease or weather events. The first foes only give
-  signs (`DUNGEON_AND_SPEECH.md`). Game herds flee from those but don't breed
+- No predators, disease or weather events. Only weak foes attack
+  (`DUNGEON_AND_SPEECH.md`, "The first fights"): no guards, armour, iron
+  weapons or stronger foes yet; no orders in a fight; nobody carries the wounded home. Game herds flee from those but don't breed
   or fight.
 - The danger perception designed in March (`DangerMap`: per-creature danger
   memory, hearsay, caution) and pathfinding weighted by danger and skills

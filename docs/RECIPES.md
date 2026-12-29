@@ -158,17 +158,19 @@ screen width and height):
 
 | Area (names from `Hud`) | Who |
 |---|---|
-| top bar, full width: date left; buttons from the right: Exit, speeds, pause, state, Stocks, Zones, Talk, Elder (`Hud.BarRect(Hud.Bar.X)`) | `OnScreenUI`, `ExitView`, `ZoneTool`, `SpeechView`, `ElderView` |
+| top bar, full width: date left; buttons from the right: Exit, speeds, pause, state, Stocks, Zones, Talk, Elder, Dev (`Hud.BarRect(Hud.Bar.X)`) | `OnScreenUI`, `ExitView`, `ZoneTool`, `SpeechView`, `ElderView`, `DevView` |
 | left column, `LeftWidth` (300 px), down to the bottom: tribe list, scrolls | `OnScreenUI` |
 | right column, `RightWidth` (318 px), down to the bottom: character sheet, scrolls; tile panel beside it when both | `OnScreenUI` |
 | between them, below `LogTop`: event log | `OnScreenUI` |
 | from `MiddleX`, under the bar: stock graph or zone panel | `OnScreenUI`, `ZoneTool` |
 | just above the event log: Talk panel (beside the zone panel, below the graph) | `SpeechView` |
 | left of the right-hand panels, under the bar: diagnostics badge; its panel (F12) at the right | `DiagnosticsPanel` |
+| there too, below the badge: the developer menu (F10) | `DevView` |
+| just above the event log, during a fight: the alarm line | `FightView` |
 | centre, over everything else: the elder's screen; over that the question on leaving | `ElderView`, `ExitView` |
 
 **Keys and mouse in use:** Space (pause), 1–4 (speed), F5 save, F9 load,
-F12 diagnostics, Esc (zone tool off), Backspace (orders), arrows/WASD
+F10 developer menu, F12 diagnostics, Esc (zone tool off, foe put away), Backspace (orders), arrows/WASD
 (`Horizontal`/`Vertical` axes, camera), mouse wheel (zoom), left click
 (select, draw zones), right click and drag (pan; orders).
 

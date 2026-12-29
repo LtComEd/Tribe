@@ -39,10 +39,13 @@ namespace TribeGame.Core.Tests
             // 25 Dec as long as no foe has stirred (dungeon.json foes.firstDay is after these 60 days).
             save.dungeon = null;
             save.elderBook = null;
+            save.fights = null;
             save.formatVersion = save.summary.formatVersion = 8;
             string json8 = new TestJsonSerializer().ToJson(save).Replace(",\"dungeon\":null", "").Replace("\"dungeon\":null,", "")
                 .Replace(",\"elderBook\":null", "").Replace("\"elderBook\":null,", "")
-                .Replace(",\"healing\":0", "").Replace("\"healing\":0,", "");
+                .Replace(",\"healing\":0", "").Replace("\"healing\":0,", "")
+                .Replace(",\"fights\":null", "").Replace("\"fights\":null,", "")
+                .Replace(",\"battleExperience\":0", "").Replace("\"battleExperience\":0,", "");
             System.Console.WriteLine("Q seed " + seed + " start " + start + " hash " + Hash(json) + " len " + json.Length
                 + " format8 " + Hash(json8) + " len " + json8.Length
                 + " alive " + sim.Tribe.Members.Count(m => m.IsAlive)

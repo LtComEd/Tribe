@@ -7,7 +7,8 @@ claude.ai project.
 
 **Status (28 Dec):** entrances are part of the game and saved; the first foes
 give signs; people talk about them; the elder's screen collects the talk (save
-format 11); foes watch the village and are seen (29 Dec). Speech works in Unity
+format 11); foes watch the village and are seen, and then attack (29 Dec, save
+format 12). Speech works in Unity
 (the user, 28 Dec). Foes, their pictures, dying land and the elder's screen:
 **not yet run in Unity**.
 
@@ -25,6 +26,7 @@ that speech changes nothing (now
 | File | What |
 |---|---|
 | `Core/Dungeon/DungeonSystem.cs`, `DungeonState.cs` | The entrances in the game, the foes' signs, what the village notices, saving |
+| `Core/Dungeon/FightSystem.cs`, `FightRules.cs`, `FightState.cs` | Raids, who fights and who runs; the dice; the saved state |
 | `Core/World/DungeonEntrances.cs` | `DungeonPlacer` (which entrances, where), `RumourMill` (what is whispered) |
 | `Core/Speech/SpeechBook.cs` | Picks and puts together sentences (pure) |
 | `Core/Speech/SpeechSystem.cs` | Who speaks, facts about them, answers, the talk log |
@@ -32,6 +34,7 @@ that speech changes nothing (now
 | `UI/ElderView.cs` | The elder's screen |
 | `World/FoeArt.cs` | Painter: the eight foes, 64 × 72 px |
 | `World/FoeView.cs` | Shows seen foes on the map; `FoePictures` keeps the pictures |
+| `UI/FightView.cs`, `UI/DevView.cs` | Alarm line, health bars, damage numbers; the developer menu |
 | `World/EntranceArt.cs` | Painter: 8 kinds × 4 variants, on `ObjectArt.Canvas` |
 | `World/DungeonEntranceViews.cs` | Shows them, at `WorldRenderer.objectSortingOrder` |
 | `UI/SpeechView.cs` | Bubbles, "Talk" panel, `Logs/talk.log`; creates itself |
@@ -96,7 +99,7 @@ to six kinds of sign that fit its place; theft is only one of several.
   goes at once if someone comes within 3 tiles, walks up to 15 tiles towards its
   entrance and is gone. Unseen, it leaves after 4 hours and nobody ever knows.
   A game hour is a second, so a faint picture stays for a day where it was seen.
-- Noticing any sign costs 10 Safety. Nobody runs or fights yet.
+- Noticing any sign costs 10 Safety. Nobody runs from a sign.
 - A noise, smell or cold that wakes nobody isn't in the chronicle; nor is a
   herd that ran unseen. Disturbances are never alarming: no shouting.
 - The chronicle (category Strange, codes `sign.*`) never names the foe. The
@@ -135,6 +138,59 @@ years; nothing stops it yet.
 
 (The goblins' run was made just before the last change, that a foe shows
 itself when nobody is alone; goblins don't watch, so it doesn't concern them.)
+
+## The first fights
+
+Weak foes against settlers (rules agreed 29 Dec, `CONCEPT_DUNGEON.md`
+"Combat"; the numbers are proposals). After six signs the foe attacks about
+every 30 days, never while the village starves.
+
+| Foe | What people call them | After | When |
+|---|---|---|---|
+| bark imps | small creatures of bark and twigs | someone alone | 10-17 h |
+| the restless dead | grey figures in shrouds | whoever is nearest; keep away from the fire | 22-3 h |
+| pale crawlers | long pale things | someone alone | 9-17 h |
+| shades | tall shadows (most frightening, weak blows) | whoever is nearest; keep away from the fire | 21-2 h |
+| cave goblins | small crooked fellows with sacks | a store, then off with the food | 22-3 h |
+| will-o'-wisps | pale dancing lights | someone alone; whoever loses their nerve walks after them | 19-22 h |
+| well creepers | black dripping things | someone alone | 7-19 h |
+| bog ghouls | hunched muddy figures (strongest blows) | someone alone | 8-18 h |
+
+- **Alarm:** the first person awake to see them shouts, which wakes sleepers.
+  At night thieves rummage and others knock at doors, so somebody usually
+  wakes. A raid nobody sees is never told; a theft is then found as before.
+- **Fear:** a d20 + fear rating (wisdom, aggression and loyalty against
+  caution, 2 for each battle level) + up to 3 for companions near must reach
+  the foe's dread. Who passes fights, who fails runs home. Tested again when
+  badly hurt or when someone near is struck down; who ran may come back after
+  half an hour if others still fight.
+- Children, the pregnant, the badly hurt, the starving and whoever carries a
+  child never fight. Foes leave children alone and don't enter homes.
+- **Blows** every 10 minutes: d20 + strength + battle level against the foe's
+  defence; axe and spear do d6, knife and hoe d4, bare hands d3.
+- **Foes run** when hurt, when one falls or when twice as many people stand
+  against them. A thief struck down drops the food; the 20 % limit holds.
+- **Struck down:** lies 6 hours, then gets up with 1 health point; 4 in 100
+  die. Wounds heal 10 % a week.
+- Whoever stood and fought gains battle experience, more for each foe struck down.
+- The game slows to a tenth while the village fights; choosing a speed
+  switches that off until the fight is over.
+
+**Measured 29 Dec.** Five raids by each foe on two villages of 12 (about
+8 adults; `tools/ZzFights.cs`): 2 to 4 foes came, 2 to 8 people fought and 2 to 5 ran, 0 to 3 were
+hurt, 0 to 1 struck down (bog ghouls most, softened a little afterwards), nobody
+died in 80 raids. Whole second years (`tools/ZzFoes.cs`): cave goblins (7) 3 raids noticed, 1 people
+struck down, 3 foes killed, food at year end 6,650 without and 7,087 with foes; bog ghouls (11)
+3, 1 and 1, food 6,957 and 6,502. Nobody died.
+
+Someone struck down stays weak for weeks and can die of an hour of hunger that
+wouldn't hurt others (seen once in a test with twice as many ghouls as normal).
+
+**Developer menu** (F10; also the "Dev" button in the editor and development
+builds): pick a foe, choose how many, click the map; or let one just stand
+there; let the map's own foe attack; remove all foes; heal everyone; show foes
+nobody has seen; switch the slowing off. What it places is part of the game
+and is saved.
 
 ## The elder's screen
 
@@ -181,7 +237,7 @@ its own unsaved log (the elder's book apart).
 ## Known limits
 
 - Nobody can enter or discover the entrances, and nobody goes looking after a
-  sign, guards a store or runs from a foe. Only sleepers are woken by noises and
+  sign or guards a store. No orders in a fight; nobody helps the wounded. Only sleepers are woken by noises and
   smells; someone awake doesn't notice those.
 - Thieves only take food, from stockpiles, the butchery and grain stores: not
   from homes, the camp fire or the ground.
@@ -202,6 +258,13 @@ panel shows each sign as it happens; the event log only what someone notices.
 After a theft the Stocks numbers stay until someone comes to the store, then
 drop. The event log's filter now has "Strange". F5/F9 keeps it all.
 **An old save** (format 8) loads and shows its entrances at the same places.
+
+**Fights:** F10, pick "cave goblins", click a few tiles from a store. Foes walk
+smoothly and look where they go; the alarm line appears and "Show" jumps there;
+the game slows and is fast again afterwards; people run at the foes or home;
+bars and numbers stand over the right figures; whoever is struck down lies on
+the ground and gets up later; dead foes lie for half a day. A click with a foe
+in hand selects nobody and gives no order. F5 and F9 in the middle of a fight.
 
 **Sightings:** set `foes.sightingsAfter` to 0 as well. A foe appears near the
 village at dusk, looks towards where it walks, leaves, and a faint picture stays

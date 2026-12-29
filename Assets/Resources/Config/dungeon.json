@@ -85,7 +85,7 @@
         {"kind": "Watched", "texts": ["There were wet marks behind, and no rain.", "Something breathed, slow and bubbling."], "goods": []},
         {"kind": "Sighting", "texts": ["something black and dripping, with arms down to the ground", "a wet thing crouching, all weed and fingers"], "goods": []} ] },
     { "type": "SunkenCrypt",  "displayName": "Sunken Crypt",  "rumour": "a crypt sinking into the mud",          "ground": [ "Swamp", "Forest" ],          "nearMountain": false,
-      "foe": "bog ghouls", "attack": {"crowd": "hunched muddy figures", "aim": "Loner", "goods": [], "hourFrom": 8, "hourTo": 18, "numbers": 0.6, "hp": 9, "attack": 2, "defence": 10, "damage": 5, "dread": 10, "courage": 4, "speed": 9, "fearsFire": false, "astray": false},
+      "foe": "bog ghouls", "attack": {"crowd": "hunched muddy figures", "aim": "Loner", "goods": [], "hourFrom": 8, "hourTo": 18, "numbers": 0.6, "hp": 8, "attack": 2, "defence": 10, "damage": 4, "dread": 10, "courage": 4, "speed": 9, "fearsFire": false, "astray": false},
       "signs": [
         {"kind": "Smell", "texts": ["a sweet smell of rot", "a smell like an opened grave"], "goods": []},
         {"kind": "Herds", "texts": ["A smell of rot hung where it had stood.", "The mud there was churned up."], "goods": []},

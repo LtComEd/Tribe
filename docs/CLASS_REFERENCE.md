@@ -606,6 +606,21 @@ minute: who notices), `Give(entrance, sign)`, `MayStillSteal()`,
 What a foe does, and the saved state. `FoesConfig`, `SignConfig`: their part
 of dungeon.json.
 
+### `FightSystem`
+Raids by weak foes and how the village meets them. `Foes`, `Raids`,
+`Fighters`, `IsOn` (a fight the village knows of), `FighterOf(id)`,
+`IsDown(id)`, `RaidOf(foe)`, `AttackOf(type)`; `OnHour` (planned raids),
+`Update` (every minute), `Start(entrance)`, `Place(type, tile, count, store)`,
+`Clear()`, event `Struck(Blow)` (for the view), `Capture`, `Restore`.
+
+### `FightRules` (pure)
+`D20`, `Hits`, `Attack`, `Defence`, `DamageDie`, `Level` (of battle
+experience), `FearRating`, `IsFit`, `Numbers` (how many foes come).
+
+### `Foe`, `Raid`, `Fighter`, `FightSnapshot`; `FoeMood`, `Stance`, `RaidAim`
+The saved state. `FightsConfig`, `WeaponConfig`, `AttackConfig`: their part of
+dungeon.json.
+
 ## Core / Speech
 
 ### `SpeechBook`, `SpeechFacts` (pure)
@@ -945,7 +960,9 @@ See [SAVING.md](SAVING.md) for the big picture.
 | `Hud` | Shared by all panels: text size (`Scale`), styles, `Line` / `Row` / `Height` (rows as high as the font needs), places (`BarRect`, `Top`, `MiddleX`, `LogTop`...), `Cover` and `HasMouse` (is the mouse on a panel?) |
 | `ExitView` | Creates itself. The "Exit" button and its question: save and quit (quick save), quit without saving, keep playing; the game is paused meanwhile |
 | `ElderView` | Creates itself. The elder's screen: subjects on the left, what was said on the right; the "Elder" button counts what is new. |
-| `FoeView`, `FoePictures`, `FoeArt` | Creates itself. Seen foes on the map, a faint picture for a day afterwards; the pictures (one per kind, 64 × 72 px, foot at (32, 10), facing left) |
+| `DevView` | Creates itself. The developer menu (F10; button "Dev" in the editor and development builds): places foes with a click, starts a raid, clears foes, heals. `Busy`, `ShowUnseen`, `HasButton` |
+| `FightView` | Creates itself. Alarm line with a "Show" button, health bars, damage numbers |
+| `FoeView`, `FoePictures`, `FoeArt` | Creates itself. Seen foes on the map, standing about or attacking, a faint picture for a day afterwards; the pictures (one per kind, 64 × 72 px, foot at (32, 10), facing left) |
 | `DungeonEntranceViews`, `EntranceArt` | One sprite per entrance: `Show(entrances, order)`, `Clear()`; placeholder pictures, 128 × 128 px with the foot at (64, 24) |
 | `DiagnosticsPanel` | Debug panel (F12): the monitor's open issues and recent reports (Info optional); click a line to jump to its tile; a badge with the counts while hidden; "Open log folder" |
 | `LogFiles` (static) | Writes `diagnostics.log` and `chronicle.log` (every chronicle entry, beyond the 2,000 kept) to `persistentDataPath/Logs`; a session's files replace the last ones (kept as `*-previous.log`). `GameRoot` attaches each new or loaded simulation |

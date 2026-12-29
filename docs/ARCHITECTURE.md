@@ -79,6 +79,7 @@ environments in Tests/).
 |       | `SensoryWorld`                      | scents fade; sleepers checked for smell, cold  |
 |       | `HerdSystem`                        | herds of game wander                           |
 |       | `DungeonSystem`                     | places the entrances (first hour); from day 150 on, the active foe's signs |
+|       | `FightSystem`                       | does the active foe dare to attack? (its minute steps run in `Tick`, after the people's) |
 |       | `StockHistory`                      | a reading for the stock graph, every few hours |
 |       | `SimulationMonitor`                 | last: looks for strange behaviour (reads only) |
 | Day   | `Tribe`                             | birthdays (each on their own `birthDayOfYear`: a year older), deaths of old age (the day `lifespanYears` runs out), healing, pregnancy and births, then conception |
@@ -923,6 +924,14 @@ noises, smells, cold, frightened herds, traces, dying trees and bushes. It uses 
 whether someone awake comes by a robbed store, a trace or dying land (`Update`): only then
 does the village know. Until then `StockHistory.Measure` and `TileInfo` count
 stolen food as still there. Nobody can enter the entrances yet.
+
+`FightSystem` lets a few of those foes attack once they have given
+`fights.raidsAfter` signs, and moves everyone who takes part: `Brain.JoinFight`
+puts the current task aside and the brain decides nothing (`InFight`: state
+Fighting, Fleeing or Unconscious) until `LeaveFight`. The foes' walk is a
+`PathFollower` like the people's. Dice and fear are pure (`FightRules`). The
+view slows time while the village fights (`SimulationManager.IsSlowed`); the
+simulation doesn't know.
 
 ## Saving and loading
 

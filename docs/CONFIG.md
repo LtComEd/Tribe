@@ -350,6 +350,13 @@ Only for show: nothing here changes the game. More about it:
   "there is"), `ground[]` (TileType), `nearMountain`, `foe` (who lives below;
   never shown to the player), `signs[]`. Entries with an unknown or repeated
   type are left out.
+- `attack` of an entrance, how its foe fights: `crowd` (what people call them;
+  fits after "sees" and "the", never the name), `aim` (`Store`: grabs food and
+  runs; `Loner`: whoever is furthest from the others; `Village`: whoever is
+  nearest), `goods[]` (Store), `hourFrom`/`hourTo`, `numbers` (times the usual
+  count), `hp`, `attack`, `defence`, `damage` (die), `dread`, `courage`,
+  `speed` (tiles an hour), `fearsFire`, `astray` (whoever loses their nerve
+  follows it).
 - `signs[]` of an entrance: `kind`, `texts[]` (one is picked each time), `goods[]` (Theft only: what it
   takes, in this order). Kinds and what the texts must fit:
 
@@ -362,6 +369,24 @@ Only for show: nothing here changes the game. More about it:
 | `Blight` | trees and bushes die in an area, over some days | a whole sentence |
 | `Watched` | someone alone out of doors at dusk feels eyes on them | a whole sentence |
 | `Sighting` | the foe stands near the village at dusk and is seen | after "saw"; what it looks like, never its name |
+
+`fights`, the same for all attacks (its `_comment` explains the dice):
+
+- `enabled` (true): false = none by themselves; the developer menu still works.
+- `raidsAfter` (6) signs, then about every `quietDays` (30); never while more
+  than a fifth of the people starve.
+- `perAdultFirst` (0.3), `perAdultLast` (0.5): foes for each adult fit to
+  fight, `minFoes` (2) to `maxFoes` (6); from `comeFromTiles` (22); they go
+  home after `patienceMinutes` (240).
+- `sightDay` (14), `sightNight` (12), `alarmTiles` (20), `shoutLoudness`,
+  `fightLoudness`, `stirLoudness`, `stirMinutes`: who notices.
+- `blowMinutes` (10), `weapons[]` (`tool`, `damage` die), `bareDamage` (3),
+  `haste` (1.3), `unfitBelow` (0.4 of full health).
+- `nerveMinutes` (30), `companionTiles` (5), `fireTiles` (5), `safetyLoss`.
+- `downHours` (6), `deathChance` (0.04): of whoever loses all health.
+- `levels[]` (1, 3, 7, 14): battle experience for each battle level.
+- `stealMinutes`, `lootShare` (0.015 of all food for one thief), `leaveTiles`,
+  `bodyHours`, `astrayTiles`.
 
 `foes`, the same for all:
 

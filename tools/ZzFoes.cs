@@ -29,7 +29,7 @@ namespace TribeGame.Core.Tests
             {
                 Config.Dungeon.foes.enabled = foes;
                 var on = SaveGameMapper.Restore(json.FromJson<SaveGame>(save), Config, Log);
-                if (foe != "") on.Dungeon.Entrances[0].config = Config.Dungeon.entrances.First(x => x.type == foe);
+                if (foe != "") { var first = on.Dungeon.Entrances[0]; first.config = Config.Dungeon.entrances.First(x => x.type == foe); first.type = first.config.parsedType; }
                 on.EventLog.Added += e => { if (e.category == LogCategory.Strange || e.code == "life.death") System.Console.WriteLine("Q seed " + seed + " " + (foes ? "FOES " : "none ") + e); };
                 on.Diagnostics.Added += e => { if (e.code.StartsWith("sign.")) System.Console.WriteLine("Q seed " + seed + " truth " + e); };
                 var speech = new SpeechSystem(on, Config.Speech);   // it only watches
