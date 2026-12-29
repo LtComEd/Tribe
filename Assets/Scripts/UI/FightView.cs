@@ -107,7 +107,7 @@ public class FightView : MonoBehaviour
             GUI.Label(new Rect(at.x - w / 2f, Screen.height - at.y - h, w, h), m.text, _number);
             GUI.color = old;
         }
-        if (_ctx.Fights.IsOn) Banner();
+        if (_ctx.Fights.IsOn && !_ctx.Emissary.IsHere) Banner();
     }
 
     void Bar(Camera cam, Vector3 foot, float above, float share, Color colour)

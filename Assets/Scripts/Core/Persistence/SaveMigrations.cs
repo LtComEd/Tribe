@@ -32,7 +32,12 @@ public static class SaveMigrations
         { 10, Upgrade10To11 },
         { 11, Upgrade11To12 },
         { 12, Upgrade12To13 },
+        { 13, Upgrade13To14 },
     };
+
+    // 13 → 14: no emissary has come. Who was killed by foes before wasn't kept;
+    // a foe in mid-fight may be daunted once more.
+    static void Upgrade13To14(SaveGame save) { save.emissary = new EmissarySnapshot(); }
 
     // 12 → 13: hold-ups are noticed. None is known yet; the next days find them.
     static void Upgrade12To13(SaveGame save) { save.troubles = new Trouble[0]; }

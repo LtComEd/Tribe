@@ -32,6 +32,7 @@ public class Foe
     public long    since;              // minute its mood last changed
     public long    nextBlow, nextPath; // minutes
     public GridPos turnedAt;           // where it began to leave
+    public bool    daunted;            // it has found itself outnumbered once and stayed
     public StolenGoods[] loot = new StolenGoods[0];
     public PathFollowerSnapshot body;  // only in a save
     [NonSerialized] public PathFollower walk;
@@ -68,7 +69,7 @@ public class Fighter
     public int     stance;             // Stance
     public long    since;
     public long    nextBlow, nextPath, nextNerve;   // minutes
-    public bool    fought;             // stood and fought at some time: learns from it
+    public bool    fought;             // struck a blow, or took one while standing: learns from it
     public int     felled;
 
     public Stance Stance { get { return (Stance)stance; } }
@@ -106,6 +107,7 @@ public class FightsConfig
     public int   patienceMinutes = 240;     // then they go home
     public int   sightDay = 14, sightNight = 12;   // someone awake this near sees them
     public int   alarmTiles = 20;           // once seen, everyone this near to a foe takes part
+    public int   callTiles = 35;            // and those this near who are fit and brave enough come to help
     public float shoutLoudness = 0.95f;     // of whoever sees them first: wakes sleepers
     public float fightLoudness = 0.6f;      // of every blow
     public float stirLoudness = 0.8f;       // of a thief at a store, or foes at a door
@@ -127,6 +129,9 @@ public class FightsConfig
     public WeaponConfig[] weapons = new WeaponConfig[0];
     public float[] levels = { 1f, 3f, 7f, 14f };   // battle experience for level 1, 2 ...
     public float safetyLoss = 25f;
+    public float emissaryPower = 2f;        // foes this many times as strong as all defenders send an emissary
+    public float emissaryKilledShare = 0.5f;   // so do foes that killed this share of the people
+    public int   emissaryKilledDays = 150;  // within so many days
 }
 
 [Serializable]

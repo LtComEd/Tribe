@@ -804,6 +804,10 @@ public class ConfigDatabase
         w.blowMinutes   = AtLeast(w.blowMinutes, 1, "dungeon.json: fights.blowMinutes");
         w.nerveMinutes  = AtLeast(w.nerveMinutes, 1, "dungeon.json: fights.nerveMinutes");
         w.leaveTiles    = AtLeast(w.leaveTiles, 5, "dungeon.json: fights.leaveTiles");
+        w.callTiles     = AtLeast(w.callTiles, 0, "dungeon.json: fights.callTiles");
+        w.emissaryPower = AtLeast(w.emissaryPower, 0.1f, "dungeon.json: fights.emissaryPower");
+        w.emissaryKilledShare = Share(w.emissaryKilledShare, "dungeon.json: fights.emissaryKilledShare");
+        w.emissaryKilledDays  = AtLeast(w.emissaryKilledDays, 1, "dungeon.json: fights.emissaryKilledDays");
         w.bareDamage    = AtLeast(w.bareDamage, 1, "dungeon.json: fights.bareDamage");
         w.haste         = AtLeast(w.haste, 0.5f, "dungeon.json: fights.haste");
         w.lootShare     = Share(w.lootShare, "dungeon.json: fights.lootShare");

@@ -3,7 +3,7 @@
 using System; using System.Collections.Generic; using System.IO; using System.Linq; using System.Reflection; using UnityEngine; using UnityEngine.Tilemaps;
 public static class GameRoot{public static SimulationContext Context;}
 public class SimulationManager:MonoBehaviour{public static SimulationManager Instance;public bool isPaused,slowFights=true;public bool IsSlowed{get{return true;}}public float InterpolationAlpha{get{return 1f;}}public void SetPaused(bool b){isPaused=b;}public void SetTimeScale(float f){}public string GetDateString(){return GameRoot.Context.Calendar.GetDateString();}}
-public class SaveGameManager:MonoBehaviour{public static SaveGameManager Instance;public bool Works;public bool QuickSave(){return Works;}}
+public class SaveGameManager:MonoBehaviour{public static SaveGameManager Instance;public bool Works;public bool QuickSave(){return Works;}public bool QuickLoad(){return Works;}}
 public class CharacterVisuals:MonoBehaviour{public float HalfSize=.25f,CentreHeight=.2f,Height=.7f;}
 public class BrainController:MonoBehaviour{public Character C;public Brain Brain{get{return C.Brain;}}public BrainState CurrentState{get{return Brain.State;}}public BrainTask CurrentTask{get{return Brain.CurrentTask;}}public Cargo Cargo{get{return Brain.Cargo;}}public float SpeedFactor{get{return C.Body.SpeedFactor;}}public float JobHoursToday{get{return Brain.JobHoursToday;}}}
 public class CharacterController2D:MonoBehaviour{public Character C;public CharacterSheet Sheet{get{return C.Sheet;}}public CharacterVisuals Visuals{get{return null;}}}
@@ -44,7 +44,7 @@ public static class HudCheck{
   var world=new WorldRenderer{followTarget=true};Fake.Found[typeof(WorldRenderer)]=world;Fake.Found[typeof(SimulationManager)]=sim;Fake.Found[typeof(TribeManager)]=tribe;
   var ui=new OnScreenUI();Fake.Found[typeof(OnScreenUI)]=ui;Call(ui,"Start");EventLog.Current=ctx.EventLog;
   var zones=new ZoneTool();Call(zones,"Awake");var elder=new ElderView();var exit=new ExitView();var diag=new DiagnosticsPanel();Call(diag,"Start");
-  var dev=new DevView();var fight=new FightView();Call(fight,"Update");_views=new object[]{ui,diag,zones,speech,elder,exit,dev,fight};
+  var dev=new DevView();var fight=new FightView();Call(fight,"Update");var emissary=new EmissaryView();_views=new object[]{ui,diag,zones,speech,elder,exit,dev,fight,emissary};
   foreach(var size in new[]{new[]{1920,1080},new[]{1366,768},new[]{1280,720},new[]{2560,1440}}){
    Screen.width=size[0];Screen.height=size[1];bool pic=size[0]==1920||size[0]==1280;
    Frame("plain",pic);
@@ -66,6 +66,11 @@ public static class HudCheck{
    ctx.Fights.Place(EntranceType.CaveMouth,ctx.Tribe.Members[0].Body.TilePosition,4);for(int n=0;n<120&&!ctx.Fights.IsOn;n++)ctx.AdvanceMinutes(1);
    if(!ctx.Fights.IsOn)Fake.Problem("nobody saw the foes");Frame("fight",pic);
    Press(dev,"Dev");Press(dev,"cave goblins");Frame("dev",pic);foreach(var k in ctx.Config.Dungeon.entrances)Set(dev,"_said","3 "+k.foe+" attack from (123, 123).");Frame("dev2",false);
+   // The emissary, for every kind of foe and reason; both answers
+   foreach(var k in ctx.Config.Dungeon.entrances)foreach(EmissaryWhy w in Enum.GetValues(typeof(EmissaryWhy)))foreach(EmissaryAnswer n in new[]{EmissaryAnswer.Fight,EmissaryAnswer.Submit}){
+    ctx.Emissary.Dismiss();Frame("emissary0",false);ctx.Emissary.Send((int)k.parsedType,w);Frame("emissary",pic&&w==EmissaryWhy.TooStrong);Press(emissary,"Look round");Frame("emissary1",pic);Press(emissary,"Back");Press(emissary,n==EmissaryAnswer.Fight?"We fight":"We submit");if(ctx.Emissary.Answer!=n)Fake.Problem("wrong answer");
+    save.Works=false;Press(emissary,"Load the quick save");Frame("emissary2",pic);Press(emissary,"Look round");Frame("emissary3",false);}
+   ctx.Emissary.Dismiss();Press(dev,"Their emissary comes now");if(!ctx.Emissary.IsHere)Fake.Problem("no emissary");Press(dev,"Remove all foes");if(ctx.Emissary.IsHere)Fake.Problem("emissary left");
    Press(dev,"This map's foe attacks now");Frame("dev3",false);Press(dev,"Heal everyone");Press(dev,"Remove all foes");if(ctx.Fights.Foes.Count>0)Fake.Problem("foes left");Press(dev,"Close");
    Set(ui,"_hasTile",false);ui.SelectCharacter(tribe.Characters[2]);
   }

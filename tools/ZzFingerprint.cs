@@ -41,6 +41,7 @@ namespace TribeGame.Core.Tests
             save.dungeon = null;
             save.elderBook = null;
             save.fights = null;
+            save.emissary = null;
             save.troubles = null;
             save.formatVersion = save.summary.formatVersion = 8;
             string json8 = new TestJsonSerializer().ToJson(save).Replace(",\"dungeon\":null", "").Replace("\"dungeon\":null,", "")
@@ -48,6 +49,7 @@ namespace TribeGame.Core.Tests
                 .Replace(",\"healing\":0", "").Replace("\"healing\":0,", "")
                 .Replace(",\"fights\":null", "").Replace("\"fights\":null,", "")
                 .Replace(",\"battleExperience\":0", "").Replace("\"battleExperience\":0,", "")
+                .Replace(",\"emissary\":null", "").Replace("\"emissary\":null,", "")
                 .Replace(",\"troubles\":null", "").Replace("\"troubles\":null,", "");
             System.Console.WriteLine("Q seed " + seed + " start " + start + " hash " + Hash(json) + " len " + json.Length
                 + " format8 " + Hash(json8) + " len " + json8.Length

@@ -14,13 +14,17 @@ using System.Collections.Generic;
 /// then takes part: grown, fit people roll a d20 plus their fear rating
 /// against the foe's dread; who stands goes for the foes, who doesn't runs
 /// home, as do children, the pregnant, the hurt and whoever carries a child.
+/// Whoever is further off (fights.callTiles) and hears the call comes too, if
+/// they are fit and find the courage; the others go on with their day.
 /// Nerves are tested again when someone is badly hurt or a companion falls.
 ///
-/// Foes don't enter homes and leave children alone. They lose heart when hurt,
-/// when one of them falls or when too many people stand against them, and run.
+/// Foes don't enter homes and leave children alone. They may lose heart and run
+/// when hurt, when one of them falls, and once, when they first find themselves
+/// outnumbered two to one.
 ///
 /// Whoever loses all health is struck down: they lie for some hours with one
-/// point left; only rarely someone dies. Fighting gives battle experience.
+/// point left; only rarely someone dies. Whoever struck a blow or took one
+/// while standing gains battle experience.
 ///
 /// While someone takes part, this system moves them and their Brain waits
 /// (Brain.JoinFight / LeaveFight). Uses the context's IRandom; saved.
@@ -28,6 +32,7 @@ using System.Collections.Generic;
 public class FightSystem
 {
     const int PathMinutes = 5;
+    const int BlockTiles  = 3;      // a foe this near and nearer to home bars the way there
 
     readonly SimulationContext _ctx;
     readonly List<Foe>     _foes     = new List<Foe>();
@@ -37,6 +42,8 @@ public class FightSystem
 
     /// For the view: a blow was struck.
     public event Action<Blow> Struck;
+    /// Someone was killed by a foe of this EntranceType.
+    public event Action<int> Killed;
 
     public FightSystem(SimulationContext ctx)
     {
@@ -291,6 +298,7 @@ public class FightSystem
             _ctx.Dungeon.Remember(raid.type, what.Tile, seer, crowd);
             Tell("raid.seen", About.Creature(seer.Id).At(what.Tile), seer.Sheet.FullName + " sees " + crowd + " coming, and shouts the alarm!");
             _ctx.Senses.EmitNoise(seer.Body.TilePosition, Cfg.shoutLoudness, seer.Sheet.firstName + " shouting the alarm", seer.Id, alarming: true);
+            Call(raid, what.Tile);
         }
         foreach (var c in new List<Character>(_ctx.Tribe.Members))
         {
@@ -300,16 +308,34 @@ public class FightSystem
         }
     }
 
+    /// Those awake further off who dare come to help. Each is asked once.
+    void Call(Raid raid, GridPos at)
+    {
+        foreach (var c in new List<Character>(_ctx.Tribe.Members))
+        {
+            float d = GridPos.Distance(at, c.Body.TilePosition);
+            if (d <= Cfg.alarmTiles || d > Cfg.callTiles || !CanSee(c) || FighterOf(c.Id) != null || !MayFight(c) || !Stands(c, raid, 0)) continue;
+            Enter(c, raid);
+            SetStance(FighterOf(c.Id), c, Stance.Fight);
+        }
+    }
+
     bool CanSee(Character c) { return c.IsAlive && !SensoryWorld.IsAsleep(c) && !IsDown(c.Id) && !_ctx.Carrying.IsCarryAge(c.Sheet); }
 
     void Join(Character c, Raid raid)
     {
-        var f = new Fighter { id = c.Id, raidId = raid.id, since = Now, nextNerve = Now + Cfg.nerveMinutes };
+        SetStance(Enter(c, raid), c, MayFight(c) && Stands(c, raid, 0) ? Stance.Fight : LosesNerve(c, raid));
+    }
+
+    Fighter Enter(Character c, Raid raid)
+    {
+        var f = new Fighter { id = c.Id, raidId = raid.id, since = Now, nextNerve = Now + Cfg.nerveMinutes,
+                              nextBlow = Now + _ctx.Random.Range(1, Cfg.blowMinutes + 1) };   // up, and something to hand
         _fighters.Add(f);
         c.Sheet.Safety = Math.Max(0f, c.Sheet.Safety - Cfg.safetyLoss);
         f.stance = (int)Stance.Flee;
         if (c.Brain != null) c.Brain.JoinFight(BrainState.Fleeing);
-        SetStance(f, c, MayFight(c) && Stands(c, raid, 0) ? Stance.Fight : LosesNerve(c, raid));
+        return f;
     }
 
     bool MayFight(Character c) { return FightRules.IsFit(c.Sheet, Cfg) && _ctx.Carrying.CarriedKg(c.Id) <= 0f; }
@@ -335,7 +361,6 @@ public class FightSystem
         f.stance = (int)s;
         f.since = Now;
         f.nextPath = 0;
-        if (s == Stance.Fight) f.fought = true;
         if (c.Brain != null) c.Brain.SetFightState(s == Stance.Fight ? BrainState.Fighting : s == Stance.Down ? BrainState.Unconscious : BrainState.Fleeing);
         if (s == Stance.Down) c.Body.StopMoving();
     }
@@ -399,6 +424,14 @@ public class FightSystem
         if (Now < f.nextPath) return;
         f.nextPath = Now + (c.Body.IsMoving ? 30 : PathMinutes);
         var home = _ctx.Housing.HomeOf(c.Id) ?? _ctx.Grid.NearestBuilding(here, _ctx.Housing.IsHome, 60f);
+        // Not home through the middle of them: first out of their reach.
+        var close = Nearest(raid, here);
+        if (home != null && close != null && GridPos.Distance(close.Tile, here) <= BlockTiles
+            && home.DistanceTo(close.Tile) < home.DistanceTo(here) && home.DistanceTo(here) > 1.5f)
+        {
+            var aside = Towards(here, new GridPos(2 * here.x - close.Tile.x, 2 * here.y - close.Tile.y), 6);
+            if (aside.HasValue && c.Body.MoveTo(aside.Value)) { f.nextPath = Now + PathMinutes; return; }
+        }
         if (home != null && c.Body.MoveTo(_ctx.Standing.SpotAt(home, here, c.Id))) { f.nextPath = Now + 30; return; }
         // No home: to the fire, or simply away.
         var foe = Nearest(raid, here);
@@ -430,6 +463,7 @@ public class FightSystem
     void Strike(Fighter f, Character c, Foe foe, Raid raid)
     {
         var a = AttackOf(foe.type);
+        f.fought = true;
         int damage = 0;
         if (FightRules.Hits(FightRules.D20(_ctx.Random), FightRules.Attack(c.Sheet, Cfg), a.defence))
             damage = Math.Max(1, _ctx.Random.Range(1, FightRules.DamageDie(c.Sheet, Cfg) + 1) + c.Sheet.StrMod);
@@ -438,7 +472,7 @@ public class FightSystem
         if (foe.hp > 0)
         {
             if (foe.Mood == FoeMood.Coming) SetMood(foe, FoeMood.Fighting);
-            if (damage > 0 && foe.hp <= a.hp / 2) TestCourage(foe, raid);
+            if (damage > 0 && foe.hp <= a.hp / 2) TestCourage(foe, raid, "hurt", Odds(foe, raid));
             return;
         }
         f.felled++;
@@ -446,7 +480,7 @@ public class FightSystem
         SetMood(foe, FoeMood.Dead);
         foe.walk.Stop();
         Tell("raid.felled", About.Creature(c.Id).At(foe.Tile), c.Sheet.FullName + " strikes down one of the " + a.crowd + ".");
-        foreach (var o in _foes) if (o.raidId == raid.id && o.Stands) TestCourage(o, raid);
+        foreach (var o in _foes) if (o.raidId == raid.id && o.Stands) TestCourage(o, raid, "one fell", Odds(o, raid));
     }
 
     void Release(Fighter f)
@@ -486,8 +520,10 @@ public class FightSystem
         Character near = null;
         foreach (var c in _ctx.Tribe.Members)
         {
-            if (GridPos.Chebyshev(c.Body.TilePosition, f.Tile) > 1 || !IsPrey(c, a)) continue;
+            if (GridPos.Chebyshev(c.Body.TilePosition, f.Tile) > 1) continue;
             var who = FighterOf(c.Id);
+            // Whoever strikes from a doorstep or the fireside is struck back.
+            if (!IsPrey(c, a) && !(who != null && who.Stance == Stance.Fight && c.IsAlive)) continue;
             if (raid.aim == (int)RaidAim.Store && (who == null || who.Stance != Stance.Fight)) continue;
             if (near == null || c.Id == f.targetId) near = c;
         }
@@ -498,7 +534,11 @@ public class FightSystem
             f.targetId = near.Id;
             if (Now < f.nextBlow) return;
             f.nextBlow = Now + Cfg.blowMinutes;
-            if (Outnumbered(f, raid) && !TestCourage(f, raid)) return;
+            if (!f.daunted && Outnumbered(f, raid))
+            {
+                f.daunted = true;                                                       // it saw the odds and stayed: from now on only blows count
+                if (!TestCourage(f, raid, "outnumbered", 0)) return;
+            }
             Strike(f, near, raid, a);
             return;
         }
@@ -597,11 +637,13 @@ public class FightSystem
             raid.wounded[raid.wounded.Length - 1] = c.Id;
         }
         var me = FighterOf(c.Id);
+        if (me != null && me.Stance == Stance.Fight) me.fought = true;
         if (s.CurrentHP <= 0)
         {
             if (_ctx.Random.Value < Cfg.deathChance)
             {
                 c.Die("killed by the " + a.crowd);
+                if (Killed != null) Killed(f.type);
             }
             else
             {
@@ -641,10 +683,15 @@ public class FightSystem
 
     int Standing(Raid raid) { int n = 0; foreach (var f in _foes) if (f.raidId == raid.id && f.Stands) n++; return n; }
 
+    /// How many more of its own stand than people against them, for its courage. Usually below 0.
+    int Odds(Foe f, Raid raid) { return Standing(raid) - Against(f); }
+
     /// Weak foes are easily put off. False: it runs.
-    bool TestCourage(Foe f, Raid raid)
+    bool TestCourage(Foe f, Raid raid, string why, int odds)
     {
-        if (FightRules.D20(_ctx.Random) + AttackOf(f.type).courage + Standing(raid) - Against(f) >= 10) return true;
+        if (FightRules.D20(_ctx.Random) + AttackOf(f.type).courage + odds >= 10) return true;
+        _ctx.Diagnostics.Info("raid.runs", About.Tile(f.Tile), FoeName(f.type) + ": one runs, " + why + " (" + Standing(raid) + " against " + Against(f)
+                              + ", health " + f.hp + " of " + AttackOf(f.type).hp + ", " + (Now - raid.since) + " min after they came)");
         SetMood(f, FoeMood.Leaving);
         return false;
     }

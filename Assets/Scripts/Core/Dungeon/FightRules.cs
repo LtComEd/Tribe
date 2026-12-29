@@ -42,6 +42,21 @@ public static class FightRules
         return s.isAlive && s.IsAdult && !s.isPregnant && !s.IsStarving && !s.IsExhausted && s.CurrentHP >= Math.Max(2f, s.MaxHP * cfg.unfitBelow);
     }
 
+    /// Chance that a blow hits (a 1 always misses, a 20 always hits).
+    public static float HitChance(int attack, int defence) { return MathUtil.Clamp((21 + attack - defence) / 20f, 0.05f, 0.95f); }
+
+    /// What one fighter weighs: harm per blow and the health to go on, balanced so that
+    /// a side twice as strong as the other beats it with few losses.
+    public static float Power(float hitChance, float damage, float health) { return (float)Math.Sqrt(Math.Max(0f, hitChance * damage * health)); }
+
+    public static float Power(CharacterSheet s, AttackConfig foe, FightsConfig cfg)
+    {
+        return Power(HitChance(Attack(s, cfg), foe.defence), Math.Max(1f, (1 + DamageDie(s, cfg)) / 2f + s.StrMod), s.CurrentHP);
+    }
+
+    /// `defence`: that of the people it meets, on average.
+    public static float Power(AttackConfig foe, int hp, int defence) { return Power(HitChance(foe.attack, defence), (1 + foe.damage) / 2f, hp); }
+
     /// How many come: they reckon with who could stand against them.
     public static int Numbers(int fitAdults, float boldness, float factor, FightsConfig cfg)
     {

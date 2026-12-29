@@ -70,6 +70,7 @@ public class SimulationContext
     public DungeonSystem       Dungeon      { get; private set; }
     /// Raids by those foes, and who stands against them.
     public FightSystem         Fights       { get; private set; }
+    public EmissarySystem      Emissary     { get; private set; }
     /// What the village can't get done, and why.
     public TroubleWatch        Troubles     { get; private set; }
     /// What the elder has heard people say. Written by SpeechSystem, read only by the view.
@@ -131,6 +132,7 @@ public class SimulationContext
         Water        = new WaterSystem(this);
         Dungeon      = new DungeonSystem(this);
         Fights       = new FightSystem(this);
+        Emissary     = new EmissarySystem(this);
         Troubles     = new TroubleWatch(this);
         ElderBook    = new ElderBook(config.Speech.elder);
         Monitor      = new SimulationMonitor(this);   // only reads; reports to Diagnostics
@@ -173,7 +175,7 @@ public class SimulationContext
     }
 
     readonly List<ClockHook> _hooks = new List<ClockHook>();
-    bool _driveTribe = true, _driveCarrying = true, _driveMonitor = true, _driveDungeon = true, _driveFights = true;
+    bool _driveTribe = true, _driveCarrying = true, _driveMonitor = true, _driveDungeon = true, _driveFights = true, _driveEmissary = true;
 
     /// The systems the clock drives, in order (the game's wiring, for tests and tools).
     public IList<ClockHook> Hooks { get { return _hooks.AsReadOnly(); } }
@@ -195,7 +197,7 @@ public class SimulationContext
     /// and connected (a system may still call another), but only these run
     /// by themselves, so one module can be tested apart from the rest. Tribe
     /// also covers the people's minute steps (brains, walking), Carrying the
-    /// carried children's, Dungeon noticing thefts, Fights the foes' steps and blows, Monitor its counting.
+    /// carried children's, Dungeon noticing thefts, Fights the foes' steps and blows, Emissary its coming, Monitor its counting.
     public void DriveOnly(params object[] systems)
     {
         var keep = new HashSet<object>(systems);
@@ -210,16 +212,20 @@ public class SimulationContext
         _driveMonitor  = keep.Contains(Monitor);
         _driveDungeon  = keep.Contains(Dungeon);
         _driveFights   = keep.Contains(Fights);
+        _driveEmissary = keep.Contains(Emissary);
     }
 
     /// One simulation step of one game minute: everyone moves and may act,
     /// then the clock advances (raising hour/day/... ticks when they roll over).
+    /// Nothing happens any more once the foes' emissary is here.
     public void Tick()
     {
+        if (Emissary.IsHere) return;
         if (_driveTribe)    Tribe.Update(TickHours);
         if (_driveCarrying) Carrying.Update();   // carried children go where their carriers went
         if (_driveDungeon)  Dungeon.Update();    // someone comes by a robbed store
         if (_driveFights)   Fights.Update();     // foes walk and strike, people fight or run
+        if (_driveEmissary) Emissary.Update();   // have the foes won?
         if (_driveMonitor)  Monitor.Tick();      // counts step changes (reads only)
         Calendar.AdvanceMinute();
     }

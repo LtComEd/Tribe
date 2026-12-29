@@ -19,7 +19,7 @@ cd "$REPO" && U=Assets/Scripts/UI
 rm -f $O/hud.exe
 mcs -langversion:7.2 -define:ENABLE_LEGACY_INPUT_MANAGER -nowarn:0067,0219,0414,0649,0169,0162,0108 -out:$O/hud.exe -main:HudCheck -r:System.Runtime.Serialization -r:System.Xml -r:System.Core -r:/usr/lib/cli/nunit.framework-2.6.3/nunit.framework.dll \
   $(find Assets/Scripts/Core -name '*.cs') $(find Tests/TribeGame.Core.Tests/Infrastructure -name '*.cs') "$T/HudFake.cs" "$T/HudCheck.cs" \
-  $U/Hud.cs $U/OnScreenUI.cs $U/ZoneTool.cs $U/SpeechView.cs $U/ElderView.cs $U/ExitView.cs $U/DevView.cs $U/FightView.cs $U/DiagnosticsPanel.cs 2>&1 | grep -E "error" | head -30
+  $U/Hud.cs $U/OnScreenUI.cs $U/ZoneTool.cs $U/SpeechView.cs $U/ElderView.cs $U/ExitView.cs $U/DevView.cs $U/FightView.cs $U/EmissaryView.cs $U/DiagnosticsPanel.cs 2>&1 | grep -E "error" | head -30
 [ -f $O/hud.exe ] || { echo "BUILD FAILED"; exit 1; }
 cp /usr/lib/cli/nunit.framework-2.6.3/nunit.framework.dll $O/; rm -rf $O/Config; cp -r Assets/Resources/Config $O/
 (cd $O && mono --debug hud.exe widths.txt ${1:-20})

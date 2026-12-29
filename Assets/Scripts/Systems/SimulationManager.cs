@@ -58,6 +58,7 @@ public class SimulationManager : MonoBehaviour
     void Update()
     {
         _runner.SecondsPerGameHour = secondsPerGameHour;
+        if (GameRoot.Context.Emissary.IsHere) isPaused = true;   // the game stands still (Tick does nothing either)
         if (!GameRoot.Context.Fights.IsOn) _speedChosen = false;
         _runner.TimeScale          = IsSlowed ? fightTimeScale : timeScale;
         _runner.Paused             = isPaused;

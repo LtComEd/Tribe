@@ -4,7 +4,7 @@ using UnityEngine;
 /// The developer menu (F10, or the "Dev" button in the editor and in
 /// development builds): pick a kind of foe and click the map to put it there,
 /// attacking at once or only standing about; let this map's own foe attack
-/// now; clear all foes; heal everyone. For testing, but it does nothing the
+/// now; call their emissary; clear all foes (and the emissary); heal everyone. For testing, but it does nothing the
 /// simulation wouldn't: what it places is saved like everything else.
 ///
 /// Creates itself when the game starts, so scenes need no change.
@@ -97,7 +97,7 @@ public class DevView : MonoBehaviour
         float pw = Mathf.Min(Hud.S(270f), Screen.width - 2f * Hud.Gap), inner = pw - 2f * pad;
         string hint = _said != "" ? _said : _picked >= 0 ? "Now click the map. Right click or Esc: put it away." : "Pick a foe, then click the map.";
         float line = Hud.Height(hint, inner, Hud.Small);
-        float ph = pad + b + Gap + Mathf.Max(line, 2f * Hud.Row(Hud.Small)) + Gap + (kinds.Length + 1) / 2 * row + 7f * row + pad;
+        float ph = pad + b + Gap + Mathf.Max(line, 2f * Hud.Row(Hud.Small)) + Gap + (kinds.Length + 1) / 2 * row + 8f * row + pad;
         var r = new Rect(Mathf.Max(Hud.Gap, Mathf.Min(Hud.MiddleEnd, Screen.width - Hud.Gap) - pw), Hud.Top + Hud.Row(Hud.Bright) + Hud.Gap, pw, ph);
         Hud.Cover("dev", r);
         GUI.depth = -1;
@@ -133,7 +133,15 @@ public class DevView : MonoBehaviour
             _said = e == null ? "No entrance yet: wait an hour." : ctx.Fights.Start(e) ? "The " + e.config.foe + " are on their way." : "They found no way or nothing to attack.";
         }
         y += row;
-        if (GUI.Button(new Rect(x, y, inner, b), "Remove all foes", Hud.Button)) { ctx.Fights.Clear(); ctx.Dungeon.ClearLurkers(); _said = "All foes are gone."; }
+        if (GUI.Button(new Rect(x, y, inner, b), "Their emissary comes now", Hud.Button))
+        {
+            int type = _picked >= 0 ? (int)kinds[_picked].parsedType : ctx.Dungeon.Entrances.Count > 0 ? (int)ctx.Dungeon.Entrances[0].type : (int)kinds[0].parsedType;
+            _picked = -1;
+            ctx.Emissary.Send(type, EmissaryWhy.TooStrong);
+            _said = "\"Remove all foes\" sends it away; then press pause to go on.";
+        }
+        y += row;
+        if (GUI.Button(new Rect(x, y, inner, b), "Remove all foes", Hud.Button)) { ctx.Fights.Clear(); ctx.Dungeon.ClearLurkers(); ctx.Emissary.Dismiss(); _said = "All foes are gone."; }
         y += row;
         if (GUI.Button(new Rect(x, y, inner, b), "Heal everyone", Hud.Button))
         {

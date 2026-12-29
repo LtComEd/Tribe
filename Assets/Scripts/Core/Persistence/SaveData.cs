@@ -24,7 +24,8 @@ public class SaveGame
     /// 11: foes seen near the village (`dungeon.lurkers`, `sightings`) and part-healed health (`healing`).
     /// 12: raids and fights (`fights`), battle experience, when the next raid comes (`nextRaidHour`).
     /// 13: what the village can't get done (`troubles`).
-    public const int CurrentFormatVersion = 13;
+    /// 14: the foes' emissary (`emissary`), whether a foe has been daunted by numbers.
+    public const int CurrentFormatVersion = 14;
 
     public int    formatVersion = CurrentFormatVersion;
     public string savedAtUtc;            // ISO 8601
@@ -53,6 +54,7 @@ public class SaveGame
     public DungeonSnapshot dungeon;      // entrances and their foes (DungeonSystem)
     public Trouble[] troubles;           // what is held up (TroubleWatch)
     public FightSnapshot fights;         // foes on the map and who fights them (FightSystem)
+    public EmissarySnapshot emissary;    // killed by foes, and the emissary (EmissarySystem)
     public ElderNote[] elderBook;        // what the elder has heard (ElderBook)
 }
 
