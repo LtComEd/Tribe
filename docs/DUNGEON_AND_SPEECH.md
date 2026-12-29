@@ -177,9 +177,9 @@ every 30 days, never while the village starves.
   switches that off until the fight is over.
 
 **Measured 29 Dec.** Five raids by each foe on two villages of 12 (about
-8 adults; `tools/ZzFights.cs`): 2 to 4 foes came, 2 to 8 people fought and 2 to 5 ran, 0 to 3 were
-hurt, 0 to 1 struck down (bog ghouls most, softened a little afterwards), nobody
-died in 80 raids. Whole second years (`tools/ZzFoes.cs`): cave goblins (7) 3 raids noticed, 1 people
+8 adults; `tools/ZzFights.cs`): 2 to 4 foes came; on average 2 to 8 people fought, 2 to 5 ran, 0.2 to 2.8 were
+hurt and 0 to 1.4 struck down (most by bog ghouls, softened a little afterwards);
+nobody died in 80 raids. Whole second years (`tools/ZzFoes.cs`): cave goblins (7) 3 raids noticed, 1 person
 struck down, 3 foes killed, food at year end 6,650 without and 7,087 with foes; bog ghouls (11)
 3, 1 and 1, food 6,957 and 6,502. Nobody died.
 
