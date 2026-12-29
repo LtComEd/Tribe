@@ -153,15 +153,29 @@ public class WorkBehaviour : IBrainBehaviour
     /// The next planned building lacks something: go and get it (largest lack first).
     /// Walk to the nearest tile with this resource that fits in the hours left
     /// (a Supply task: material for the next building, game for the butchery).
-    public bool TryGatherFor(ResourceType type)
+    /// `far`: building material may lie further off. Getting there and an hour's
+    /// work must still fit the job hours, but the way home may take the evening,
+    /// until gathering.farTripHomeBy (clay 50 tiles away was never fetched, so
+    /// a village had one hut for good).
+    public bool TryGatherFor(ResourceType type, bool far = false)
     {
         if (!Wanted(type)) return false;
         var item  = _a.Sim.Config.GetItem(type);
         var skill = item.hasGatherSkill ? item.parsedGatherSkill : SkillType.Foraging;
         _a.SetState(BrainState.Working);
         return _a.TryWalkToResource(type, _a.Config.gathering.searchRadius,
-                                    at => BrainTask.Gather(at, type, skill), tile => FitsInDay(tile.Position, type),
-                                    (tile, walk) => FitsInDay(walk, tile.Position, type));
+                                    at => BrainTask.Gather(at, type, skill), tile => FitsInDay(tile.Position, type) || (far && FitsUntilEvening(_a.WalkHours(_a.Body.TilePosition, tile.Position), tile.Position, type)),
+                                    (tile, walk) => FitsInDay(walk, tile.Position, type) || (far && FitsUntilEvening(walk, tile.Position, type)));
+    }
+
+    bool FitsUntilEvening(float walkHours, GridPos site, ResourceType resource)
+    {
+        if (walkHours + 1f > _a.JobHoursLeft) return false;
+        float now  = _a.Hour + _a.Sim.Calendar.Minute / (float)GameCalendar.MinutesPerHour;
+        var   drop = DropPoint(resource, site);
+        // The way back is about as long as the way there, if they come from the camp; never shorter than straight.
+        float back = drop != null ? _a.WalkHours(site, drop.position) : 0f;
+        return now + walkHours + 1f + back * 1.2f <= _a.Config.gathering.farTripHomeBy;
     }
 
     // ── Workshops ────────────────────────────────────────────────────────────

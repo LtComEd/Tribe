@@ -129,6 +129,20 @@ namespace TribeGame.Core.Tests
             Assert.That(withAxe, Is.GreaterThan(bare * 1.4f));
         }
 
+        [TestCase(30, false, true)] [TestCase(50, false, false)] [TestCase(50, true, true)] [TestCase(110, true, false)]
+        public void BuildingMaterial_IsFetchedFromFurther_ThanFitsTheJobHours(int tiles, bool far, bool goes)
+        {
+            var sim = Sim().Size(130, 5).AtHour(6).Build();
+            var pile = sim.Construction.PlaceBuilding(BuildingType.MaterialStockpile, new GridPos(1, 1), skipResourceCheck: true);
+            sim.Construction.Complete(pile);
+            sim.Config.Individuals.gathering.searchRadius = 120;
+            GridBuilder.AddResource(sim.Grid, 1 + tiles, 2, ResourceType.Clay, 100f, 0f);
+            var sheet = Sheet().Age(30).Build();
+            sheet.Dexterity = 10; sheet.currentJob = JobType.Carpenter;
+            var work = new WorkBehaviour(new BrainAgent(sheet, new CharacterBody(sheet, sim.Pathfinder, new GridPos(1, 1)), sim));
+            Assert.That(work.TryGatherFor(ResourceType.Clay, far), Is.EqualTo(goes));
+        }
+
         [Test]
         public void AJob_IsWorkedForNineHoursADay()
         {

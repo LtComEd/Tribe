@@ -163,7 +163,7 @@ public class BoardBehaviour
                 bool carrying = _a.Cargo.Get(t.resource) > 0f;
                 if (carrying && (_a.IsLoaded || !_a.Sim.BuildingTasks.StillNeeded(t)) && HaulTo(dest)) return true;
                 if (!_a.Sim.BuildingTasks.StillNeeded(t)) { Done(t); return carrying && HaulTo(dest); }
-                if (_work.TryGatherFor(t.resource)) return true;
+                if (_work.TryGatherFor(t.resource, far: dest == null)) return true;   // for the next building
                 return carrying && HaulTo(dest);   // nothing more in reach: bring what we have
             }
 
@@ -226,7 +226,7 @@ public class BoardBehaviour
                 if (_a.Cargo.Get(ResourceType.Stone) >= need - Cargo.Epsilon)
                     return _a.StartTask(BrainTask.Carve(g.tile, g.deceasedId, 1f), rememberIfUnreachable: false) || Fail(t);
                 if (CollectFrom(_a.Sim.Goods.NearestWith(ResourceType.Stone, _a.Body.TilePosition), ResourceType.Stone)) return true;
-                return _work.TryGatherFor(ResourceType.Stone);
+                return _work.TryGatherFor(ResourceType.Stone, far: true);
             }
 
             case GameTaskKind.Funeral:
@@ -275,7 +275,7 @@ public class BoardBehaviour
             return _work.TryHaul();
         }
         if (CollectFrom(_a.Sim.Goods.NearestWith(t.resource, _a.Body.TilePosition), t.resource)) return true;
-        if (_work.TryGatherFor(t.resource)) return true;
+        if (_work.TryGatherFor(t.resource, far: !site.isConstructed)) return true;
         return carried > 0f && HaulTo(site);
     }
 

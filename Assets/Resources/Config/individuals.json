@@ -60,6 +60,8 @@
     "skillGainPerAction": 0.3,
     "skillToEfficiencyDivisor": 100,
     "searchRadius": 70,
+    "_farTripComment": "Building material may be fetched from so far that the way home takes the evening: back by this hour (24: midnight).",
+    "farTripHomeBy": 24,
     "_unreachableComment": "When no path exists to a resource tile, skip that tile for this many hours. Try at most pathAttemptsPerDecision tiles per decision.",
     "unreachableMemoryHours": 24,
     "pathAttemptsPerDecision": 3,

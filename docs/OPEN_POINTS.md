@@ -379,6 +379,12 @@ purpose, but nothing uses them yet.
 - To come: a healer (`JobType.Healer` and `SkillType.Medicine` exist, unused),
   herbs, bed rest, care by the family, wounds that differ or leave a mark.
 
+**Clay far away** (from the user's game, 29 Dec 2026)
+- Huts need clay, which lies only along coasts. Up to about 85 tiles on foot it
+  is fetched in one long day; beyond `searchRadius` (70 straight) a village
+  gets no hut. In 30 generated maps the nearest was 15 to 40 tiles off, in the
+  user's game 50. The start site doesn't look for clay.
+
 **Food chain**
 - No kitchen yet: meals are cooked and baked in huts only (raw meat, wheat).
   A kitchen building to prepare meals is planned.
