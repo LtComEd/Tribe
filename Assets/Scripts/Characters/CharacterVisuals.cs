@@ -43,6 +43,7 @@ public class CharacterVisuals : MonoBehaviour
 
         character.NeedsChanged       += Refresh;
         character.Body.FacingChanged += OnFacingChanged;
+        _sprite.flipX = character.Body.FacingLeft;     // a loaded game
         Refresh();
     }
 

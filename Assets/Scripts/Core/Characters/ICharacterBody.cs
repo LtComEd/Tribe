@@ -31,6 +31,7 @@ public interface ICharacterBody
     void PlaceAt(float worldX, float worldY);
 
     event Action<bool> FacingChanged;
+    bool FacingLeft { get; }
 
     /// Start walking to a tile (already there counts as arrived at once).
     /// Returns false if there is no path.
