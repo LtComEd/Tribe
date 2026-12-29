@@ -40,6 +40,8 @@ public class CharacterBody : ICharacterBody
 
     public void PlaceAt(float worldX, float worldY) { Follower.SetPosition(worldX, worldY); }
 
+    public bool FacingLeft { get { return Follower.FacingLeft; } }
+
     public event Action<bool> FacingChanged
     {
         add    { Follower.FacingChanged += value; }
