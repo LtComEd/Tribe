@@ -80,6 +80,7 @@ environments in Tests/).
 |       | `HerdSystem`                        | herds of game wander                           |
 |       | `DungeonSystem`                     | places the entrances (first hour); from day 150 on, the active foe's signs |
 |       | `FightSystem`                       | does the active foe dare to attack? (its minute steps run in `Tick`, after the people's) |
+|       | `TroubleWatch`                      | once a day: what the village can't get done, and why |
 |       | `StockHistory`                      | a reading for the stock graph, every few hours |
 |       | `SimulationMonitor`                 | last: looks for strange behaviour (reads only) |
 | Day   | `Tribe`                             | birthdays (each on their own `birthDayOfYear`: a year older), deaths of old age (the day `lifespanYears` runs out), healing, pregnancy and births, then conception |
@@ -932,6 +933,13 @@ Fighting, Fleeing or Unconscious) until `LeaveFight`. The foes' walk is a
 `PathFollower` like the people's. Dice and fear are pure (`FightRules`). The
 view slows time while the village fights (`SimulationManager.IsSlowed`); the
 simulation doesn't know.
+
+`TroubleWatch` compares once a day what is held up (material, sites, ripe
+wheat, work nobody can do) with the day before. Without progress for some days
+it finds the reason and writes it into the chronicle (`trouble.*`); failed
+orders of the player at once. `SpeechSystem` lets whoever is concerned say so,
+so it reaches the elder's book, and the elder's screen lists `Known`. It changes
+nothing in the game. `SimulationMonitor` looks for faults of the program instead.
 
 ## Saving and loading
 

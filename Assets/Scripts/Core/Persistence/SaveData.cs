@@ -23,7 +23,8 @@ public class SaveGame
     /// 10: dying land (`dungeon.blights`) and what the elder has heard (`elderBook`).
     /// 11: foes seen near the village (`dungeon.lurkers`, `sightings`) and part-healed health (`healing`).
     /// 12: raids and fights (`fights`), battle experience, when the next raid comes (`nextRaidHour`).
-    public const int CurrentFormatVersion = 12;
+    /// 13: what the village can't get done (`troubles`).
+    public const int CurrentFormatVersion = 13;
 
     public int    formatVersion = CurrentFormatVersion;
     public string savedAtUtc;            // ISO 8601
@@ -50,6 +51,7 @@ public class SaveGame
     public StockSample[] stockHistory;   // readings for the stock graph
     public Zone[] zones;                 // the player's zones (ZoneMap)
     public DungeonSnapshot dungeon;      // entrances and their foes (DungeonSystem)
+    public Trouble[] troubles;           // what is held up (TroubleWatch)
     public FightSnapshot fights;         // foes on the map and who fights them (FightSystem)
     public ElderNote[] elderBook;        // what the elder has heard (ElderBook)
 }

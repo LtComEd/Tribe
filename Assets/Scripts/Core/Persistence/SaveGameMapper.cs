@@ -50,6 +50,7 @@ public static class SaveGameMapper
             zones             = ctx.Zones.Capture(),
             dungeon           = ctx.Dungeon.Capture(),
             fights            = ctx.Fights.Capture(),
+            troubles          = ctx.Troubles.Capture(),
             elderBook         = ctx.ElderBook.Capture(),
         };
         save.summary = new SaveSummary
@@ -242,13 +243,14 @@ public static class SaveGameMapper
         ctx.Zones.Restore(save.zones);
         ctx.Dungeon.Restore(save.dungeon);
         ctx.Fights.Restore(save.fights);
+        ctx.Troubles.Restore(save.troubles);
         ctx.ElderBook.Restore(save.elderBook);
         return ctx;
     }
 
     static void Validate(SaveGame save)
     {
-        if (save.calendar == null || save.world == null || save.tribe == null || save.dungeon == null || save.fights == null || save.elderBook == null || string.IsNullOrEmpty(save.randomState))
+        if (save.calendar == null || save.world == null || save.tribe == null || save.dungeon == null || save.fights == null || save.troubles == null || save.elderBook == null || string.IsNullOrEmpty(save.randomState))
             throw new SaveFormatException("The save file is incomplete.");
         if (save.world.width <= 0 || save.world.height <= 0)
             throw new SaveFormatException("The save file has no world.");

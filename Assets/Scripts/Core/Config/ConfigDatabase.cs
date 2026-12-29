@@ -264,6 +264,12 @@ public class ConfigDatabase
             cfg.farming = new FarmingConfig { growDays = 90, sowingMonths = new[] { 3, 4, 8, 9 }, frostMonth = 12, frostLoss = 0.5f, seedPerField = 60,
                                               wheatPerHarvest = 1125, peoplePerField = 5, grainStorageDays = 180 };
         }
+        if (cfg.troubles == null) { cfg.troubles = new TroublesConfig(); _problems.Add("individuals.json: troubles section missing — using defaults."); }
+        cfg.troubles.hour       = MathUtil.Clamp(cfg.troubles.hour, 0, 23);
+        cfg.troubles.waitDays   = AtLeast(cfg.troubles.waitDays, 1, "individuals.json: troubles.waitDays");
+        cfg.troubles.slowDays   = AtLeast(cfg.troubles.slowDays, 1, "individuals.json: troubles.slowDays");
+        cfg.troubles.remindDays = AtLeast(cfg.troubles.remindDays, 1, "individuals.json: troubles.remindDays");
+        cfg.troubles.orderDays  = AtLeast(cfg.troubles.orderDays, 1, "individuals.json: troubles.orderDays");
         if (cfg.monitor == null)
         {
             _problems.Add("individuals.json: monitor section missing — using defaults.");

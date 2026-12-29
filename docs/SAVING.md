@@ -169,3 +169,4 @@ are then refused with a clear message, as are saves from newer versions.
 | 10 | `dungeon.blights` (dying land) and `elderBook` (what the elder has heard); plants may be `DeadBush` | `Upgrade9To10`: both empty |
 | 11 | `dungeon.lurkers` and `dungeon.sightings` (foes seen near the village), `healing` (part of a health point) | `Upgrade10To11`: none seen; 0 is right |
 | 12 | `fights` (foes on the map, raids, who takes part), `battleExperience`, `nextRaidHour` of an entrance | `Upgrade11To12`: no fight; 0 and -1 (not planned) are right |
+| 13 | `troubles` (what is held up, since when, when it was told) | `Upgrade12To13`: none known yet |

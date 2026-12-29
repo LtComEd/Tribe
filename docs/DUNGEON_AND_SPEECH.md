@@ -210,6 +210,23 @@ last and what it looked like to them; never a name.
 It is saved with the game. Nothing in the simulation reads it, so speech still
 changes nothing (tested).
 
+Over "Food and work" stands **what we can't get done now** (`TroubleWatch`, the
+user, 29 Dec: "missing resources and unfulfillable jobs should generate speech
+and land in the elder screen"), with the reason, for how long, and a "Show"
+button that takes the camera there:
+
+| Held up | Reasons it tells |
+|---|---|
+| material for a building, game for the butchery | none on this land, too far, no way there, nobody has the job, nobody got round to it |
+| a site that has its material | no carpenter, trees in the way, nobody got round to it |
+| ripe wheat | grain store full, too few hands |
+| work (butchery, sowing, burials, gravestones, little ones) | nobody has the job |
+| an order of the player | no way there, nobody had the time |
+
+It is told after 3 days without progress (10 if somebody could have done it), a
+failed order at once, and again every 20 days. Whoever is concerned says it
+aloud within the hour, or when awake; others bring it up at most every 5 days.
+
 ## Speech
 
 148 lines and 65 answers with 35 sets of interchangeable pieces. A line has

@@ -31,7 +31,11 @@ public static class SaveMigrations
         { 9, Upgrade9To10 },
         { 10, Upgrade10To11 },
         { 11, Upgrade11To12 },
+        { 12, Upgrade12To13 },
     };
+
+    // 12 → 13: hold-ups are noticed. None is known yet; the next days find them.
+    static void Upgrade12To13(SaveGame save) { save.troubles = new Trouble[0]; }
 
     // 11 → 12: foes attack. Nobody has fought yet (experience 0 is right), and
     // the next attack isn't planned.

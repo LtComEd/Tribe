@@ -70,6 +70,8 @@ public class SimulationContext
     public DungeonSystem       Dungeon      { get; private set; }
     /// Raids by those foes, and who stands against them.
     public FightSystem         Fights       { get; private set; }
+    /// What the village can't get done, and why.
+    public TroubleWatch        Troubles     { get; private set; }
     /// What the elder has heard people say. Written by SpeechSystem, read only by the view.
     public ElderBook           ElderBook    { get; private set; }
 
@@ -129,6 +131,7 @@ public class SimulationContext
         Water        = new WaterSystem(this);
         Dungeon      = new DungeonSystem(this);
         Fights       = new FightSystem(this);
+        Troubles     = new TroubleWatch(this);
         ElderBook    = new ElderBook(config.Speech.elder);
         Monitor      = new SimulationMonitor(this);   // only reads; reports to Diagnostics
 
@@ -146,6 +149,7 @@ public class SimulationContext
         Hook(ClockStep.Hour, Herds,         Herds.OnHour);        // game wanders
         Hook(ClockStep.Hour, Dungeon,       Dungeon.OnHour);      // the foes' signs: after everyone has gone to bed or got up
         Hook(ClockStep.Hour, Fights,        Fights.OnHour);       // does a foe dare to attack?
+        Hook(ClockStep.Hour, Troubles,      Troubles.OnHour);     // once a day: what is held up
         Hook(ClockStep.Hour, Stocks,        Stocks.OnHour);       // readings for the stock graph
         Hook(ClockStep.Hour, Monitor,       Monitor.OnHour);      // last: look for strange behaviour
         Hook(ClockStep.Day,  Tribe,         Tribe.OnDay);

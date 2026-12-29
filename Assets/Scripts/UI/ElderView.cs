@@ -6,7 +6,8 @@ using UnityEngine;
 /// subject (ElderBook, speech.json "elder"): rumours, strange things, food,
 /// the people. Opened with the "Elder" button in the top bar, which counts
 /// what is new since it was last open. Time goes on while it is open. Over
-/// "Strange things" stand pictures of the foes people have seen.
+/// "Strange things" stand pictures of the foes people have seen, over "Food
+/// and work" what the village can't get done now (TroubleWatch).
 ///
 /// Creates itself when the game starts, so scenes need no change. It only
 /// shows; what is collected is decided in Core.
@@ -106,6 +107,34 @@ public class ElderView : MonoBehaviour
         y = bottom + gap;
     }
 
+    /// What is held up now, the latest first; "Show" takes the camera there.
+    void DrawStuck(float x, ref float y, float width)
+    {
+        var stuck = _ctx.Troubles.Known;
+        if (stuck.Count == 0) return;
+        const int Most = 4;
+        float show = Hud.Width("Show", Hud.Button) + 10f, b = Hud.S(18f), gap = Hud.S(4f);
+        Hud.Line(x, ref y, width, "What we can't get done now", _head);
+        for (int i = 0; i < stuck.Count && i < Most; i++)
+        {
+            var t = stuck[i];
+            long days = (_ctx.Calendar.TotalHours - t.since) / GameCalendar.HoursPerDay;
+            string text = _ctx.Troubles.Describe(t) + (days > 0 ? "  (for " + days + (days == 1 ? " day)" : " days)") : "");
+            float top = y, room = width - show - 2f * gap;
+            Hud.Line(x, ref y, room, text, Hud.Bright);
+            if (t.hasTile && GUI.Button(new Rect(x + width - show, top, show, b), "Show", Hud.Button))
+            {
+                var world = FindFirstObjectByType<WorldRenderer>();
+                if (world != null) { world.StopFollowing(); world.JumpToTile(t.tile.ToVector2Int()); }
+                Toggle();
+                return;
+            }
+            y = Mathf.Max(y, top + b) + gap;
+        }
+        if (stuck.Count > Most) Hud.Line(x, ref y, width, "and " + (stuck.Count - Most) + " more", Hud.Small);
+        y += Hud.S(8f);
+    }
+
     void Draw()
     {
         float w = Mathf.Min(Hud.S(Width), Screen.width - 20f), h = Mathf.Min(Hud.S(Height), Screen.height - Hud.Top - 10f);
@@ -135,6 +164,8 @@ public class ElderView : MonoBehaviour
 
         float left = x + tabs + pad;
         if (System.Array.IndexOf(subjects[_subject].topics, "sighting") >= 0) DrawSeen(left, ref y, _rect.xMax - pad - left);
+        if (System.Array.IndexOf(subjects[_subject].topics, "want") >= 0) DrawStuck(left, ref y, _rect.xMax - pad - left);
+        if (!_open) return;      // "Show" closed it
         GUILayout.BeginArea(new Rect(left, y, _rect.xMax - pad - left, _rect.yMax - pad - y));
         _scroll = GUILayout.BeginScrollView(_scroll);
         var notes = _ctx.ElderBook.About(subjects[_subject]);

@@ -74,7 +74,8 @@ public class SpeechBook
     const int MaxDepth = 6;
 
     /// The words SpeechSystem may know about a speaker (besides those of events).
-    public static readonly string[] SpeakerWords = { "partner", "childname", "listener", "goods", "site", "rumour", "direction" };
+    public static readonly string[] SpeakerWords = { "partner", "childname", "listener", "goods", "site", "rumour", "direction",
+        "trouble.goods", "trouble.building", "trouble.work", "trouble.job", "trouble.direction", "trouble.who" };
 
     readonly SpeechConfig _cfg;
     readonly Dictionary<string, string[]> _fragments = new Dictionary<string, string[]>();

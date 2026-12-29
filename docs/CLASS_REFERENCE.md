@@ -621,6 +621,12 @@ experience), `FearRating`, `IsFit`, `Numbers` (how many foes come).
 The saved state. `FightsConfig`, `WeaponConfig`, `AttackConfig`: their part of
 dungeon.json.
 
+### `TroubleWatch`, `Trouble`, `TroubleKind`, `TroubleWhy` (Core/Simulation)
+What the village can't get done. `Known` (told, latest first), `Look()` (once a
+day by the clock), `Describe(trouble)`, `Find(key)`, `Capture`, `Restore`.
+A new kind needs: finding it, `Explain`, `Describe`, `OverText`, and lines with
+topic `want` in speech.json (`TroubleWatchTests.EveryHoldUp_HasWordsForThePeople`).
+
 ## Core / Speech
 
 ### `SpeechBook`, `SpeechFacts` (pure)

@@ -26,6 +26,7 @@ namespace TribeGame.Core.Tests
             System.Console.WriteLine("start");   // NUnit 2.6 prefixes a test's first line with "."
             var sim = Sim().Size(MapSize, MapSize).Random(new SeededRandom(seed)).AtHour(6).Build();
             new WorldGenerationAlgorithm(new WorldGenSettings(), new PerlinNoise(seed), seed, null).GenerateAll(sim.Grid);
+            Config.Individuals.troubles.waitDays = 100000;    // telling what is held up only fills the chronicle
             var start = sim.Planner.ChooseStart();
             sim.Tribe.Settle(start, 12, Config.Individuals.generation.parsedStartingStock);
             sim.AdvanceHours(Days * GameCalendar.HoursPerDay);
@@ -40,12 +41,14 @@ namespace TribeGame.Core.Tests
             save.dungeon = null;
             save.elderBook = null;
             save.fights = null;
+            save.troubles = null;
             save.formatVersion = save.summary.formatVersion = 8;
             string json8 = new TestJsonSerializer().ToJson(save).Replace(",\"dungeon\":null", "").Replace("\"dungeon\":null,", "")
                 .Replace(",\"elderBook\":null", "").Replace("\"elderBook\":null,", "")
                 .Replace(",\"healing\":0", "").Replace("\"healing\":0,", "")
                 .Replace(",\"fights\":null", "").Replace("\"fights\":null,", "")
-                .Replace(",\"battleExperience\":0", "").Replace("\"battleExperience\":0,", "");
+                .Replace(",\"battleExperience\":0", "").Replace("\"battleExperience\":0,", "")
+                .Replace(",\"troubles\":null", "").Replace("\"troubles\":null,", "");
             System.Console.WriteLine("Q seed " + seed + " start " + start + " hash " + Hash(json) + " len " + json.Length
                 + " format8 " + Hash(json8) + " len " + json8.Length
                 + " alive " + sim.Tribe.Members.Count(m => m.IsAlive)

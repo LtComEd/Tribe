@@ -31,6 +31,8 @@ within each section. Keep this file current: remove items when they are done.
   - The camera starts on the settlement, pans, and stops at the map's edge.
   - Markers and characters stand on their tiles (marker pivot 0.2 from the
     bottom); characters are drawn above markers.
+  - What we can't get done (29 Dec): the list over "Food and work" on the
+    elder's screen, and its "Show" button moves the camera and closes the screen.
   - The first fights and the developer menu (29 Dec): see
     `DUNGEON_AND_SPEECH.md`, "To check in Unity".
   - The settlers' pictures (29 Dec): right size beside huts and trees, they

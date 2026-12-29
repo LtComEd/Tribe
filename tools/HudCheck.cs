@@ -35,6 +35,9 @@ public static class HudCheck{
   var snap=ctx.Dungeon.Capture();var sighted=new List<FoeSighting>();
   foreach(var e in ctx.Dungeon.Entrances.Take(3))for(int n=0;n<2;n++)sighted.Add(new FoeSighting{hour=1,date="x",type=(int)e.type,tile=new GridPos(1,1),seer="Jorunn",text=e.config.signs.First(z=>z.parsedKind==SignKind.Sighting).texts.OrderByDescending(z=>z.Length).First()});
   snap.sightings=sighted.ToArray();ctx.Dungeon.Restore(snap);
+  // Every kind of hold-up, with every reason: the longest texts.
+  var stuck=new List<Trouble>();foreach(TroubleKind k in Enum.GetValues(typeof(TroubleKind)))foreach(TroubleWhy w in Enum.GetValues(typeof(TroubleWhy)))stuck.Add(new Trouble{key="x"+k+w,kind=(int)k,why=(int)w,hasResource=true,resource=(int)ResourceType.WildGame,building=(int)BuildingType.MaterialStockpile,work="do the work at the building material stockpile",job="carpenter",told=1+(int)w,hasTile=true,tile=new GridPos(190,190),direction="to the north-west"});
+  ctx.Troubles.Restore(stuck.ToArray());
   var sim=new SimulationManager();SimulationManager.Instance=sim;var save=new SaveGameManager();SaveGameManager.Instance=save;var tribe=new TribeManager();TribeManager.Instance=tribe;
   foreach(var c in ctx.Tribe.Members)tribe.Characters.Add(new CharacterController2D{C=c});
   Fake.Component=(c,t)=>c is CharacterController2D&&t==typeof(BrainController)?new BrainController{C=((CharacterController2D)c).C}:null;
@@ -55,7 +58,7 @@ public static class HudCheck{
    Press(zones,"Zones");
    foreach(ZoneLayer l in Enum.GetValues(typeof(ZoneLayer))){typeof(ZoneTool).GetProperty("Layer").SetValue(zones,l,null);foreach(ZoneTool.Mode m in Enum.GetValues(typeof(ZoneTool.Mode))){typeof(ZoneTool).GetProperty("Current").SetValue(zones,m,null);Frame("zones",pic&&l==ZoneLayer.Building&&m==ZoneTool.Mode.Forbid);if(pic&&l==ZoneLayer.Building&&m==ZoneTool.Mode.Forbid)File.Copy("/tmp/pv/hud_zones_"+Screen.width+".tsv","/tmp/pv/hud_zoning_"+Screen.width+".tsv",true);}}
    Press(zones,"Close");Press(speech,"Close");
-   Press(elder,"Elder*");for(int i=0;i<ctx.ElderBook.Subjects.Count;i++){Set(elder,"_subject",i);Frame("elder"+i,pic&&i<2);}Press(elder,"Close");
+   Press(elder,"Elder*");for(int i=0;i<ctx.ElderBook.Subjects.Count;i++){Set(elder,"_subject",i);Frame("elder"+i,pic&&i<3);}Press(elder,"Close");
    diag.visible=true;Frame("diagnostics",pic);Set(diag,"_showOpen",false);Set(diag,"_showInfo",true);Frame("diagnostics2",false);Set(diag,"_showOpen",true);diag.visible=false;
    save.Works=false;Press(exit,"Exit");if(!sim.isPaused)Fake.Problem("not paused");Press(exit,"Save and quit");if(Fake.Quit)Fake.Problem("quit although saving failed");Frame("exit",pic);Press(exit,"Keep playing");if(sim.isPaused)Fake.Problem("still paused");
    // The developer menu and a fight

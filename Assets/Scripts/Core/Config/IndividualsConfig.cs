@@ -33,6 +33,7 @@ public class IndividualsConfig
     public CalendarConfig calendar;
     public WaterConfig water;
     public MonitorConfig monitor;
+    public TroublesConfig troubles;
 }
 
 /// Graves, gravestones and funerals (BurialSystem).
