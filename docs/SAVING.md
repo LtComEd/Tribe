@@ -167,3 +167,4 @@ are then refused with a clear message, as are saves from newer versions.
 | 8 | The event log as structured entries (`log`: LogEntry with time, category, code, ids, tile, text) instead of text lines (`eventLog`) | `Upgrade7To8`: each "[date] text" line becomes an entry with that date and text, category General |
 | 9 | `dungeon`: entrances with their foes' state, thefts and traces (`DungeonSnapshot`) | `Upgrade8To9`: marked as not placed; `DungeonSystem` works the entrances out on the next hour, at the same places as before |
 | 10 | `dungeon.blights` (dying land) and `elderBook` (what the elder has heard); plants may be `DeadBush` | `Upgrade9To10`: both empty |
+| 11 | `dungeon.lurkers` and `dungeon.sightings` (foes seen near the village), `healing` (part of a health point) | `Upgrade10To11`: none seen; 0 is right |

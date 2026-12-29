@@ -115,7 +115,7 @@ public class DungeonSystem
                     l.seenAt = NowMinutes;
                     _sightings.Add(new FoeSighting { hour = Now, date = _ctx.Calendar.GetDateString(), type = l.type, tile = l.tile, seer = seer.Sheet.firstName, text = l.text });
                     if (_sightings.Count > SightingsKept) _sightings.RemoveAt(0);
-                    Tell("sign.sighting", seer, About.Creature(seer.Id).At(l.tile), seer.Sheet.FullName + " saw " + l.text + ". Then it was gone.");
+                    Tell("sign.sighting", seer, About.Creature(seer.Id).At(l.tile), seer.Sheet.FullName + " saw " + l.text + ", at the edge of the village.");
                 }
                 else if (NowMinutes - l.since >= Foes.lurkMinutes) _lurkers.RemoveAt(i);   // nobody ever knew
                 continue;
@@ -217,7 +217,7 @@ public class DungeonSystem
         float quiet = MathUtil.Lerp(Foes.quietDaysFirst, Foes.quietDaysLast, Boldness(e)) * _ctx.Random.Range(0.6f, 1.4f);
         int hour = e.nextKind == (int)SignKind.Herds
             ? _ctx.Random.Range(8, 18)                                                              // by day, when it can be seen
-            : e.nextKind == (int)SignKind.Watched || e.nextKind == (int)SignKind.Sighting
+            : AtDusk(e.nextKind)
             ? _ctx.Random.Range(Foes.duskFrom, Foes.duskTo + 1)                                     // at dusk, people still up
             : (Foes.nightFrom + _ctx.Random.Range(0, NightHours + 1)) % GameCalendar.HoursPerDay;
         long at = Now + Math.Max(1L, (long)Math.Round(quiet)) * GameCalendar.HoursPerDay;
@@ -227,6 +227,8 @@ public class DungeonSystem
     /// A foe shows itself only once it has grown a little bold.
     bool Dares(DungeonEntrance e, SignKind kind) { return kind != SignKind.Sighting || e.signs >= Foes.sightingsAfter; }
 
+    static bool AtDusk(int kind) { return kind == (int)SignKind.Watched || kind == (int)SignKind.Sighting; }
+
     int NightHours { get { return (Foes.nightTo - Foes.nightFrom + GameCalendar.HoursPerDay) % GameCalendar.HoursPerDay; } }
 
     /// The planned sign, or another of the foe's if that one can't be given now.
@@ -234,6 +236,8 @@ public class DungeonSystem
     {
         var order = new List<SignConfig>();
         foreach (var s in e.config.signs) if ((int)s.parsedKind == e.nextKind && Dares(e, s.parsedKind)) order.Add(s);
+        if (AtDusk(e.nextKind))     // the other one that fits the hour
+            foreach (var s in e.config.signs) if (!order.Contains(s) && AtDusk((int)s.parsedKind) && Dares(e, s.parsedKind)) order.Add(s);
         foreach (var s in e.config.signs) if (!order.Contains(s) && Dares(e, s.parsedKind)) order.Add(s);
         foreach (var s in order)
         {
@@ -349,6 +353,7 @@ public class DungeonSystem
 
         var asleep = new List<Character>();
         foreach (var c in _ctx.Tribe.Members) if (SensoryWorld.IsAsleep(c)) asleep.Add(c);
+        if (asleep.Count == 0) return false;      // meant for sleepers
 
         // Never alarming: one frightened shout would wake the whole camp each time.
         string code = "sign.noise", felt = " heard ";

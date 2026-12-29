@@ -272,6 +272,8 @@ objects on one tile sort in no fixed order.
 - Real character art in place of the circles (facing, carrying, babies).
 - Dual-grid road edges and road kinds (path, dirt, gravel, paved).
 - Season tints; the fog tiles are still square.
+- Foes: `FoeArt.cs` holds first pictures, one per kind, of our own design
+  (`tools/FoePic.cs` renders them).
 - Dungeon entrances: `EntranceArt.cs` holds first pictures (see
   `docs/DUNGEON_AND_SPEECH.md`). Check them against this guide.
 - Moving the settings from the Inspector to `Config/graphics.json`.

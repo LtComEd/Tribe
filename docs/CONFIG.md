@@ -25,7 +25,7 @@ One entry per species (only `human` for now).
 | `inheritance` | `statVariance` (±, per stat), `traitVariance` (±, per personality trait) | `CharacterSheet.InheritStats` |
 | `needsDecay` | `hunger`, `hungerChild`, `restIdle` (3), `restMoving` (6; neither while asleep), `social`, `staminaRecoverIdle`, `staminaDrainMoving` | `NeedsRules.ApplyHour` |
 | `damage` | `starvationPerHour`, `exhaustionPerHour` (HP lost while hunger or rest is 0) | `NeedsRules.ApplyHour` |
-| `dailyHealing` | `amount`, `minHunger`, `minRest` | `LifecycleRules.ApplyDailyHealing` |
+| `dailyHealing` | `sharePerWeek` (0.1: a tenth of full health in 7 days), `minHunger`, `minRest` | `LifecycleRules.ApplyDailyHealing` |
 | `reproduction` | `pregnancyDays`, `childbirthDeathRisk`, `childbirthRiskPerConMod`, `newbornHunger`, `birthCryLoudness`, `femaleFertileAge {min,max}`, `femalePeakAge {min,max}` (19–35; main fertile years), `offPeakFactor` (¼ of the chance outside them), `maleFertileAge {min,max}`, `conceptionChancePerDay` (0.0005: about 2.5 children per couple), `conceptionChancePerConMod`, `postpartumDays`, `pregnancyHungerMultiplier` | `LifecycleRules`, `FamilyRules`, `Tribe` (births) |
 | `aging` | `statChangePerStep`, `elderStepEveryYears`, `lifeExpectancy` (72), `lifespanSpread` ({-10, +20}) | `CharacterSheet.ApplyAgingEffects`; `LifecycleRules.Lifespan`: each person's lifespan, triangular between 62 and 92, most likely 72; they die of old age on that day |
 | `senses` | `hearingRange`, `smellSensitivity`, `perceptionPerWisMod`, `comfortMinC`, `comfortMaxC` | `WakeRules` |
@@ -360,6 +360,8 @@ Only for show: nothing here changes the game. More about it:
 | `Herds` | game within 7 tiles of one spot runs from the camp, by day | a whole sentence |
 | `Trace` | something left near a building until found | after "finds" |
 | `Blight` | trees and bushes die in an area, over some days | a whole sentence |
+| `Watched` | someone alone out of doors at dusk feels eyes on them | a whole sentence |
+| `Sighting` | the foe stands near the village at dusk and is seen | after "saw"; what it looks like, never its name |
 
 `foes`, the same for all:
 
@@ -384,6 +386,13 @@ Only for show: nothing here changes the game. More about it:
   least `blightLeastPlants` (6) live. For `blightDays` (8) each plant there
   dies with `blightDailyDeath` (0.25) a day: about 9 in 10 in the end.
   `blightSeenTiles` (4): seen from so near its edge.
+- `duskFrom` (17), `duskTo` (21): hours for `Watched` and `Sighting`.
+  `aloneTiles` (6): nobody else awake so near.
+- `sightingsAfter` (3): signs before a foe shows itself. `lurkTilesFirst` (10),
+  `lurkTilesLast` (5): how far from a building it stands; `sightTiles` (12):
+  seen from so far; `lurkMinutes` (240): unseen it goes; `stareMinutes` (180):
+  seen it stays; `shyOfPeople` (3): someone so near drives it off;
+  `retreatSteps` (15), `retreatStepMinutes` (4): how it walks away.
 - `safetyLoss` (10): Safety it costs whoever notices.
 
 Where the entrances stand is saved (since format 9): changing their places

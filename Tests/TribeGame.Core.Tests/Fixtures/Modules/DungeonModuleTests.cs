@@ -330,5 +330,22 @@ namespace TribeGame.Core.Tests
             Assert.That(_env.Dungeon.Lurkers.Count, Is.EqualTo(1));
             Assert.That(_env.Sim.Calendar.Hour, Is.InRange(_env.Foes.duskFrom, _env.Foes.duskTo + 1));
         }
+
+        [Test]
+        public void WithNobodyAlone_TheFoeShowsItselfInstead()
+        {
+            _env.Active.config.signs = new[]
+            {
+                new SignConfig { kind = "Smell", parsedKind = SignKind.Smell, texts = new[] { "a smell" } },
+                new SignConfig { kind = "Watched", parsedKind = SignKind.Watched, texts = new[] { "Eyes." } },
+                new SignConfig { kind = "Sighting", parsedKind = SignKind.Sighting, texts = new[] { "a shape" } },
+            };
+            _env.Foes.sightingsAfter = 0;
+            _env.Active.nextKind = (int)SignKind.Watched;
+            _env.Active.nextSignHour = _env.Sim.Calendar.TotalHours + 1;
+            _env.Hours(1);
+            Assert.That(_env.Active.lastKind, Is.EqualTo((int)SignKind.Sighting));
+            Assert.That(_env.Give(SignKind.Noise, "steps"), Is.False, "nobody sleeps");
+        }
     }
 }

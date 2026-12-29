@@ -7,8 +7,9 @@ claude.ai project.
 
 **Status (28 Dec):** entrances are part of the game and saved; the first foes
 give signs; people talk about them; the elder's screen collects the talk (save
-format 10). Speech works in Unity (the user, 28 Dec). Foes, dying land and the
-elder's screen: **not yet run in Unity**.
+format 11); foes watch the village and are seen (29 Dec). Speech works in Unity
+(the user, 28 Dec). Foes, their pictures, dying land and the elder's screen:
+**not yet run in Unity**.
 
 **Fixed in the second delivery:** the Talk button and panel lay on the tribe
 list and let clicks through to the map; the two config files bypassed
@@ -29,6 +30,8 @@ that speech changes nothing (now
 | `Core/Speech/SpeechSystem.cs` | Who speaks, facts about them, answers, the talk log |
 | `Core/Speech/ElderBook.cs` | What the elder has heard, by subject; saved |
 | `UI/ElderView.cs` | The elder's screen |
+| `World/FoeArt.cs` | Painter: the eight foes, 64 × 72 px |
+| `World/FoeView.cs` | Shows seen foes on the map; `FoePictures` keeps the pictures |
 | `World/EntranceArt.cs` | Painter: 8 kinds × 4 variants, on `ObjectArt.Canvas` |
 | `World/DungeonEntranceViews.cs` | Shows them, at `WorldRenderer.objectSortingOrder` |
 | `UI/SpeechView.cs` | Bubbles, "Talk" panel, `Logs/talk.log`; creates itself |
@@ -57,8 +60,8 @@ than the 64 × 96 px objects. Colours outside the ART_STYLE palette: marble
 
 Harm without a fight (the user, 28 Dec 2026). **Only one entrance is active at
 first**: the one people whisper about first, 35-90 tiles from the camp (another
-may be nearer by chance). So a map has one kind of foe. Each foe has three
-or four kinds of sign that fit its place; theft is only one of several.
+may be nearer by chance). So a map has one kind of foe. Each foe has four
+to six kinds of sign that fit its place; theft is only one of several.
 
 | Place | Foe | Signs |
 |---|---|---|
@@ -84,6 +87,16 @@ or four kinds of sign that fit its place; theft is only one of several.
   about 9 in 10 trees and bushes die within 8 days. Dead trees still give some
   dry wood; withered bushes give nothing and crumble after a year. The village
   knows once someone awake comes near.
+- **Being watched** (gate, tree, ruins, circle, well, crypt): at dusk (17-21 h)
+  someone awake, out of doors, with nobody else within 6 tiles, feels eyes on
+  them. If nobody is alone, the foe shows itself instead.
+- **Sightings** (all foes), at dusk, only after three other signs: the foe
+  stands 10 tiles from a building, later 5. The first person awake within 12
+  tiles sees it, and **only then the map shows it**. It stares for 3 hours, or
+  goes at once if someone comes within 3 tiles, walks up to 15 tiles towards its
+  entrance and is gone. Unseen, it leaves after 4 hours and nobody ever knows.
+  A game hour is a second, so a faint picture stays for a day where it was seen.
+- Noticing any sign costs 10 Safety. Nobody runs or fights yet.
 - A noise, smell or cold that wakes nobody isn't in the chronicle; nor is a
   herd that ran unseen. Disturbances are never alarming: no shouting.
 - The chronicle (category Strange, codes `sign.*`) never names the foe. The
@@ -113,6 +126,16 @@ food was lean.
 "Near" is within 45 tiles. At that pace a wood shrinks noticeably over the
 years; nothing stops it yet.
 
+**Watched and seen, measured 29 Dec** (same tool): nobody died.
+
+| Foe | Felt watched | Sightings | Remarks to the elder | Food at year end, without → with foes |
+|---|---|---|---|---|
+| cave goblins (7) | not theirs | 6, all seen | 74 | 6,650 → 6,158 |
+| bog ghouls (11) | once | 2, both seen | 47 | 6,957 → 6,997 |
+
+(The goblins' run was made just before the last change, that a foe shows
+itself when nobody is alone; goblins don't watch, so it doesn't concern them.)
+
 ## The elder's screen
 
 The user, 28 Dec: a screen for the elder where rumours and speech about other
@@ -125,12 +148,15 @@ often the very same was said. Only what was said aloud gets there, also when
 no bubble was in view. In the test years the elder heard 47 and 49 remarks
 about strange things, of about 800 lines.
 
+Over "Strange things" stand pictures of the foes people saw, with who saw each
+last and what it looked like to them; never a name.
+
 It is saved with the game. Nothing in the simulation reads it, so speech still
 changes nothing (tested).
 
 ## Speech
 
-134 lines and 58 answers with 35 sets of interchangeable pieces. A line has
+148 lines and 65 answers with 35 sets of interchangeable pieces. A line has
 conditions (`when`) and is likelier the more it asks for: needs, health,
 mood, age, character, job, current task, family, season, time of day, recent
 chronicle events, rumours. Each person believes or doubts a rumour by
@@ -147,7 +173,7 @@ pause, 10 / 10 with it.
 speak of it in its own words ("Brigit found a wreath gone to dust. Right by our
 doors!"), the finder differently from the others. For 15 days believers blame
 one of the whispered places, often a wrong one, and doubters laugh. Topics:
-`theft`, `night`, `herds`, `trace`, `blight`; `doubt` for the doubters.
+`theft`, `night`, `herds`, `trace`, `blight`, `watched`, `sighting`; `doubt` for the doubters.
 
 Speech only watches: it reads the simulation, has its own `SeededRandom` and
 its own unsaved log (the elder's book apart).
@@ -155,8 +181,8 @@ its own unsaved log (the elder's book apart).
 ## Known limits
 
 - Nobody can enter or discover the entrances, and nobody goes looking after a
-  sign or guards a store. Only sleepers are disturbed; someone awake hears and
-  smells nothing (next delivery).
+  sign, guards a store or runs from a foe. Only sleepers are woken by noises and
+  smells; someone awake doesn't notice those.
 - Thieves only take food, from stockpiles, the butchery and grain stores: not
   from homes, the camp fire or the ground.
 - Nothing stops a building or road being placed on one, and a tree on the
@@ -176,6 +202,10 @@ panel shows each sign as it happens; the event log only what someone notices.
 After a theft the Stocks numbers stay until someone comes to the store, then
 drop. The event log's filter now has "Strange". F5/F9 keeps it all.
 **An old save** (format 8) loads and shows its entrances at the same places.
+
+**Sightings:** set `foes.sightingsAfter` to 0 as well. A foe appears near the
+village at dusk, looks towards where it walks, leaves, and a faint picture stays
+for a day. Its picture also stands in the elder's screen under "Strange things".
 
 **Dying land:** grey trees and withered bushes appear bit by bit in one area; a
 click on a withered bush says so in the tile panel.

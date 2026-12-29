@@ -127,6 +127,8 @@ within each section. Keep this file current: remove items when they are done.
 
 - **The larger text, the Exit button** and scrolling panels (28 Dec 2026)
   haven't run in Unity; checked with `tools/hudcheck.sh` only.
+- **Being watched, sightings and the foes' pictures** (29 Dec 2026) haven't run
+  in Unity.
 - **The first foes' signs, dying land and the elder's screen** (28 Dec 2026)
   haven't run in Unity. Speech works there (the user, 28 Dec).
   What to check and the known limits: `DUNGEON_AND_SPEECH.md`.
@@ -362,6 +364,14 @@ purpose, but nothing uses them yet.
   the simulation never reveals tiles.
 
 ## 4. Missing features
+
+**Healthcare** (noted at the user's wish, 29 Dec 2026)
+- For now everyone who is fed, rested and not parched gets back 10 % of full
+  health a week (species.json `dailyHealing.sharePerWeek`; before, one point a
+  day), so nobody badly hurt is well before about ten weeks. Nobody tends the
+  wounded.
+- To come: a healer (`JobType.Healer` and `SkillType.Medicine` exist, unused),
+  herbs, bed rest, care by the family, wounds that differ or leave a mark.
 
 **Food chain**
 - No kitchen yet: meals are cooked and baked in huts only (raw meat, wheat).

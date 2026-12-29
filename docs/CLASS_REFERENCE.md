@@ -597,11 +597,12 @@ be added without changing this class.
 
 ### `DungeonSystem`
 Owns the entrances and what comes out of them. `Entrances`, `Stolen`,
-`Traces`, `Blights`; `OnHour` (places the entrances, gives planned signs), `Update` (every
+`Traces`, `Blights`, `Lurkers` (foes standing about; shown once `seenAt >= 0`),
+`Sightings`; `OnHour` (places the entrances, gives planned signs), `Update` (every
 minute: who notices), `Give(entrance, sign)`, `MayStillSteal()`,
 `Unnoticed(buildingId, type)` (stolen, not missed yet), `Capture`, `Restore`.
 
-### `SignKind`, `StolenGoods`, `SignTrace`, `Blight`, `EntranceSnapshot`, `DungeonSnapshot`
+### `SignKind`, `StolenGoods`, `SignTrace`, `Blight`, `Lurker`, `FoeSighting`, `EntranceSnapshot`, `DungeonSnapshot`
 What a foe does, and the saved state. `FoesConfig`, `SignConfig`: their part
 of dungeon.json.
 
@@ -942,6 +943,7 @@ See [SAVING.md](SAVING.md) for the big picture.
 | `Hud` | Shared by all panels: text size (`Scale`), styles, `Line` / `Row` / `Height` (rows as high as the font needs), places (`BarRect`, `Top`, `MiddleX`, `LogTop`...), `Cover` and `HasMouse` (is the mouse on a panel?) |
 | `ExitView` | Creates itself. The "Exit" button and its question: save and quit (quick save), quit without saving, keep playing; the game is paused meanwhile |
 | `ElderView` | Creates itself. The elder's screen: subjects on the left, what was said on the right; the "Elder" button counts what is new. |
+| `FoeView`, `FoePictures`, `FoeArt` | Creates itself. Seen foes on the map, a faint picture for a day afterwards; the pictures (one per kind, 64 × 72 px, foot at (32, 10), facing left) |
 | `DungeonEntranceViews`, `EntranceArt` | One sprite per entrance: `Show(entrances, order)`, `Clear()`; placeholder pictures, 128 × 128 px with the foot at (64, 24) |
 | `DiagnosticsPanel` | Debug panel (F12): the monitor's open issues and recent reports (Info optional); click a line to jump to its tile; a badge with the counts while hidden; "Open log folder" |
 | `LogFiles` (static) | Writes `diagnostics.log` and `chronicle.log` (every chronicle entry, beyond the 2,000 kept) to `persistentDataPath/Logs`; a session's files replace the last ones (kept as `*-previous.log`). `GameRoot` attaches each new or loaded simulation |
