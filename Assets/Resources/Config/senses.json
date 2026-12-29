@@ -6,7 +6,8 @@
     { "type": "Blood",    "alarming": true,  "onlyWhenHungry": false, "wakeWeight": 0.8, "radius": 8,  "decayPerHour": 0.1 },
     { "type": "Predator", "alarming": true,  "onlyWhenHungry": false, "wakeWeight": 1.2, "radius": 12, "decayPerHour": 0.3 },
     { "type": "Food",     "alarming": false, "onlyWhenHungry": true,  "wakeWeight": 0.6, "radius": 6,  "decayPerHour": 0.25 },
-    { "type": "Rot",      "alarming": false, "onlyWhenHungry": false, "wakeWeight": 0.3, "radius": 5,  "decayPerHour": 0.02 }
+    { "type": "Rot",      "alarming": false, "onlyWhenHungry": false, "wakeWeight": 0.3, "radius": 5,  "decayPerHour": 0.02 },
+    { "type": "Strange",  "alarming": false, "onlyWhenHungry": false, "wakeWeight": 1.0, "radius": 9,  "decayPerHour": 0.2 }
   ],
 
   "temperature": {

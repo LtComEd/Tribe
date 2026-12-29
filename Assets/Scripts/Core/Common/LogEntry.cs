@@ -14,7 +14,8 @@ public enum LogCategory
     Planning,   // the settlement plan, zones, warnings about room
     Player,     // orders and tools the player used
     System,     // saving, loading, config
-    Diagnostic  // the simulation monitor and other checks behind the scenes
+    Diagnostic, // the simulation monitor and other checks behind the scenes
+    Strange     // signs of something out there (DungeonSystem)
     // Append only
 }
 

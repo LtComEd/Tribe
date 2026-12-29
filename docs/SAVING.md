@@ -63,6 +63,10 @@ Everything that changes during play:
 - **Zones:** the player's zones (`zones`: id, kind, rectangles and their
   bounding box, allow or forbid, scope, category, building type, resource).
   No-entry tiles are rebuilt from them on loading.
+- **Dungeon** (`dungeon`): the entrances (kind, tile, active, signs given, the
+  next one planned), a year of thefts with what nobody has noticed yet, and
+  traces lying about, and land where the plants are dying (`blights`).
+- **The elder's book** (`elderBook`): what the elder has heard.
 - **Other:** the task board (orders, children to carry, the next task id),
   lingering scents, the stock graph's readings, and the event log (last
   2,000 entries).
@@ -161,3 +165,8 @@ are then refused with a clear message, as are saves from newer versions.
 | 6 | `BuildingSnapshot.seedSown`: seed brought to a field for sowing | `Upgrade5To6`: nothing to do, 0 is right (sowing used to be one trip) |
 | 7 | `BuildingSnapshot.frostBitten`: a growing field hit by the frost | `Upgrade6To7`: nothing to do, false is right (there was no frost before) |
 | 8 | The event log as structured entries (`log`: LogEntry with time, category, code, ids, tile, text) instead of text lines (`eventLog`) | `Upgrade7To8`: each "[date] text" line becomes an entry with that date and text, category General |
+| 9 | `dungeon`: entrances with their foes' state, thefts and traces (`DungeonSnapshot`) | `Upgrade8To9`: marked as not placed; `DungeonSystem` works the entrances out on the next hour, at the same places as before |
+| 10 | `dungeon.blights` (dying land) and `elderBook` (what the elder has heard); plants may be `DeadBush` | `Upgrade9To10`: both empty |
+| 11 | `dungeon.lurkers` and `dungeon.sightings` (foes seen near the village), `healing` (part of a health point) | `Upgrade10To11`: none seen; 0 is right |
+| 12 | `fights` (foes on the map, raids, who takes part), `battleExperience`, `nextRaidHour` of an entrance | `Upgrade11To12`: no fight; 0 and -1 (not planned) are right |
+| 13 | `troubles` (what is held up, since when, when it was told) | `Upgrade12To13`: none known yet |

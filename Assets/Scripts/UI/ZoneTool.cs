@@ -89,7 +89,6 @@ public class ZoneTool : MonoBehaviour
     private Tile      _fill;
     private ZoneMap   _watched;
     private bool      _overlayDirty = true;
-    private GUIStyle  _panelStyle, _titleStyle, _textStyle, _buttonStyle, _onStyle, _listStyle, _toggleStyle;
 
     void Awake()
     {
@@ -166,8 +165,7 @@ public class ZoneTool : MonoBehaviour
         if (Current == Mode.None || !PanelOpen) { if (_dragging) StopDrag(); return; }
 
         var gui = new Vector2(screen.x, Screen.height - screen.y);
-        if (leftPressed && !_panelRect.Contains(gui) && !_buttonRect.Contains(gui) && gui.y > 28f
-            && !(SpeechView.Instance != null && SpeechView.Instance.WantsMouse(screen)))
+        if (leftPressed && !_panelRect.Contains(gui) && !_buttonRect.Contains(gui) && !Hud.HasMouse)
         {
             _dragging  = true;
             _dragStart = _dragEnd = TileUnder(screen, ctx);
@@ -494,117 +492,104 @@ public class ZoneTool : MonoBehaviour
         _resourceLabels = labels.ToArray();
     }
 
-    void BuildStyles()
-    {
-        if (_panelStyle != null) return;
-        var bg = new Texture2D(1, 1);
-        bg.SetPixel(0, 0, new Color(0.05f, 0.05f, 0.08f, 0.85f));
-        bg.Apply();
-        _panelStyle  = new GUIStyle(GUI.skin.box) { normal = { background = bg } };
-        _titleStyle  = new GUIStyle(GUI.skin.label) { fontSize = 12, fontStyle = FontStyle.Bold, normal = { textColor = new Color(1f, 0.9f, 0.6f) } };
-        _textStyle   = new GUIStyle(GUI.skin.label) { fontSize = 10, wordWrap = true, normal = { textColor = new Color(0.85f, 0.85f, 0.85f) } };
-        _buttonStyle = new GUIStyle(GUI.skin.button) { fontSize = 10 };
-        _onStyle     = new GUIStyle(_buttonStyle) { fontStyle = FontStyle.Bold, normal = { textColor = new Color(1f, 0.85f, 0.3f) } };
-        _listStyle   = new GUIStyle(GUI.skin.button) { fontSize = 10, alignment = TextAnchor.MiddleLeft };
-        _toggleStyle = new GUIStyle(GUI.skin.toggle) { fontSize = 10, normal = { textColor = new Color(0.85f, 0.85f, 0.85f) } };
-    }
-
     void OnGUI()
     {
         var ctx = GameRoot.Context;
         if (ctx == null) return;
-        BuildStyles();
+        Hud.Begin();
         if (_subjects == null) BuildSubjects();
         GUI.depth = -1;   // over the HUD
 
-        float sw = Screen.width;
-        _buttonRect = new Rect(sw - 426f, 5f, 62f, 18f);
-        if (GUI.Button(_buttonRect, PanelOpen ? "Close" : "Zones", PanelOpen ? _onStyle : _buttonStyle)) Toggle();
+        _buttonRect = Hud.BarRect(Hud.Bar.Zones);
+        if (GUI.Button(_buttonRect, PanelOpen ? "Close" : "Zones", PanelOpen ? Hud.ButtonOn : Hud.Button)) Toggle();
         if (!PanelOpen) { _panelRect = new Rect(); return; }
 
         bool zoning   = Current == Mode.Allow || Current == Mode.Forbid;
         bool gathering = Current == Mode.Gather;
-        float listH = zoning ? 186 : gathering ? 150 : 0;
-        float px = 212f, py = 32f, pw = 236f;
         bool building = Layer == ZoneLayer.Building;
-        float ph = 22 + 24 + 22 + 22 + (building ? 22 : 0) + 22 + 4 + (listH > 0 ? 18 + listH : 0) + 70;
-        _panelRect = new Rect(px, py, pw, ph);
-        GUI.Box(_panelRect, GUIContent.none, _panelStyle);
+        float px = Hud.MiddleX, py = Hud.Top, pw = Hud.S(236), inner = pw - 12;
+        float row = Hud.S(20), step = row + 3, text = Hud.Row(Hud.Small), item = Hud.S(18);
 
-        float y = py + 4;
-        GUI.Label(new Rect(px + 6, y, pw - 12, 18), "ZONES AND ROADS", _titleStyle); y += 20;
+        string hint = Hint(ctx);
+        int planned = ctx.Roads.Planned;
+        string roads = planned > 0 ? planned + " road tile" + (planned == 1 ? "" : "s") + " waiting to be built" : "No road waiting to be built";
+
+        // The list gets what the rest leaves above the event log.
+        float ph = 6 + Hud.Row(Hud.Title) + 4 + step + 3 + step * (building ? 3 : 2) + step + 6
+                 + Hud.Height(hint, inner, Hud.Small) + 6 + Hud.Height(roads, inner, Hud.Small) + 6;
+        var labels  = zoning ? _subjectLabels : _resourceLabels;
+        float listH = 0f;
+        if (zoning || gathering)
+        {
+            listH = Mathf.Min(labels.Length * item, Hud.S(186), Hud.LogTop - Hud.Gap - py - ph - text - 6);
+            listH = Mathf.Max(listH, item * 2);
+            ph += text + listH + 6;
+        }
+        _panelRect = new Rect(px, py, pw, ph);
+        Hud.Cover("zones", _panelRect);
+        GUI.Box(_panelRect, GUIContent.none, Hud.Panel);
+
+        float x1 = px + 6, third = Mathf.Floor((inner - 8) / 3), x2 = x1 + third + 4, x3 = x2 + third + 4;
+        float y = py + 6;
+        Hud.Line(x1, ref y, inner, "ZONES AND ROADS", Hud.Title);
+        y += 4;
         // Layers: zones of different layers share tiles and are edited apart.
-        LayerTab(new Rect(px + 6,   y, 72, 20), ZoneLayer.Building,  "Building");
-        LayerTab(new Rect(px + 82,  y, 76, 20), ZoneLayer.Gathering, "Gathering");
-        LayerTab(new Rect(px + 162, y, 68, 20), ZoneLayer.Access,    "Access");
-        y += 24;
+        LayerTab(new Rect(x1, y, third, row), ZoneLayer.Building,  "Building");
+        LayerTab(new Rect(x2, y, third, row), ZoneLayer.Gathering, "Gathering");
+        LayerTab(new Rect(x3, y, third, row), ZoneLayer.Access,    "Access");
+        y += step + 3;
         switch (Layer)
         {
             case ZoneLayer.Building:
-                ModeButton(new Rect(px + 6,   y, 72, 20), Mode.Allow,     "Build here");
-                ModeButton(new Rect(px + 82,  y, 76, 20), Mode.Forbid,    "No building");
-                ModeButton(new Rect(px + 162, y, 68, 20), Mode.Graveyard, "Graveyard");
+                ModeButton(new Rect(x1, y, third, row), Mode.Allow,     "Build here");
+                ModeButton(new Rect(x2, y, third, row), Mode.Forbid,    "No building");
+                ModeButton(new Rect(x3, y, third, row), Mode.Graveyard, "Graveyard");
                 break;
             case ZoneLayer.Gathering:
-                ModeButton(new Rect(px + 6,   y, 72, 20), Mode.Gather, "Gathering");
-                ModeButton(new Rect(px + 82,  y, 76, 20), Mode.Hunt,   "Hunting");
-                ModeButton(new Rect(px + 162, y, 68, 20), Mode.Fish,   "Fishing");
+                ModeButton(new Rect(x1, y, third, row), Mode.Gather, "Gathering");
+                ModeButton(new Rect(x2, y, third, row), Mode.Hunt,   "Hunting");
+                ModeButton(new Rect(x3, y, third, row), Mode.Fish,   "Fishing");
                 break;
             default:
-                ModeButton(new Rect(px + 6,   y, 72, 20), Mode.NoEntry,    "No entry");
-                ModeButton(new Rect(px + 82,  y, 76, 20), Mode.NoChildren, "No children");
+                ModeButton(new Rect(x1, y, third, row), Mode.NoEntry,    "No entry");
+                ModeButton(new Rect(x2, y, third, row), Mode.NoChildren, "No children");
                 break;
         }
-        y += 22;
-        ModeButton(new Rect(px + 6,   y, 72, 20), Mode.AddTo,  "Add to zone");
-        ModeButton(new Rect(px + 82,  y, 76, 20), Mode.Reduce, "Reduce zone");
-        ModeButton(new Rect(px + 162, y, 68, 20), Mode.Erase,  "Erase zone");
-        y += 22;
+        y += step;
+        ModeButton(new Rect(x1, y, third, row), Mode.AddTo,  "Add to zone");
+        ModeButton(new Rect(x2, y, third, row), Mode.Reduce, "Reduce zone");
+        ModeButton(new Rect(x3, y, third, row), Mode.Erase,  "Erase zone");
+        y += step;
         if (building)
         {
-            ModeButton(new Rect(px + 6,  y, 72, 20), Mode.Road,       "Road");
-            ModeButton(new Rect(px + 82, y, 86, 20), Mode.RemoveRoad, "Remove road");
-            y += 22;
+            ModeButton(new Rect(x1, y, third, row), Mode.Road,       "Road");
+            ModeButton(new Rect(x2, y, third, row), Mode.RemoveRoad, "Remove road");
+            y += step;
         }
-        bool all = GUI.Toggle(new Rect(px + 6, y, pw - 12, 18), _showAll, " Show all layers", _toggleStyle);
+        bool all = GUI.Toggle(new Rect(x1, y, inner, row), _showAll, " Show all layers", Hud.Toggle);
         if (all != _showAll) { _showAll = all; _overlayDirty = true; }
-        y += 26;
+        y += step + 6;
 
-        if (zoning)
+        if (zoning || gathering)
         {
-            GUI.Label(new Rect(px + 6, y, pw - 12, 16), Current == Mode.Allow ? "Build here:" : "No building of:", _textStyle);
-            y += 18;
-            var view = new Rect(px + 6, y, pw - 12, listH - 4);
-            var content = new Rect(0, 0, pw - 30, _subjects.Count * 18);
-            _subjectScroll = GUI.BeginScrollView(view, _subjectScroll, content);
-            int picked = GUI.SelectionGrid(content, _subject, _subjectLabels, 1, _listStyle);
+            GUI.Label(new Rect(x1, y, inner, text), gathering ? "Gather here:" : Current == Mode.Allow ? "Build here:" : "No building of:", Hud.Small);
+            y += text;
+            var content = new Rect(0, 0, inner - 18, labels.Length * item);
+            _subjectScroll = GUI.BeginScrollView(new Rect(x1, y, inner, listH), _subjectScroll, content);
+            int picked = GUI.SelectionGrid(content, zoning ? _subject : _resource, labels, 1, Hud.ListItem);
             GUI.EndScrollView();
-            if (picked != _subject) _subject = picked;
-            y += listH;
-        }
-        else if (gathering)
-        {
-            GUI.Label(new Rect(px + 6, y, pw - 12, 16), "Gather here:", _textStyle);
-            y += 18;
-            var view = new Rect(px + 6, y, pw - 12, listH - 4);
-            var content = new Rect(0, 0, pw - 30, _resourceLabels.Length * 18);
-            _subjectScroll = GUI.BeginScrollView(view, _subjectScroll, content);
-            int picked = GUI.SelectionGrid(content, _resource, _resourceLabels, 1, _listStyle);
-            GUI.EndScrollView();
-            if (picked != _resource) _resource = picked;
-            y += listH;
+            if (zoning) _subject = picked; else _resource = picked;
+            y += listH + 6;
         }
 
-        GUI.Label(new Rect(px + 6, y, pw - 12, 44), Hint(ctx), _textStyle);
-        y += 46;
-        int planned = ctx.Roads.Planned;
-        GUI.Label(new Rect(px + 6, y, pw - 12, 16),
-                  planned > 0 ? planned + " road tile" + (planned == 1 ? "" : "s") + " waiting to be built" : "No road waiting to be built", _textStyle);
+        Hud.Line(x1, ref y, inner, hint, Hud.Small);
+        y += 6;
+        Hud.Line(x1, ref y, inner, roads, Hud.Small);
     }
 
     void LayerTab(Rect r, ZoneLayer layer, string label)
     {
-        if (!GUI.Button(r, label, Layer == layer ? _onStyle : _buttonStyle) || Layer == layer) return;
+        if (!GUI.Button(r, label, Layer == layer ? Hud.ButtonOn : Hud.Button) || Layer == layer) return;
         Layer = layer;
         StopDrag();
         Current = Mode.None;   // the tools differ per layer
@@ -613,7 +598,7 @@ public class ZoneTool : MonoBehaviour
 
     void ModeButton(Rect r, Mode m, string label)
     {
-        if (GUI.Button(r, label, Current == m ? _onStyle : _buttonStyle))
+        if (GUI.Button(r, label, Current == m ? Hud.ButtonOn : Hud.Button))
         {
             StopDrag();
             Current = Current == m ? Mode.None : m;

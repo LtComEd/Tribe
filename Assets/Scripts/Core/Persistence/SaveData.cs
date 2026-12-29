@@ -19,7 +19,12 @@ public class SaveGame
     /// 6: BuildingSnapshot.seedSown (seed brought to a field for sowing).
     /// 7: BuildingSnapshot.frostBitten (a growing field hit by the frost).
     /// 8: the event log as structured entries (`log`), no longer text lines (`eventLog`).
-    public const int CurrentFormatVersion = 8;
+    /// 9: the dungeon's entrances, their foes, thefts and traces (`dungeon`).
+    /// 10: dying land (`dungeon.blights`) and what the elder has heard (`elderBook`).
+    /// 11: foes seen near the village (`dungeon.lurkers`, `sightings`) and part-healed health (`healing`).
+    /// 12: raids and fights (`fights`), battle experience, when the next raid comes (`nextRaidHour`).
+    /// 13: what the village can't get done (`troubles`).
+    public const int CurrentFormatVersion = 13;
 
     public int    formatVersion = CurrentFormatVersion;
     public string savedAtUtc;            // ISO 8601
@@ -45,6 +50,10 @@ public class SaveGame
     public string[] eventLog;            // formats 3–7 only: the event log as text lines (SaveMigrations turns them into `log`)
     public StockSample[] stockHistory;   // readings for the stock graph
     public Zone[] zones;                 // the player's zones (ZoneMap)
+    public DungeonSnapshot dungeon;      // entrances and their foes (DungeonSystem)
+    public Trouble[] troubles;           // what is held up (TroubleWatch)
+    public FightSnapshot fights;         // foes on the map and who fights them (FightSystem)
+    public ElderNote[] elderBook;        // what the elder has heard (ElderBook)
 }
 
 /// <summary>Small, readable description of a save, also stored next to the file.</summary>
@@ -167,6 +176,8 @@ public class SheetSnapshot
 
     public int strength, dexterity, constitution, intelligence, wisdom, charisma, comeliness;
     public int currentHP;
+    public float healing;                   // part of a health point
+    public float battleExperience;
     public SkillValueSnapshot[] skills;
 
     public float aggression, ambition, loyalty, curiosity, empathy, caution;

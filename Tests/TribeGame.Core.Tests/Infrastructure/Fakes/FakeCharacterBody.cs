@@ -55,6 +55,7 @@ namespace TribeGame.Core.Tests
         private GridPos _pendingDestination;
 
         public event Action<bool> FacingChanged;
+        public bool FacingLeft { get; set; }
 
         public FakeCharacterBody(GridPos start = default(GridPos)) { TilePosition = start; }
 

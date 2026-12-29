@@ -24,4 +24,4 @@ public enum FogState { Unexplored, Remembered, Visible }
 /// Life stage of a plant resource node (trees: Wood, bushes: Berries).
 /// None = not a plant (stone, clay, game, or a plain test node). Append only.
 /// </summary>
-public enum PlantStage { None, Sapling, YoungTree, Tree, OldTree, DeadTree, Stump, YoungBush, OldBush }
+public enum PlantStage { None, Sapling, YoungTree, Tree, OldTree, DeadTree, Stump, YoungBush, OldBush, DeadBush }

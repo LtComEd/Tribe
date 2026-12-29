@@ -25,7 +25,7 @@ One entry per species (only `human` for now).
 | `inheritance` | `statVariance` (±, per stat), `traitVariance` (±, per personality trait) | `CharacterSheet.InheritStats` |
 | `needsDecay` | `hunger`, `hungerChild`, `restIdle` (3), `restMoving` (6; neither while asleep), `social`, `staminaRecoverIdle`, `staminaDrainMoving` | `NeedsRules.ApplyHour` |
 | `damage` | `starvationPerHour`, `exhaustionPerHour` (HP lost while hunger or rest is 0) | `NeedsRules.ApplyHour` |
-| `dailyHealing` | `amount`, `minHunger`, `minRest` | `LifecycleRules.ApplyDailyHealing` |
+| `dailyHealing` | `sharePerWeek` (0.1: a tenth of full health in 7 days), `minHunger`, `minRest` | `LifecycleRules.ApplyDailyHealing` |
 | `reproduction` | `pregnancyDays`, `childbirthDeathRisk`, `childbirthRiskPerConMod`, `newbornHunger`, `birthCryLoudness`, `femaleFertileAge {min,max}`, `femalePeakAge {min,max}` (19–35; main fertile years), `offPeakFactor` (¼ of the chance outside them), `maleFertileAge {min,max}`, `conceptionChancePerDay` (0.0005: about 2.5 children per couple), `conceptionChancePerConMod`, `postpartumDays`, `pregnancyHungerMultiplier` | `LifecycleRules`, `FamilyRules`, `Tribe` (births) |
 | `aging` | `statChangePerStep`, `elderStepEveryYears`, `lifeExpectancy` (72), `lifespanSpread` ({-10, +20}) | `CharacterSheet.ApplyAgingEffects`; `LifecycleRules.Lifespan`: each person's lifespan, triangular between 62 and 92, most likely 72; they die of old age on that day |
 | `senses` | `hearingRange`, `smellSensitivity`, `perceptionPerWisMod`, `comfortMinC`, `comfortMaxC` | `WakeRules` |
@@ -86,7 +86,7 @@ settings stay per played day: needs, work hours, regrowth per day,
 | `schedule` | `sleepStartHour`, `sleepEndHour`, `workStartHour`, `workEndHour` | Windows may wrap past midnight |
 | `sleep` | `maxHours`, `maxHoursWhenExhausted`, `restPerHour` (12.5: 8 hours from empty to full), `staminaPerHour`, `wakeAtRest`, `collapseAtRest` | Sleep length and recovery. At night a sleeper sleeps on until `schedule.sleepEndHour` (at most `maxHours`); a daytime nap ends at `wakeAtRest`. A sleeper loses no Rest and takes no exhaustion damage. At `collapseAtRest` or below (keep it ≥ species `restMoving`) people pass out where they stand |
 | `foraging` | `targets[] {resource, searchRadius}`, `rawNutritionPerUnit` | Wild food tried in order when hungry and no home or other place has food |
-| `gathering` | `baseAmountPerAction`, `skillGainPerAction`, `skillToEfficiencyDivisor`, `searchRadius`, `unreachableMemoryHours`, `pathAttemptsPerDecision`, `minTileAmount`, `scrapDetourTiles` | Harvest per hour (`baseAmountPerAction` 5, unless the item sets `gatherPerAction`); skill speeds it up by `1 + skill / divisor`. Resources are looked for within `searchRadius` (70) tiles. A tile with less than `minTileAmount` left is passed over for a fuller one at most `scrapDetourTiles` further away |
+| `gathering` | `baseAmountPerAction`, `skillGainPerAction`, `skillToEfficiencyDivisor`, `searchRadius`, `farTripHomeBy`, `unreachableMemoryHours`, `pathAttemptsPerDecision`, `minTileAmount`, `scrapDetourTiles` | Harvest per hour (`baseAmountPerAction` 5, unless the item sets `gatherPerAction`); skill speeds it up by `1 + skill / divisor`. Resources are looked for within `searchRadius` (70) tiles, and the trip must fit the day's job hours; for building material only the way there and an hour's work, with the way home by `farTripHomeBy` (24, midnight). A tile with less than `minTileAmount` left is passed over for a fuller one at most `scrapDetourTiles` further away |
 | `jobs[]`, `idleTasks[]` | `{job, resource, skill}` | Job → what to gather. Jobs without an entry (and Farmer) use the idle tasks; Carpenter builds |
 | `building` | `searchRadius`, `hoursPerVisit` | Carpenters look for unfinished buildings this close |
 | `tasks` | `priorities {alarm, eat, careForChild, sleep, order, jobTask, housekeeping, haul, work, chat, wander, idle}`, `timing {…the same kinds, + unload}` ("Work", "Recreation" or "DayRound"), `preemptMargin`, `urgentHunger`, `urgentRest`, `maxPaused`, `pausedHours`, `distancePenalty`, `skillBonus`, `claimedBonus`, `orderExpiryHours` | Task priorities; when needs interrupt; how board tasks are scored and matched; order expiry (see ARCHITECTURE.md, "The brain and tasks") |
@@ -101,6 +101,7 @@ drops a site's tasks below routine work.
 | `waking` | `lightSleepThreshold`, `deepSleepThreshold`, `tirednessDepthWeight`, `exhaustedDepthBonus`, `coldDiscomfortPerDegree`, `heatDiscomfortPerDegree`, `thermalWakeMinRest` (below this Rest cold and heat can't wake a sleeper), `shakeStrength`, `restlessHoursAfterWaking`, `comfortSearchRadius`, `safetyLossOnAlarm`, `raiseAlarmRadius`, `shoutLoudness` | When sleepers wake and what they do next |
 | `wander` | `chance`, `radius`, `attempts` | Strolling in free time |
 | `farming` | `growDays` 90, `sowingMonths` [3, 4, 8, 9], `frostMonth` 12, `frostLoss` 0.5, `seedPerField` 60, `wheatPerHarvest` 1125, `peoplePerField` 5, `grainStorageDays` 180 | Wheat fields: who farms, when to sow, how long wheat grows (never in winter), the harvest (2 a year feed 5 people), how many fields and grain stores to plan; the frost on the first played day of `frostMonth` destroys `frostLoss` of the harvest still on the fields |
+| `troubles` | `hour` (9), `waitDays` (3), `slowDays` (10), `remindDays` (20), `orderDays` (3) | What the village can't get done is told after `waitDays` without progress if there is a real obstacle, after `slowDays` if somebody could have; again every `remindDays`. A failed order stays on the elder's list for `orderDays` |
 | `monitor` | `enabled`, `remindEveryHours` (24), `resolveAfterHours` (3), `staleClaimHours` (4), `staleOpenHours` (72), `claimChurnPerDay` (12), `failedTasksPerDay` (8), `taskBacklog` (150), `stuckHours` (2), `stepChangesPerHour` (40), `starvingHours` (3), `starvingWithFood` (20), `parchedHours` (6), `stalledSiteDays` (5), `waitingSiteDays` (10) | The SimulationMonitor's limits for strange behaviour, reported behind the scenes (diagnostics log, F12 panel), never to the player; see ARCHITECTURE, Logs and the monitor |
 | `statistics` | `sampleEveryHours` (6), `samplesKept` (240) | The stock graph: a reading of wood, food and clay in store every so many hours, the last so many kept (60 days) and saved |
 | `foodSupply` | `shortageDays` (30) | Below this many days of food for everyone, the gathering shares rise, up to all of it at none |
@@ -155,7 +156,7 @@ cost there is divided by it.
 | | `saplingWood` 5, `youngWood` 40, `treeWood` 150, `oldWood` 200, `woodRegrowPerYear` 20 | Wood grows from the previous stage's amount to the stage's own; cut wood regrows |
 | | `felledBelowWood` 5 (a young tree felled leaves no stump), `deadWoodShare` 0.6, `deadRotYears` 8, `stumpRotYears` 4, `sproutChance` 0.3 | Cut below `felledBelowWood`, a tree is felled and leaves a stump. A dead tree keeps part of its wood (dry). Rotted away, a dead tree or stump is replaced by a sapling with `sproutChance` |
 | | `offspringChancePerYear` 0.06, `offspringRadius` 3 | Trees and old trees seed a sapling on a free tile of `growsOn` |
-| `bushes` | `growsOn`, `oldAtYears` 4, `youngBerries` 50, `youngRegrowPerDay` 0.8, `oldBerries` 150, `oldRegrowPerDay` 2, `spreadChancePerYear` 0.05, `spreadRadius` 1 | Young and old berry bushes; both spread |
+| `bushes` | `growsOn`, `oldAtYears` 4, `youngBerries` 50, `youngRegrowPerDay` 0.8, `oldBerries` 150, `oldRegrowPerDay` 2, `spreadChancePerYear` 0.05, `spreadRadius` 1, `deadRotYears` 1 | Young and old berry bushes; both spread. A withered one stands `deadRotYears` |
 | `herds` | `roamsOn`, `moveChancePerHour` 0.3 | Herds of game wander one tile at a time; hunted below 1 animal, a herd is gone |
 
 Saplings and stumps can't be cut. World generation settings (forest size,
@@ -331,8 +332,12 @@ Only for show: nothing here changes the game. More about it:
   that line is just never said (or, with `!`, always allowed).
 - `fragments[]`: `name`, `options` (interchangeable pieces).
 - `events[]`: a chronicle `code` gives the fact `tag` for `hours`, and the
-  words `<tag>.who` and `<tag>.building`.
+  words `<tag>.who` and `<tag>.building`; for a foe's sign also `<tag>.what`,
+  its text from dungeon.json. Several codes may share a tag (`strange`).
 - `words[]`: `key` (a ResourceType or BuildingType) and the spoken `word`.
+- `elder`: the elder's screen. `keepPerSubject` (40): the newest so many for
+  each subject; `subjects[]`: `name`, `topics[]` (of `lines`), `empty` (shown
+  while nobody has spoken of it).
 
 ## dungeon.json — entrances
 
@@ -343,7 +348,78 @@ Only for show: nothing here changes the game. More about it:
 - `rumourFirstDay` (15), `rumourEveryDays` (40): played days.
 - `rumourWrongShare` (0.3): share of rumours that name a wrong direction.
 - `entrances[]`: `type` (EntranceType), `displayName`, `rumour` (fits after
-  "there is"), `ground[]` (TileType), `nearMountain`. Entries with an unknown
-  or repeated type are left out.
+  "there is"), `ground[]` (TileType), `nearMountain`, `foe` (who lives below;
+  never shown to the player), `signs[]`. Entries with an unknown or repeated
+  type are left out.
+- `attack` of an entrance, how its foe fights: `crowd` (what people call them;
+  fits after "sees" and "the", never the name), `aim` (`Store`: grabs food and
+  runs; `Loner`: whoever is furthest from the others; `Village`: whoever is
+  nearest), `goods[]` (Store), `hourFrom`/`hourTo`, `numbers` (times the usual
+  count), `hp`, `attack`, `defence`, `damage` (die), `dread`, `courage`,
+  `speed` (tiles an hour), `fearsFire`, `astray` (whoever loses their nerve
+  follows it).
+- `signs[]` of an entrance: `kind`, `texts[]` (one is picked each time), `goods[]` (Theft only: what it
+  takes, in this order). Kinds and what the texts must fit:
 
-Entrances aren't saved, so changing this file moves them in running games.
+| Kind | What it does | Texts |
+|---|---|---|
+| `Theft` | food gone from a stockpile, butchery or grain store | what is left behind, a whole sentence |
+| `Noise`, `Smell`, `Chill` | wakes sleepers near a building at night | after "heard", "smelled", "felt" |
+| `Herds` | game within 7 tiles of one spot runs from the camp, by day | a whole sentence |
+| `Trace` | something left near a building until found | after "finds" |
+| `Blight` | trees and bushes die in an area, over some days | a whole sentence |
+| `Watched` | someone alone out of doors at dusk feels eyes on them | a whole sentence |
+| `Sighting` | the foe stands near the village at dusk and is seen | after "saw"; what it looks like, never its name |
+
+`fights`, the same for all attacks (its `_comment` explains the dice):
+
+- `enabled` (true): false = none by themselves; the developer menu still works.
+- `raidsAfter` (6) signs, then about every `quietDays` (30); never while more
+  than a fifth of the people starve.
+- `perAdultFirst` (0.3), `perAdultLast` (0.5): foes for each adult fit to
+  fight, `minFoes` (2) to `maxFoes` (6); from `comeFromTiles` (22); they go
+  home after `patienceMinutes` (240).
+- `sightDay` (14), `sightNight` (12), `alarmTiles` (20), `shoutLoudness`,
+  `fightLoudness`, `stirLoudness`, `stirMinutes`: who notices.
+- `blowMinutes` (10), `weapons[]` (`tool`, `damage` die), `bareDamage` (3),
+  `haste` (1.3), `unfitBelow` (0.4 of full health).
+- `nerveMinutes` (30), `companionTiles` (5), `fireTiles` (5), `safetyLoss`.
+- `downHours` (6), `deathChance` (0.04): of whoever loses all health.
+- `levels[]` (1, 3, 7, 14): battle experience for each battle level.
+- `stealMinutes`, `lootShare` (0.015 of all food for one thief), `leaveTiles`,
+  `bodyHours`, `astrayTiles`.
+
+`foes`, the same for all:
+
+- `enabled` (true): false = no signs at all.
+- `firstDay` (150): played days before the first foe stirs (after the first
+  winter). Lower it to see signs sooner.
+- `quietDaysFirst` (10), `quietDaysLast` (5): days between signs, times 0.6 to
+  1.4; from the first to the last over `growSigns` (12) signs.
+- `nightFrom` (22), `nightTo` (3): hours of everything but `Herds`.
+- `shyTiles` (5): a thief avoids a store with someone awake this near.
+- `maxStolenShare` (0.2): never more than this share of the food goes within
+  a year. **The user's limit (28 Dec 2026).**
+- `theftShareFirst` (0.03), `theftShareLast` (0.1): of all food, one theft.
+- `strengthFirst` (0.5), `strengthLast` (0.9): of noises, smells and cold,
+  compared with `waking` in individuals.json. `chillTiles` (8): their reach
+  for cold; smell uses senses.json `Strange`, noise the species' hearing.
+- `herdTiles` (45), `herdFleeTiles` (12), `seenTiles` (25): herds this near
+  the camp may be frightened, run so far, and are seen from so near.
+- `traceDays` (5): then a trace is gone.
+- `blightFrom` (12), `blightTo` (45): tiles from the camp where land may die;
+  `blightRadiusFirst` (3), `blightRadiusLast` (6): how large; only where at
+  least `blightLeastPlants` (6) live. For `blightDays` (8) each plant there
+  dies with `blightDailyDeath` (0.25) a day: about 9 in 10 in the end.
+  `blightSeenTiles` (4): seen from so near its edge.
+- `duskFrom` (17), `duskTo` (21): hours for `Watched` and `Sighting`.
+  `aloneTiles` (6): nobody else awake so near.
+- `sightingsAfter` (3): signs before a foe shows itself. `lurkTilesFirst` (10),
+  `lurkTilesLast` (5): how far from a building it stands; `sightTiles` (12):
+  seen from so far; `lurkMinutes` (240): unseen it goes; `stareMinutes` (180):
+  seen it stays; `shyOfPeople` (3): someone so near drives it off;
+  `retreatSteps` (15), `retreatStepMinutes` (4): how it walks away.
+- `safetyLoss` (10): Safety it costs whoever notices.
+
+Where the entrances stand is saved (since format 9): changing their places
+here only affects new games. Foes and signs change in running games too.

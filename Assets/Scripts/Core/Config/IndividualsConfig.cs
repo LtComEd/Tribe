@@ -33,6 +33,7 @@ public class IndividualsConfig
     public CalendarConfig calendar;
     public WaterConfig water;
     public MonitorConfig monitor;
+    public TroublesConfig troubles;
 }
 
 /// Graves, gravestones and funerals (BurialSystem).
@@ -343,6 +344,7 @@ public class GatheringConfig
 {
     public float baseAmountPerAction, skillGainPerAction, skillToEfficiencyDivisor;
     public int   searchRadius;
+    public float farTripHomeBy = 24f;       // building material: back home by this hour
     public int   unreachableMemoryHours;
     public int   pathAttemptsPerDecision;
     public float minTileAmount;             // a tile with less left is "scraps"...

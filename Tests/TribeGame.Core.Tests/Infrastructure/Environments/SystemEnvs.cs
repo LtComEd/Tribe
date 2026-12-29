@@ -182,4 +182,62 @@ namespace TribeGame.Core.Tests
 
         public MonitorConfig Cfg { get { return Config.Individuals.monitor; } }
     }
+
+    /// <summary>
+    /// DungeonSystem: entrances, and the signs of what lives below. A camp fire
+    /// in the middle of a 40x40 meadow, entrances allowed close by, foes from
+    /// the first day. Give it a config of its own (TestConfig.LoadFresh).
+    /// </summary>
+    public class DungeonEnv : ModuleEnv
+    {
+        public static readonly GridPos Camp = new GridPos(20, 20);
+
+        public DungeonEnv(ConfigDatabase config)
+            : base(Near(config), s => new object[] { s.Dungeon }, 40, 40)
+        {
+            Built(BuildingType.CampFire, Camp);
+        }
+
+        static ConfigDatabase Near(ConfigDatabase config)
+        {
+            config.Dungeon.minFromCamp = 8;
+            config.Dungeon.edgeMargin = 2;
+            config.Dungeon.foes.firstDay = 0;
+            return config;
+        }
+
+        public FoesConfig Foes { get { return Config.Dungeon.foes; } }
+        public DungeonSystem Dungeon { get { return Sim.Dungeon; } }
+
+        /// The active entrance (placed in the first hour).
+        public DungeonEntrance Active
+        {
+            get
+            {
+                if (Dungeon.Entrances.Count == 0) Hours(1);
+                return Dungeon.Entrances[0];
+            }
+        }
+
+        public bool Give(SignKind kind, string text = "a sign", params ResourceType[] goods)
+        {
+            return Dungeon.Give(Active, new SignConfig { kind = kind.ToString(), parsedKind = kind, texts = new[] { text }, parsedGoods = goods });
+        }
+
+        public BuildingData GrainStore(float wheat, int x = 26, int y = 26)
+        {
+            var b = Built(BuildingType.GrainStore, new GridPos(x, y));
+            b.AddStored(ResourceType.Wheat, wheat);
+            return b;
+        }
+
+        /// Someone fast asleep, light enough to be woken.
+        public Character Sleeper(GridPos at)
+        {
+            var c = Person(at, brain: true, setup: s => s.Rest(Config.Individuals.sleep.collapseAtRest));
+            c.OnHour();            // falls asleep
+            c.Sheet.Rest = 95f;    // almost rested: sleeps lightly
+            return c;
+        }
+    }
 }

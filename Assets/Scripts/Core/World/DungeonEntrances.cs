@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-/// <summary>Kinds of way down into the dungeon. Append only (may be saved as a number later).</summary>
+/// <summary>Kinds of way down into the dungeon. Append only (saved as a number).</summary>
 public enum EntranceType
 {
     GiantTree, OldGraveyard, TempleRuins, AncientGate,
@@ -11,10 +11,17 @@ public enum EntranceType
 /// <summary>One way down: what it looks like and the tile it stands on.</summary>
 public class DungeonEntrance
 {
-    public int          index;     // order of placing; 0 is the one nearest the camp
+    public int          index;     // order of placing; 0 stands within firstWithin of the camp (another may be nearer by chance)
     public EntranceType type;
     public GridPos      position;
     public EntranceConfig config;
+
+    // What its foe is up to (DungeonSystem, saved)
+    public bool active;               // something comes out of it
+    public int  signs;                // given so far
+    public long nextSignHour = -1;    // -1: not planned yet
+    public int  nextKind = -1, lastKind = -1;   // SignKind, -1 none
+    public long nextRaidHour = -1;    // FightSystem: -1 not planned yet
 }
 
 /// <summary>dungeon.json: the kinds of entrance and how they are spread over a map.</summary>
@@ -29,6 +36,8 @@ public class DungeonConfig
     public int   rumourFirstDay = 15;     // played days until the first entrance is whispered about
     public int   rumourEveryDays = 40;    // played days until the next one is
     public float rumourWrongShare = 0.3f; // share of rumours that give a wrong direction
+    public FoesConfig foes = new FoesConfig();
+    public FightsConfig fights = new FightsConfig();
     public EntranceConfig[] entrances = new EntranceConfig[0];
 }
 
@@ -40,6 +49,10 @@ public class EntranceConfig
     public string   rumour = "";          // "a hollow tree as big as a hill": fits after "there is"
     public string[] ground = new string[0]; // terrain it stands on (TileType names)
     public bool     nearMountain;         // only within 3 tiles of a mountain
+    public string   foe = "";             // who lives below; never shown to the player
+    public SignConfig[] signs = new SignConfig[0];   // what the foe does before it dares more
+    public AttackConfig attack = new AttackConfig(); // and how it attacks later
+    [NonSerialized] public EntranceType parsedType;
 }
 
 /// <summary>
@@ -48,8 +61,8 @@ public class EntranceConfig
 /// can walk to from the camp, not near it, and far from each other.
 ///
 /// Depends only on the seed, the terrain and the camp's place, never on
-/// IRandom, buildings, plants or zones: working it out again after loading
-/// gives the same places, and it changes nothing in the simulation.
+/// IRandom, buildings, plants or zones, so an older save without entrances
+/// (before format 9) gets the same ones it had. DungeonSystem calls it once.
 /// </summary>
 public static class DungeonPlacer
 {
@@ -221,7 +234,7 @@ public class Rumour
 
 /// <summary>
 /// The rumours going round at a given hour: a new entrance every
-/// rumourEveryDays from rumourFirstDay on, nearest the camp first. Some
+/// rumourEveryDays from rumourFirstDay on, in the order they were placed. Some
 /// give a wrong direction. Worked out from the seed and the hour: no state.
 /// </summary>
 public static class RumourMill

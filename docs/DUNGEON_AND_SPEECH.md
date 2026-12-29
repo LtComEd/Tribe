@@ -5,9 +5,12 @@ the branch `claude/dungeon-speech`. Only new files: no existing code and no
 save format changes. The design behind it: `claude/CONCEPT_DUNGEON.md` in the
 claude.ai project.
 
-**Status (26 Dec, second delivery):** 578 tests pass (555 on `main` + 23).
-The 60-day fingerprint is the same with speech attached (seeds 7 and 11).
-Unity scripts only syntax-checked: **not yet run in Unity**.
+**Status (28 Dec):** entrances are part of the game and saved; the first foes
+give signs; people talk about them; the elder's screen collects the talk (save
+format 11); foes watch the village and are seen, and then attack (29 Dec, save
+format 12). Speech works in Unity
+(the user, 28 Dec). Foes, their pictures, dying land and the elder's screen:
+**not yet run in Unity**.
 
 **Fixed in the second delivery:** the Talk button and panel lay on the tribe
 list and let clicks through to the map; the two config files bypassed
@@ -22,9 +25,16 @@ that speech changes nothing (now
 
 | File | What |
 |---|---|
+| `Core/Dungeon/DungeonSystem.cs`, `DungeonState.cs` | The entrances in the game, the foes' signs, what the village notices, saving |
+| `Core/Dungeon/FightSystem.cs`, `FightRules.cs`, `FightState.cs` | Raids, who fights and who runs; the dice; the saved state |
 | `Core/World/DungeonEntrances.cs` | `DungeonPlacer` (which entrances, where), `RumourMill` (what is whispered) |
 | `Core/Speech/SpeechBook.cs` | Picks and puts together sentences (pure) |
 | `Core/Speech/SpeechSystem.cs` | Who speaks, facts about them, answers, the talk log |
+| `Core/Speech/ElderBook.cs` | What the elder has heard, by subject; saved |
+| `UI/ElderView.cs` | The elder's screen |
+| `World/FoeArt.cs` | Painter: the eight foes, 64 × 72 px |
+| `World/FoeView.cs` | Shows seen foes on the map; `FoePictures` keeps the pictures |
+| `UI/FightView.cs`, `UI/DevView.cs` | Alarm line, health bars, damage numbers; the developer menu |
 | `World/EntranceArt.cs` | Painter: 8 kinds × 4 variants, on `ObjectArt.Canvas` |
 | `World/DungeonEntranceViews.cs` | Shows them, at `WorldRenderer.objectSortingOrder` |
 | `UI/SpeechView.cs` | Bubbles, "Talk" panel, `Logs/talk.log`; creates itself |
@@ -41,17 +51,185 @@ camp where the land allows, the others at least 80 tiles apart (400 map).
 From day 15 people whisper about the first, then one more every 40 days.
 About 30 % of rumours name a wrong direction.
 
-They are worked out from world seed, terrain and the camp's place, so they
-come back after loading. Nothing about them is saved.
+They are worked out once, from world seed, terrain and the camp's place
+(`DungeonSystem`, in the first hour), and saved.
 
 **Art:** 128 × 128 px, foot at (64, 24): landmarks two tiles wide, larger
 than the 64 × 96 px objects. Colours outside the ART_STYLE palette: marble
 (0.80, 0.74, 0.60), moss (0.36, 0.48, 0.22) and the gate's cold light
 (0.34, 0.30, 0.46). Variant by position hash, salt `0x3E5A17C3`.
 
+## The first foes: signs
+
+Harm without a fight (the user, 28 Dec 2026). **Only one entrance is active at
+first**: the one people whisper about first, 35-90 tiles from the camp (another
+may be nearer by chance). So a map has one kind of foe. Each foe has four
+to six kinds of sign that fit its place; theft is only one of several.
+
+| Place | Foe | Signs |
+|---|---|---|
+| Giant tree | bark imps | theft (wheat, berries, bread), laughter, trace |
+| Old graveyard | the restless dead | steps, smell of earth, trace, dying land |
+| Temple ruins | pale crawlers | scraping, shed skin, theft (meat) |
+| Ancient gate | shades | sudden cold, frightened herds, trace, dying land |
+| Cave mouth | cave goblins | theft (any food), animal smell, pattering feet |
+| Stone circle | will-o'-wisps | humming, frightened herds, trace |
+| Dry well | well creepers | voices, foul smell, trace, dying land |
+| Sunken crypt | bog ghouls | smell of rot, frightened herds, theft (meat), dying land |
+
+- They begin after the first winter (day 150; confirmed by the user), one every 6-14 days, later
+  every 3-7, and grow stronger. Never the same kind twice in a row, unless
+  the other kinds can't be given.
+- **At most 20 % of the food goes within a year**, measured in hunger stilled:
+  what is there plus what was taken. In a bad year people may starve.
+- **A theft is known when someone awake comes to the store.** Then the
+  chronicle tells it and the numbers on screen drop (Stocks, tile panel). Until
+  then they show what people believe. Bakers and planners already reckon with
+  the real stock.
+- **Dying land:** in an area 12 to 45 tiles from the camp (radius 3, later 6)
+  about 9 in 10 trees and bushes die within 8 days. Dead trees still give some
+  dry wood; withered bushes give nothing and crumble after a year. The village
+  knows once someone awake comes near.
+- **Being watched** (gate, tree, ruins, circle, well, crypt): at dusk (17-21 h)
+  someone awake, out of doors, with nobody else within 6 tiles, feels eyes on
+  them. If nobody is alone, the foe shows itself instead.
+- **Sightings** (all foes), at dusk, only after three other signs: the foe
+  stands 10 tiles from a building, later 5. The first person awake within 12
+  tiles sees it, and **only then the map shows it**. It stares for 3 hours, or
+  goes at once if someone comes within 3 tiles, walks up to 15 tiles towards its
+  entrance and is gone. Unseen, it leaves after 4 hours and nobody ever knows.
+  A game hour is a second, so a faint picture stays for a day where it was seen.
+- Noticing any sign costs 10 Safety. Nobody runs from a sign.
+- A noise, smell or cold that wakes nobody isn't in the chronicle; nor is a
+  herd that ran unseen. Disturbances are never alarming: no shouting.
+- The chronicle (category Strange, codes `sign.*`) never names the foe. The
+  F12 panel (diagnostics) has the truth, for testing.
+
+**Measured 28 Dec** (`tools/ZzFoes.cs`, 200 map, 12 settlers, seeds 7 and 11),
+the second year from the same save with and without foes:
+
+| Foe | Deaths | Stolen in the year | Food at year end, without → with foes |
+|---|---|---|---|
+| shades (both seeds) | 0 | nothing | 6,650 → 6,933; 6,957 → 6,508 |
+| cave goblins (7) | 0 | 2,899 units in 5 thefts | 6,650 → 7,079 |
+| bark imps (11) | 0 | 2,142 units in 5 thefts | 6,957 → 6,599 |
+
+The limit stopped them at 20 % both times. With so much in store the village
+gathers more berries and hardly feels it. Thieves from the first day on
+(before the first harvest) also killed nobody: 15 to 44 units gone while
+food was lean.
+
+**Dying land, measured 28 Dec** (same tool, speech attached): nobody died.
+
+| Foe | Areas in the year | Living trees near the camp, without → with foes | Bushes | Food at year end |
+|---|---|---|---|---|
+| the restless dead (7) | 6 | 800 → 744 | 351 → 330 | 6,650 → 6,672 |
+| bog ghouls (11) | 6 | 894 → 741 | 270 → 267 | 6,957 → 6,838 |
+
+"Near" is within 45 tiles. At that pace a wood shrinks noticeably over the
+years; nothing stops it yet.
+
+**Watched and seen, measured 29 Dec** (same tool): nobody died.
+
+| Foe | Felt watched | Sightings | Remarks to the elder | Food at year end, without → with foes |
+|---|---|---|---|---|
+| cave goblins (7) | not theirs | 6, all seen | 74 | 6,650 → 6,158 |
+| bog ghouls (11) | once | 2, both seen | 47 | 6,957 → 6,997 |
+
+(The goblins' run was made just before the last change, that a foe shows
+itself when nobody is alone; goblins don't watch, so it doesn't concern them.)
+
+## The first fights
+
+Weak foes against settlers (rules agreed 29 Dec, `CONCEPT_DUNGEON.md`
+"Combat"; the numbers are proposals). After six signs the foe attacks about
+every 30 days, never while the village starves.
+
+| Foe | What people call them | After | When |
+|---|---|---|---|
+| bark imps | small creatures of bark and twigs | someone alone | 10-17 h |
+| the restless dead | grey figures in shrouds | whoever is nearest; keep away from the fire | 22-3 h |
+| pale crawlers | long pale things | someone alone | 9-17 h |
+| shades | tall shadows (most frightening, weak blows) | whoever is nearest; keep away from the fire | 21-2 h |
+| cave goblins | small crooked fellows with sacks | a store, then off with the food | 22-3 h |
+| will-o'-wisps | pale dancing lights | someone alone; whoever loses their nerve walks after them | 19-22 h |
+| well creepers | black dripping things | someone alone | 7-19 h |
+| bog ghouls | hunched muddy figures (strongest blows) | someone alone | 8-18 h |
+
+- **Alarm:** the first person awake to see them shouts, which wakes sleepers.
+  At night thieves rummage and others knock at doors, so somebody usually
+  wakes. A raid nobody sees is never told; a theft is then found as before.
+- **Fear:** a d20 + fear rating (wisdom, aggression and loyalty against
+  caution, 2 for each battle level) + up to 3 for companions near must reach
+  the foe's dread. Who passes fights, who fails runs home. Tested again when
+  badly hurt or when someone near is struck down; who ran may come back after
+  half an hour if others still fight.
+- Children, the pregnant, the badly hurt, the starving and whoever carries a
+  child never fight. Foes leave children alone and don't enter homes.
+- **Blows** every 10 minutes: d20 + strength + battle level against the foe's
+  defence; axe and spear do d6, knife and hoe d4, bare hands d3.
+- **Foes run** when hurt, when one falls or when twice as many people stand
+  against them. A thief struck down drops the food; the 20 % limit holds.
+- **Struck down:** lies 6 hours, then gets up with 1 health point; 4 in 100
+  die. Wounds heal 10 % a week.
+- Whoever stood and fought gains battle experience, more for each foe struck down.
+- The game slows to a tenth while the village fights; choosing a speed
+  switches that off until the fight is over.
+
+**Measured 29 Dec.** Five raids by each foe on two villages of 12 (about
+8 adults; `tools/ZzFights.cs`): 2 to 4 foes came; on average 2 to 8 people fought, 2 to 5 ran, 0.2 to 2.8 were
+hurt and 0 to 1.4 struck down (most by bog ghouls, softened a little afterwards);
+nobody died in 80 raids. Whole second years (`tools/ZzFoes.cs`): cave goblins (7) 3 raids noticed, 1 person
+struck down, 3 foes killed, food at year end 6,650 without and 7,087 with foes; bog ghouls (11)
+3, 1 and 1, food 6,957 and 6,502. Nobody died.
+
+Someone struck down stays weak for weeks and can die of an hour of hunger that
+wouldn't hurt others (seen once in a test with twice as many ghouls as normal).
+
+**Developer menu** (F10; also the "Dev" button in the editor and development
+builds): pick a foe, choose how many, click the map; or let one just stand
+there; let the map's own foe attack; remove all foes; heal everyone; show foes
+nobody has seen; switch the slowing off. What it places is part of the game
+and is saved.
+
+## The elder's screen
+
+The user, 28 Dec: a screen for the elder where rumours and speech about other
+important topics are collected; "later this screen will get more life".
+
+The "Elder" button in the top bar opens it and counts what is new since it was
+last closed. Four subjects (speech.json `elder`): rumours, strange things, food
+and work, our people. Each note shows who said it, when, the answer, and how
+often the very same was said. Only what was said aloud gets there, also when
+no bubble was in view. In the test years the elder heard 47 and 49 remarks
+about strange things, of about 800 lines.
+
+Over "Strange things" stand pictures of the foes people saw, with who saw each
+last and what it looked like to them; never a name.
+
+It is saved with the game. Nothing in the simulation reads it, so speech still
+changes nothing (tested).
+
+Over "Food and work" stands **what we can't get done now** (`TroubleWatch`, the
+user, 29 Dec: "missing resources and unfulfillable jobs should generate speech
+and land in the elder screen"), with the reason, for how long, and a "Show"
+button that takes the camera there:
+
+| Held up | Reasons it tells |
+|---|---|
+| material for a building, game for the butchery | none on this land, too far, no way there, nobody has the job, nobody got round to it |
+| a site that has its material | no carpenter, trees in the way, nobody got round to it |
+| ripe wheat | grain store full, too few hands |
+| work (butchery, sowing, burials, gravestones, little ones) | nobody has the job |
+| an order of the player | no way there, nobody had the time |
+
+It is told after 3 days without progress (10 if somebody could have done it), a
+failed order at once, and again every 20 days. Whoever is concerned says it
+aloud within the hour, or when awake; others bring it up at most every 5 days.
+
 ## Speech
 
-96 lines and 36 answers with 31 sets of interchangeable pieces. A line has
+148 lines and 65 answers with 35 sets of interchangeable pieces. A line has
 conditions (`when`) and is likelier the more it asks for: needs, health,
 mood, age, character, job, current task, family, season, time of day, recent
 chronicle events, rumours. Each person believes or doubts a rumour by
@@ -64,17 +242,24 @@ told meanwhile, and the listener can always answer. Measured over 60 days
 (200 map, 12 settlers, days 15-60, seeds 7 / 11): 32 / 38 rumours without the
 pause, 10 / 10 with it.
 
+**About the signs:** for 4 days after the chronicle tells of a sign, people
+speak of it in its own words ("Brigit found a wreath gone to dust. Right by our
+doors!"), the finder differently from the others. For 15 days believers blame
+one of the whispered places, often a wrong one, and doubters laugh. Topics:
+`theft`, `night`, `herds`, `trace`, `blight`, `watched`, `sighting`; `doubt` for the doubters.
+
 Speech only watches: it reads the simulation, has its own `SeededRandom` and
-its own unsaved log.
+its own unsaved log (the elder's book apart).
 
 ## Known limits
 
-- Entrances are only seen and talked about: nobody can enter or discover them.
+- Nobody can enter or discover the entrances, and nobody goes looking after a
+  sign or guards a store. No orders in a fight; nobody helps the wounded. Only sleepers are woken by noises and
+  smells; someone awake doesn't notice those.
+- Thieves only take food, from stockpiles, the butchery and grain stores: not
+  from homes, the camp fire or the ground.
 - Nothing stops a building or road being placed on one, and a tree on the
   same tile sorts in no fixed order with it.
-- If the first camp fire is ever moved by a forbidding zone, the entrances
-  move with it after loading. Saving them fixes this and is needed anyway
-  once they have a state.
 - Talk isn't in the chronicle on purpose: it would push out the 2,000
   entries history needs.
 - What was told isn't saved: after loading, a rumour may come up again before
@@ -84,6 +269,34 @@ its own unsaved log.
   panels).
 
 ## To check in Unity
+
+**Foes:** set `foes.firstDay` to 3 in dungeon.json for a quick look. The F12
+panel shows each sign as it happens; the event log only what someone notices.
+After a theft the Stocks numbers stay until someone comes to the store, then
+drop. The event log's filter now has "Strange". F5/F9 keeps it all.
+**An old save** (format 8) loads and shows its entrances at the same places.
+
+**Fights:** F10, pick "cave goblins", click a few tiles from a store. Foes walk
+smoothly and look where they go; the alarm line appears and "Show" jumps there;
+the game slows and is fast again afterwards; people run at the foes or home;
+bars and numbers stand over the right figures; whoever is struck down lies on
+the ground and gets up later; dead foes lie for half a day. A click with a foe
+in hand selects nobody and gives no order. F5 and F9 in the middle of a fight.
+
+**Sightings:** set `foes.sightingsAfter` to 0 as well. A foe appears near the
+village at dusk, looks towards where it walks, leaves, and a faint picture stays
+for a day. Its picture also stands in the elder's screen under "Strange things".
+
+**Dying land:** grey trees and withered bushes appear bit by bit in one area; a
+click on a withered bush says so in the tile panel.
+
+**The elder's screen:** the "Elder" button stands left of "Talk" and covers
+neither it nor the date; the screen opens in the middle; the subjects switch;
+long lists scroll with the wheel **without zooming the map**; a click or right
+click on it does nothing to the map or to people behind it; the count of new
+things resets when it is closed; after F9 the notes are those of the save.
+
+**Entrances and speech:**
 
 The four entrances stand on their tiles and hide people behind them; bubbles
 follow the speaker and disappear after 5 s; the Talk button stands left of

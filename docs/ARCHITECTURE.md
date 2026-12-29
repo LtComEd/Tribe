@@ -78,6 +78,9 @@ environments in Tests/).
 |       | `HousingSystem`                     | home fires burn wood, pots cook and bake, for whoever is home |
 |       | `SensoryWorld`                      | scents fade; sleepers checked for smell, cold  |
 |       | `HerdSystem`                        | herds of game wander                           |
+|       | `DungeonSystem`                     | places the entrances (first hour); from day 150 on, the active foe's signs |
+|       | `FightSystem`                       | does the active foe dare to attack? (its minute steps run in `Tick`, after the people's) |
+|       | `TroubleWatch`                      | once a day: what the village can't get done, and why |
 |       | `StockHistory`                      | a reading for the stock graph, every few hours |
 |       | `SimulationMonitor`                 | last: looks for strange behaviour (reads only) |
 | Day   | `Tribe`                             | birthdays (each on their own `birthDayOfYear`: a year older), deaths of old age (the day `lifespanYears` runs out), healing, pregnancy and births, then conception |
@@ -910,9 +913,33 @@ hour).
 
 See [DUNGEON_AND_SPEECH.md](DUNGEON_AND_SPEECH.md). `SpeechSystem` only
 watches, like the monitor: it reads the simulation every hour and has its own
-random generator and an unsaved log. `DungeonPlacer` works the entrances out
-from world seed, terrain and camp; they aren't saved and nobody can enter
-them yet.
+random generator and an unsaved log. What matters to the elder it also writes
+into the `ElderBook` (in the context, saved), which the elder's screen shows
+(`ElderView`) and nothing in the simulation reads.
+
+`DungeonSystem` is part of the game: it owns and saves the entrances
+(`DungeonPlacer` works them out once, from world seed, terrain and camp) and
+lets the foe of the active one, the first people whisper about, give signs: thefts,
+noises, smells, cold, frightened herds, traces, dying trees and bushes. It uses the context's
+`IRandom`, but draws nothing before `foes.firstDay`. Every minute it checks
+whether someone awake comes by a robbed store, a trace or dying land (`Update`): only then
+does the village know. Until then `StockHistory.Measure` and `TileInfo` count
+stolen food as still there. Nobody can enter the entrances yet.
+
+`FightSystem` lets a few of those foes attack once they have given
+`fights.raidsAfter` signs, and moves everyone who takes part: `Brain.JoinFight`
+puts the current task aside and the brain decides nothing (`InFight`: state
+Fighting, Fleeing or Unconscious) until `LeaveFight`. The foes' walk is a
+`PathFollower` like the people's. Dice and fear are pure (`FightRules`). The
+view slows time while the village fights (`SimulationManager.IsSlowed`); the
+simulation doesn't know.
+
+`TroubleWatch` compares once a day what is held up (material, sites, ripe
+wheat, work nobody can do) with the day before. Without progress for some days
+it finds the reason and writes it into the chronicle (`trouble.*`); failed
+orders of the player at once. `SpeechSystem` lets whoever is concerned say so,
+so it reaches the elder's book, and the elder's screen lists `Known`. It changes
+nothing in the game. `SimulationMonitor` looks for faults of the program instead.
 
 ## Saving and loading
 

@@ -221,7 +221,7 @@ since). `isDepleted` is also true for saplings and stumps. `IsTree`, `IsBush`.
 `BushDay`, `SpreadsToday`, `StageName`, `DaysPerYear`.
 
 **`PlantSystem.OnDay`** — daily life of all plants, seeding and spreading,
-regrowth of the rest. **`HerdSystem`** — `OnHour` moves herds; `Positions`.
+regrowth of the rest. **`HerdSystem`** — `OnHour` moves herds; `Positions`; `Scare(from, radius, tiles)`: herds near run away, returns how many.
 **`TileInfo.Describe(ctx, pos)`** — the tile panel's lines.
 
 `NearestBuilding(from, match, maxDistance)`: nearest building matching a predicate (lower id on ties).
@@ -593,6 +593,40 @@ be added without changing this class.
 
 ---
 
+## Core / Dungeon
+
+### `DungeonSystem`
+Owns the entrances and what comes out of them. `Entrances`, `Stolen`,
+`Traces`, `Blights`, `Lurkers` (foes standing about; shown once `seenAt >= 0`),
+`Sightings`; `OnHour` (places the entrances, gives planned signs), `Update` (every
+minute: who notices), `Give(entrance, sign)`, `MayStillSteal()`,
+`Unnoticed(buildingId, type)` (stolen, not missed yet), `Capture`, `Restore`.
+
+### `SignKind`, `StolenGoods`, `SignTrace`, `Blight`, `Lurker`, `FoeSighting`, `EntranceSnapshot`, `DungeonSnapshot`
+What a foe does, and the saved state. `FoesConfig`, `SignConfig`: their part
+of dungeon.json.
+
+### `FightSystem`
+Raids by weak foes and how the village meets them. `Foes`, `Raids`,
+`Fighters`, `IsOn` (a fight the village knows of), `FighterOf(id)`,
+`IsDown(id)`, `RaidOf(foe)`, `AttackOf(type)`; `OnHour` (planned raids),
+`Update` (every minute), `Start(entrance)`, `Place(type, tile, count, store)`,
+`Clear()`, event `Struck(Blow)` (for the view), `Capture`, `Restore`.
+
+### `FightRules` (pure)
+`D20`, `Hits`, `Attack`, `Defence`, `DamageDie`, `Level` (of battle
+experience), `FearRating`, `IsFit`, `Numbers` (how many foes come).
+
+### `Foe`, `Raid`, `Fighter`, `FightSnapshot`; `FoeMood`, `Stance`, `RaidAim`
+The saved state. `FightsConfig`, `WeaponConfig`, `AttackConfig`: their part of
+dungeon.json.
+
+### `TroubleWatch`, `Trouble`, `TroubleKind`, `TroubleWhy` (Core/Simulation)
+What the village can't get done. `Known` (told, latest first), `Look()` (once a
+day by the clock), `Describe(trouble)`, `Find(key)`, `Capture`, `Restore`.
+A new kind needs: finding it, `Explain`, `Describe`, `OverText`, and lines with
+topic `want` in speech.json (`TroubleWatchTests.EveryHoldUp_HasWordsForThePeople`).
+
 ## Core / Speech
 
 ### `SpeechBook`, `SpeechFacts` (pure)
@@ -605,6 +639,12 @@ now; `Pick(lines, rng)` by `Weight`; `Fill(text, facts, rng)`; `WordFor(key)`;
 Who speaks, and who answers. Only watches the simulation, with random numbers
 of its own; not part of `SimulationContext`. `OnHour()`, `SomeoneSpeaks()`,
 `FactsOf(c, listener)`, `Entrances`, `Log`, event `Said`, `Detach()`.
+
+### `ElderBook`, `ElderNote`, `ElderSubject`, `ElderConfig`
+What the elder has heard, by subject (speech.json `elder`). `Hear(utterance)`
+keeps it if its topic belongs to a subject (the same words again are one note
+with `times`; an answer goes with what it answers); `About(subject)`: newest
+first; `Subjects`, `Capture`, `Restore`. Read only by the view.
 
 ---
 
@@ -917,10 +957,18 @@ See [SAVING.md](SAVING.md) for the big picture.
 | `FieldTiles` | Field pictures: 5 stages × 4 variants (`Build()`, `Paint(stage, variant)`, `Index`); WorldRenderer draws them per tile by `BuildingLook.FieldStageAt` |
 | `RoadTiles` | Road art: 16 cobble variants as ground diamonds, `Build()`, `Paint(variant)`. WorldRenderer draws finished road on the tilemap "Roads" |
 | `CharacterController2D` | View of one `Character`: draws it between its previous and current tick position in `LateUpdate`, click selects, `PlayDeath()`. `Bind`, `Character`, `Sheet`, `Visuals` |
-| `CharacterVisuals` | Size, colour by gender and needs, facing, death fade (Inspector look values). Stands the sprite on its feet (`footHeight`, sort point = pivot) so people sort with trees and buildings. `Bind`, `FadeOut`, `CentreHeight` |
+| `CharacterVisuals` | The person's picture (changes with age), tint for needs, facing, death fade (Inspector look values). Sorts by the feet with trees and buildings. `Bind`, `FadeOut`, `Height`, `HalfSize` (click area), `CentreHeight`, `Offset` (a carried child at the carrier's shoulder) |
+| `SettlerArt`, `SettlerPictures` | The 32 painted settlers (`Paint(gender, stage, variant, shadow)`, 40 × 64 px, foot at (20, 6), looking right) and their sprites, kept once painted |
+| `CharacterLook` (Core) | Which picture: `StageOf(AgeGroup)` (`LifeStage` SmallChild, Teenager, Adult, Old) and `VariantOf(id)` 0–3. Not saved |
 | `BrainController` | Shows `Brain` state on the prefab: `Bind`, `CurrentState`, `CurrentTask`, `IsSleeping`, `Brain` |
 | `OnScreenUI` | IMGUI HUD: event log (reloaded after a load; "Show:" picks a category), population, store, selected character sheet with state and task, follow and jump buttons. Adds the `DiagnosticsPanel`. `SelectCharacter`, `JumpAndFollow` |
-| `SpeechView` | Creates itself. Runs the `SpeechSystem` of the current game; bubbles, the "Talk" button and panel, `Logs/talk.log`. `Speech`, `WantsMouse(screen)` (the Talk panel: no tile is selected and no zone drawn there) |
+| `SpeechView` | Creates itself. Runs the `SpeechSystem` of the current game; bubbles, the "Talk" button and panel, `Logs/talk.log`. `Speech` |
+| `Hud` | Shared by all panels: text size (`Scale`), styles, `Line` / `Row` / `Height` (rows as high as the font needs), places (`BarRect`, `Top`, `MiddleX`, `LogTop`...), `Cover` and `HasMouse` (is the mouse on a panel?) |
+| `ExitView` | Creates itself. The "Exit" button and its question: save and quit (quick save), quit without saving, keep playing; the game is paused meanwhile |
+| `ElderView` | Creates itself. The elder's screen: subjects on the left, what was said on the right; the "Elder" button counts what is new. |
+| `DevView` | Creates itself. The developer menu (F10; button "Dev" in the editor and development builds): places foes with a click, starts a raid, clears foes, heals. `Busy`, `ShowUnseen`, `HasButton` |
+| `FightView` | Creates itself. Alarm line with a "Show" button, health bars, damage numbers |
+| `FoeView`, `FoePictures`, `FoeArt` | Creates itself. Seen foes on the map, standing about or attacking, a faint picture for a day afterwards; the pictures (one per kind, 64 × 72 px, foot at (32, 10), facing left) |
 | `DungeonEntranceViews`, `EntranceArt` | One sprite per entrance: `Show(entrances, order)`, `Clear()`; placeholder pictures, 128 × 128 px with the foot at (64, 24) |
 | `DiagnosticsPanel` | Debug panel (F12): the monitor's open issues and recent reports (Info optional); click a line to jump to its tile; a badge with the counts while hidden; "Open log folder" |
 | `LogFiles` (static) | Writes `diagnostics.log` and `chronicle.log` (every chronicle entry, beyond the 2,000 kept) to `persistentDataPath/Logs`; a session's files replace the last ones (kept as `*-previous.log`). `GameRoot` attaches each new or loaded simulation |

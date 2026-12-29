@@ -27,7 +27,46 @@ public static class SaveMigrations
         { 5, Upgrade5To6 },
         { 6, Upgrade6To7 },
         { 7, Upgrade7To8 },
+        { 8, Upgrade8To9 },
+        { 9, Upgrade9To10 },
+        { 10, Upgrade10To11 },
+        { 11, Upgrade11To12 },
+        { 12, Upgrade12To13 },
     };
+
+    // 12 → 13: hold-ups are noticed. None is known yet; the next days find them.
+    static void Upgrade12To13(SaveGame save) { save.troubles = new Trouble[0]; }
+
+    // 11 → 12: foes attack. Nobody has fought yet (experience 0 is right), and
+    // the next attack isn't planned.
+    static void Upgrade11To12(SaveGame save)
+    {
+        save.fights = new FightSnapshot();
+        if (save.dungeon == null || save.dungeon.entrances == null) return;
+        foreach (var e in save.dungeon.entrances) e.nextRaidHour = -1;
+    }
+
+    // 10 → 11: foes can be seen near the village: none has been yet. Health
+    // heals in parts of a point: 0 is right, nothing to convert.
+    static void Upgrade10To11(SaveGame save)
+    {
+        if (save.dungeon == null) return;
+        save.dungeon.lurkers = new Lurker[0];
+        save.dungeon.sightings = new FoeSighting[0];
+    }
+
+    // 9 → 10: dying land and the elder's book added: nothing withers yet, and
+    // the elder has heard nothing yet.
+    static void Upgrade9To10(SaveGame save)
+    {
+        if (save.dungeon != null) save.dungeon.blights = new Blight[0];
+        save.elderBook = new ElderNote[0];
+    }
+
+    // 8 → 9: the dungeon's entrances are saved. Before, they were worked out
+    // anew from seed, terrain and camp. Not placed: DungeonSystem does the same
+    // on the next hour, so they stand where they stood.
+    static void Upgrade8To9(SaveGame save) { save.dungeon = new DungeonSnapshot { placed = false }; }
 
     // 7 → 8: the event log is saved as structured entries. The old text
     // lines ("[date] text") become entries with that date and text, not

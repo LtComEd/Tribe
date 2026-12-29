@@ -137,6 +137,7 @@ public class Brain
     public void OnHour()
     {
         if (!_agent.Sheet.isAlive) { _sleep.Stop(); return; }
+        if (InFight) return;
 
         if (_sleep.IsSleeping)
         {
@@ -155,6 +156,18 @@ public class Brain
     bool CollapseIfExhausted()
     {
         if (_agent.Sheet.IsCarried || _agent.Sheet.Rest > _agent.Config.sleep.collapseAtRest) return false;
+        DropEverything();
+        _sleep.LieDownHereOrNearby();   // on someone else's tile: staggers to the next free one
+        _agenda.SetActive(new GameTask { kind = GameTaskKind.Sleep, origin = TaskOrigin.Need,
+                                         priority = _agent.Config.tasks.priorities.sleep,
+                                         timing = _agent.Config.tasks.timing.sleepTiming, createdHour = _agent.Now });
+        _agent.Note(LogCategory.Life, "person.collapse", _agent.Sheet.FullName + " collapses from exhaustion.");
+        return true;
+    }
+
+    /// Stop walking and working on the spot; what is worth coming back to is put aside.
+    void DropEverything()
+    {
         var active = _agenda.Active;
         var step   = _agent.CurrentTask;
         _agent.Body.StopMoving();
@@ -165,12 +178,31 @@ public class Brain
             ReleaseAll(new[] { _agenda.PauseActive(_agent.Now, _agent.Config.tasks.maxPaused) });
         }
         else ReleaseAll(new[] { _agenda.EndActive(GameTaskStatus.Cancelled) });
-        _sleep.LieDownHereOrNearby();   // on someone else's tile: staggers to the next free one
-        _agenda.SetActive(new GameTask { kind = GameTaskKind.Sleep, origin = TaskOrigin.Need,
-                                         priority = _agent.Config.tasks.priorities.sleep,
-                                         timing = _agent.Config.tasks.timing.sleepTiming, createdHour = _agent.Now });
-        _agent.Note(LogCategory.Life, "person.collapse", _agent.Sheet.FullName + " collapses from exhaustion.");
-        return true;
+    }
+
+    // ── Fights ───────────────────────────────────────────────────────────────
+
+    /// FightSystem has taken over: it moves them, and the brain decides nothing.
+    public bool InFight
+    {
+        get { var s = _agent.State; return s == BrainState.Fighting || s == BrainState.Fleeing || s == BrainState.Unconscious; }
+    }
+
+    public void JoinFight(BrainState state)
+    {
+        _sleep.Stop();
+        _alarm.Cancel();
+        DropEverything();
+        _agent.SetState(state);
+    }
+
+    public void SetFightState(BrainState state) { _agent.SetState(state); }
+
+    /// It is over: decide for yourself again.
+    public void LeaveFight()
+    {
+        _agent.SetState(BrainState.Idle);
+        _agent.RequestDecision();
     }
 
     /// An urgent need beats the active task by the margin: pause it.
@@ -221,6 +253,7 @@ public class Brain
     {
         if (!_agent.Sheet.isAlive) return;
         _agent.UpdateLoadSpeed();
+        if (InFight) { _agent.Body.SpeedFactor *= _agent.Sim.Config.Dungeon.fights.haste; return; }   // FightSystem moves them
         _agent.CountWorkMinute();
         StopJobWalkAtEndOfDay();
 

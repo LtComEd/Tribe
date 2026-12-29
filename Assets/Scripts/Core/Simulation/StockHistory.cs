@@ -46,7 +46,8 @@ public class StockHistory
         while (_samples.Count > Cfg.samplesKept) _samples.RemoveAt(0);
     }
 
-    /// What the tribe has right now: the settlers' goods, the ground and every building's stock.
+    /// What the tribe believes it has right now: the settlers' goods, the ground and every
+    /// building's stock, with food that was stolen and not missed yet (DungeonSystem).
     public StockSample Measure()
     {
         var s = new StockSample();
@@ -68,6 +69,9 @@ public class StockHistory
                 else if (kv.Key == ResourceType.Clay) s.clay += kv.Value;
                 else if (Foods().Contains(kv.Key)) s.food += kv.Value;
             }
+        // Stolen food counts until someone notices it is gone.
+        foreach (var t in _ctx.Dungeon.Stolen)
+            if (!t.noticed && Foods().Contains((ResourceType)t.resource)) s.food += t.amount;
         return s;
     }
 

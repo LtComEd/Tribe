@@ -264,6 +264,12 @@ public class ConfigDatabase
             cfg.farming = new FarmingConfig { growDays = 90, sowingMonths = new[] { 3, 4, 8, 9 }, frostMonth = 12, frostLoss = 0.5f, seedPerField = 60,
                                               wheatPerHarvest = 1125, peoplePerField = 5, grainStorageDays = 180 };
         }
+        if (cfg.troubles == null) { cfg.troubles = new TroublesConfig(); _problems.Add("individuals.json: troubles section missing — using defaults."); }
+        cfg.troubles.hour       = MathUtil.Clamp(cfg.troubles.hour, 0, 23);
+        cfg.troubles.waitDays   = AtLeast(cfg.troubles.waitDays, 1, "individuals.json: troubles.waitDays");
+        cfg.troubles.slowDays   = AtLeast(cfg.troubles.slowDays, 1, "individuals.json: troubles.slowDays");
+        cfg.troubles.remindDays = AtLeast(cfg.troubles.remindDays, 1, "individuals.json: troubles.remindDays");
+        cfg.troubles.orderDays  = AtLeast(cfg.troubles.orderDays, 1, "individuals.json: troubles.orderDays");
         if (cfg.monitor == null)
         {
             _problems.Add("individuals.json: monitor section missing — using defaults.");
@@ -400,7 +406,7 @@ public class ConfigDatabase
             {
                 growsOn = new[] { "Grass" }, oldAtYears = 4,
                 youngBerries = 30, youngRegrowPerDay = 0.4f, oldBerries = 120, oldRegrowPerDay = 1f,
-                spreadChancePerYear = 0.1f, spreadRadius = 1
+                spreadChancePerYear = 0.1f, spreadRadius = 1, deadRotYears = 1f
             };
         }
         if (p.herds == null || p.herds.roamsOn == null || p.herds.roamsOn.Length == 0)
@@ -685,6 +691,7 @@ public class ConfigDatabase
             if (string.IsNullOrEmpty(e.code) || string.IsNullOrEmpty(e.tag)) _problems.Add("speech.json: an event needs a code and a tag.");
             known.Add(e.tag + ".who");
             known.Add(e.tag + ".building");
+            known.Add(e.tag + ".what");
         }
 
         var topics = new HashSet<string>();
@@ -698,6 +705,20 @@ public class ConfigDatabase
             CheckSpeechNames(l.text, known);
         }
         foreach (var f in cfg.fragments) foreach (var o in f.options) CheckSpeechNames(o, known);
+
+        // The elder's screen: every subject needs a name and topics people talk about.
+        if (cfg.elder == null) cfg.elder = new ElderConfig();
+        if (cfg.elder.subjects == null) cfg.elder.subjects = new ElderSubject[0];
+        cfg.elder.keepPerSubject = AtLeast(cfg.elder.keepPerSubject, 1, "speech.json: elder.keepPerSubject");
+        if (cfg.elder.subjects.Length == 0) _problems.Add("speech.json: elder has no subjects — the elder's screen stays empty.");
+        var names = new HashSet<string>();
+        foreach (var s in cfg.elder.subjects)
+        {
+            if (s.topics == null) s.topics = new string[0];
+            if (string.IsNullOrEmpty(s.name) || !names.Add(s.name)) _problems.Add("speech.json: elder subject '" + s.name + "' needs a name of its own.");
+            foreach (var t in s.topics)
+                if (!topics.Contains(t)) _problems.Add("speech.json: elder subject '" + s.name + "' has the topic '" + t + "', which no line has.");
+        }
     }
 
     void CheckSpeechNames(string text, HashSet<string> known)
@@ -738,10 +759,114 @@ public class ConfigDatabase
             }
             if (ground.Count == 0) _problems.Add("dungeon.json: " + e.type + " has no ground to stand on.");
             e.ground = ground.ToArray();
+            e.parsedType = type;
+            CheckSigns(e);
+            CheckAttack(e);
             good.Add(e);
         }
         cfg.entrances = good.ToArray();
         if (good.Count == 0) _problems.Add("dungeon.json defines no entrances.");
+
+        if (cfg.foes == null) { cfg.foes = new FoesConfig(); _problems.Add("dungeon.json: no foes section — using defaults."); }
+        var f = cfg.foes;
+        f.firstDay        = AtLeast(f.firstDay, 0, "dungeon.json: foes.firstDay");
+        f.quietDaysFirst  = AtLeast(f.quietDaysFirst, 0f, "dungeon.json: foes.quietDaysFirst");
+        f.quietDaysLast   = AtLeast(f.quietDaysLast, 0f, "dungeon.json: foes.quietDaysLast");
+        f.growSigns       = AtLeast(f.growSigns, 1, "dungeon.json: foes.growSigns");
+        f.nightFrom       = MathUtil.Clamp(f.nightFrom, 0, 23);
+        f.nightTo         = MathUtil.Clamp(f.nightTo, 0, 23);
+        f.maxStolenShare  = Share(f.maxStolenShare, "dungeon.json: foes.maxStolenShare");
+        f.theftShareFirst = Share(f.theftShareFirst, "dungeon.json: foes.theftShareFirst");
+        f.theftShareLast  = Share(f.theftShareLast, "dungeon.json: foes.theftShareLast");
+        f.safetyLoss      = AtLeast(f.safetyLoss, 0f, "dungeon.json: foes.safetyLoss");
+        f.blightRadiusFirst = AtLeast(f.blightRadiusFirst, 1, "dungeon.json: foes.blightRadiusFirst");
+        f.blightRadiusLast  = AtLeast(f.blightRadiusLast, 1, "dungeon.json: foes.blightRadiusLast");
+        f.blightDays        = AtLeast(f.blightDays, 1, "dungeon.json: foes.blightDays");
+        f.blightDailyDeath  = Share(f.blightDailyDeath, "dungeon.json: foes.blightDailyDeath");
+        f.sightTiles         = AtLeast(f.sightTiles, 1, "dungeon.json: foes.sightTiles");
+        f.lurkTilesFirst     = AtLeast(f.lurkTilesFirst, 1, "dungeon.json: foes.lurkTilesFirst");
+        f.lurkTilesLast      = AtLeast(f.lurkTilesLast, 1, "dungeon.json: foes.lurkTilesLast");
+        f.retreatStepMinutes = AtLeast(f.retreatStepMinutes, 1, "dungeon.json: foes.retreatStepMinutes");
+        if (f.duskFrom < 0 || f.duskTo > 23 || f.duskTo < f.duskFrom)
+        {
+            _problems.Add("dungeon.json: foes.duskFrom to duskTo must be hours of one day, 0 to 23 — using 17 to 21.");
+            f.duskFrom = 17; f.duskTo = 21;
+        }
+        if (f.blightTo <= f.blightFrom) _problems.Add("dungeon.json: foes.blightTo is not beyond blightFrom — no land ever withers.");
+
+        if (cfg.fights == null) { cfg.fights = new FightsConfig(); _problems.Add("dungeon.json: no fights section — using defaults."); }
+        var w = cfg.fights;
+        w.raidsAfter    = AtLeast(w.raidsAfter, 0, "dungeon.json: fights.raidsAfter");
+        w.quietDays     = AtLeast(w.quietDays, 1f, "dungeon.json: fights.quietDays");
+        w.minFoes       = AtLeast(w.minFoes, 1, "dungeon.json: fights.minFoes");
+        w.maxFoes       = AtLeast(w.maxFoes, w.minFoes, "dungeon.json: fights.maxFoes");
+        w.comeFromTiles = AtLeast(w.comeFromTiles, 5, "dungeon.json: fights.comeFromTiles");
+        w.blowMinutes   = AtLeast(w.blowMinutes, 1, "dungeon.json: fights.blowMinutes");
+        w.nerveMinutes  = AtLeast(w.nerveMinutes, 1, "dungeon.json: fights.nerveMinutes");
+        w.leaveTiles    = AtLeast(w.leaveTiles, 5, "dungeon.json: fights.leaveTiles");
+        w.bareDamage    = AtLeast(w.bareDamage, 1, "dungeon.json: fights.bareDamage");
+        w.haste         = AtLeast(w.haste, 0.5f, "dungeon.json: fights.haste");
+        w.lootShare     = Share(w.lootShare, "dungeon.json: fights.lootShare");
+        w.deathChance   = Share(w.deathChance, "dungeon.json: fights.deathChance");
+        w.unfitBelow    = Share(w.unfitBelow, "dungeon.json: fights.unfitBelow");
+        if (w.levels == null) w.levels = new float[0];
+        var arms = new List<WeaponConfig>();
+        foreach (var x in w.weapons ?? new WeaponConfig[0])
+        {
+            if (!TryParseEnum(x.tool, out x.parsedTool)) { _problems.Add("dungeon.json: unknown tool '" + x.tool + "' in fights.weapons."); continue; }
+            x.damage = AtLeast(x.damage, 1, "dungeon.json: damage of " + x.tool);
+            arms.Add(x);
+        }
+        w.weapons = arms.ToArray();
+    }
+
+    // How an entrance's foe attacks.
+    void CheckAttack(EntranceConfig e)
+    {
+        if (e.attack == null) e.attack = new AttackConfig();
+        var a = e.attack;
+        string what = "dungeon.json: the attack of " + e.type;
+        if (string.IsNullOrEmpty(a.crowd)) { a.crowd = "strange figures"; _problems.Add(what + " has no crowd — 'strange figures'."); }
+        if (!TryParseEnum(a.aim, out a.parsedAim)) { a.parsedAim = RaidAim.Village; _problems.Add(what + " has an unknown aim '" + a.aim + "' — using Village."); }
+        var goods = new List<ResourceType>();
+        foreach (var g in a.goods ?? new string[0])
+        {
+            ResourceType r;
+            if (TryParseEnum(g, out r)) goods.Add(r); else _problems.Add(what + " names unknown goods '" + g + "'.");
+        }
+        a.parsedGoods = goods.ToArray();
+        if (a.parsedAim == RaidAim.Store && goods.Count == 0) _problems.Add(what + " is after a store but names no goods.");
+        a.hourFrom = MathUtil.Clamp(a.hourFrom, 0, 23);
+        a.hourTo   = MathUtil.Clamp(a.hourTo, 0, 23);
+        a.hp       = AtLeast(a.hp, 1, what + ": hp");
+        a.damage   = AtLeast(a.damage, 1, what + ": damage");
+        a.speed    = AtLeast(a.speed, 1f, what + ": speed");
+    }
+
+    // An entrance's signs; those that can't be used are left out.
+    void CheckSigns(EntranceConfig e)
+    {
+        var good = new List<SignConfig>();
+        foreach (var s in e.signs ?? new SignConfig[0])
+        {
+            SignKind kind;
+            if (!TryParseEnum(s.kind, out kind)) { _problems.Add("dungeon.json: unknown sign '" + s.kind + "' on " + e.type + "."); continue; }
+            s.parsedKind = kind;
+            if (s.texts == null || s.texts.Length == 0 || Array.Exists(s.texts, string.IsNullOrEmpty)) { _problems.Add("dungeon.json: the " + s.kind + " of " + e.type + " has no text."); continue; }
+            var goods = new List<ResourceType>();
+            foreach (var g in s.goods ?? new string[0])
+            {
+                ResourceType r;
+                if (TryParseEnum(g, out r)) goods.Add(r);
+                else _problems.Add("dungeon.json: unknown goods '" + g + "' on " + e.type + ".");
+            }
+            s.parsedGoods = goods.ToArray();
+            if (kind == SignKind.Theft && goods.Count == 0) { _problems.Add("dungeon.json: the Theft of " + e.type + " names no goods."); continue; }
+            good.Add(s);
+        }
+        e.signs = good.ToArray();
+        if (good.Count == 0) _problems.Add("dungeon.json: " + e.type + " has no signs — nothing ever comes from it.");
+        if (string.IsNullOrEmpty(e.foe)) _problems.Add("dungeon.json: " + e.type + " has no foe.");
     }
 
     // ── Number checks ────────────────────────────────────────────────────────

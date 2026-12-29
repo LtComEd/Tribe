@@ -19,6 +19,13 @@ public class SimulationManager : MonoBehaviour
     public float timeScale = 1f;
     public bool isPaused = false;
 
+    [Header("Fights")]
+    [Tooltip("While the village fights, time runs at fightTimeScale (a fight would be over in a few seconds). Choosing a speed switches this off until the fight is over.")]
+    public bool  slowFights = true;
+    [Range(0.05f, 1f)]
+    public float fightTimeScale = 0.1f;
+    private bool _speedChosen;
+
     private SimulationRunner _runner;
 
     /// Game time and its tick events (hour/day/month/season/year).
@@ -51,12 +58,20 @@ public class SimulationManager : MonoBehaviour
     void Update()
     {
         _runner.SecondsPerGameHour = secondsPerGameHour;
-        _runner.TimeScale          = timeScale;
+        if (!GameRoot.Context.Fights.IsOn) _speedChosen = false;
+        _runner.TimeScale          = IsSlowed ? fightTimeScale : timeScale;
         _runner.Paused             = isPaused;
         _runner.Advance(Time.deltaTime);
     }
 
     public void SetPaused(bool paused)    { isPaused = paused; }
-    public void SetTimeScale(float scale) { timeScale = Mathf.Clamp(scale, 0.1f, 20f); }
+    public void SetTimeScale(float scale)
+    {
+        timeScale = Mathf.Clamp(scale, 0.1f, 20f);
+        _speedChosen = true;
+    }
+
+    /// Slowed down by itself because of a fight.
+    public bool IsSlowed { get { return slowFights && !_speedChosen && timeScale > fightTimeScale && GameRoot.Context.Fights.IsOn; } }
     public string GetDateString()         { return Calendar.GetDateString(); }
 }

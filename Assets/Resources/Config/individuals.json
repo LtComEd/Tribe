@@ -60,6 +60,8 @@
     "skillGainPerAction": 0.3,
     "skillToEfficiencyDivisor": 100,
     "searchRadius": 70,
+    "_farTripComment": "Building material may be fetched from so far that the way home takes the evening: back by this hour (24: midnight).",
+    "farTripHomeBy": 24,
     "_unreachableComment": "When no path exists to a resource tile, skip that tile for this many hours. Try at most pathAttemptsPerDecision tiles per decision.",
     "unreachableMemoryHours": 24,
     "pathAttemptsPerDecision": 3,
@@ -148,6 +150,11 @@
     "peoplePerField": 5,
     "grainStorageDays": 180
   },
+  "troubles": {
+    "_comment": "What the village can't get done (TroubleWatch): looked at once a day at this hour. Without progress for waitDays it is told if there is a real obstacle (nothing there, too far, no way, nobody with the job, stores full, trees in the way), after slowDays if somebody could but didn't; again every remindDays while it lasts. A failed order stays on the elder's list for orderDays.",
+    "hour": 9, "waitDays": 3, "slowDays": 10, "remindDays": 20, "orderDays": 3
+  },
+
   "monitor": {
     "_comment": "Watching for strange behaviour behind the scenes (SimulationMonitor → the diagnostics log: a file and the F12 debug panel in Unity, never the chronicle). An issue is reported when it starts, again every remindEveryHours while it lasts, and as resolved once gone for resolveAfterHours. staleClaimHours: a board task marked as being done by someone who isn't doing it, or someone working on a task the board no longer has. staleOpenHours: a board task nobody took (Info if someone could, a warning if nobody can). claimChurnPerDay: a task given up within a minute of being taken this often in a day (a loop). failedTasksPerDay: someone giving up on tasks this often in a day. taskBacklog: too many tasks on the board. stuckHours: walking all the time but on the same tile. stepChangesPerHour: a brain changing what it does this often in an hour (60 ticks). starvingHours / starvingWithFood: someone awake and starving this long while the tribe has this much food. parchedHours: parched this long. stalledSiteDays: a site with its materials and cleared, or a field ready in sowing time, without progress. waitingSiteDays: a site waiting for materials (Info only). The monitor only reads: the game runs the same with enabled false.",
     "enabled": true,

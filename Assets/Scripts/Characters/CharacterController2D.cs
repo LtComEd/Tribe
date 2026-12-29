@@ -32,7 +32,9 @@ public class CharacterController2D : MonoBehaviour
 
     void LateUpdate()
     {
-        if (Character != null && Character.IsAlive) SyncTransform();
+        if (Character == null || !Character.IsAlive) return;
+        SyncTransform();
+        if (Visuals != null) Visuals.SetLying(Character.Brain != null && Character.Brain.State == BrainState.Unconscious);
     }
 
     // The simulation moves in one-minute ticks; draw between the last two
@@ -44,7 +46,7 @@ public class CharacterController2D : MonoBehaviour
         var body  = Character.Body;
         float x   = Mathf.Lerp(body.PrevWorldX, body.WorldX, t);
         float y   = Mathf.Lerp(body.PrevWorldY, body.WorldY, t);
-        transform.position = IsoView.TileToWorld(x, y, transform.position.z);
+        transform.position = IsoView.TileToWorld(x, y, transform.position.z) + (Visuals != null ? Visuals.Offset : Vector3.zero);
     }
 
     /// Fade out, then remove the GameObject.
@@ -56,7 +58,7 @@ public class CharacterController2D : MonoBehaviour
 
     // ── Selection ─────────────────────────────────────────────────────────────
 
-    void OnMouseDown()           { ShowSheet(); }
+    void OnMouseDown()           { if (!Hud.HasMouse && !DevView.Busy) ShowSheet(); }   // not through a panel
     public void OnPointerClick() { ShowSheet(); }
 
     void ShowSheet()

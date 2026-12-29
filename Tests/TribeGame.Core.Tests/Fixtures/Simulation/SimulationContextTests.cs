@@ -32,7 +32,7 @@ namespace TribeGame.Core.Tests
             foreach (var h in _sut.Hooks) if (h.step == ClockStep.Hour) hourly.Add(h.system);
             Assert.That(hourly[0], Is.SameAs(_sut.Water), "drinking first");
             Assert.That(hourly[hourly.Count - 1], Is.SameAs(_sut.Monitor), "the monitor last");
-            Assert.That(_sut.Hooks.Count, Is.EqualTo(20));
+            Assert.That(_sut.Hooks.Count, Is.EqualTo(23));
         }
 
         [Test]

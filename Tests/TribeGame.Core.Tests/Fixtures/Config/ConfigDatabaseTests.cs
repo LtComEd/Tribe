@@ -64,6 +64,35 @@ namespace TribeGame.Core.Tests
         }
 
         [Test]
+        public void EveryEntrance_HasAFoe_WithSeveralSigns()
+        {
+            foreach (var e in _sut.Dungeon.entrances)
+            {
+                Assert.That(e.foe, Is.Not.Empty, e.type);
+                var kinds = new System.Collections.Generic.HashSet<SignKind>();
+                foreach (var s in e.signs) kinds.Add(s.parsedKind);
+                Assert.That(kinds.Count, Is.GreaterThanOrEqualTo(3), e.type);
+            }
+            Assert.That(_sut.Dungeon.foes.maxStolenShare, Is.LessThanOrEqualTo(0.2f), "the user's limit (28 Dec 2026)");
+        }
+
+        [Test]
+        public void MistakesInTheSigns_AreReported_AndLeftOut()
+        {
+            var db = TestConfig.LoadWith(s =>
+            {
+                s.dungeon = Swap(s.dungeon, "\"Chill\"", "\"Chilli\"");
+                s.dungeon = Swap(s.dungeon, "[\"Wheat\", \"Berries\", \"Bread\"]", "[\"Wheet\"]");
+                s.dungeon = Swap(s.dungeon, "\"maxStolenShare\": 0.2", "\"maxStolenShare\": 2");
+            });
+            AssertProblem(db, "Chilli");
+            AssertProblem(db, "Wheet");
+            AssertProblem(db, "names no goods");
+            AssertProblem(db, "maxStolenShare");
+            Assert.That(System.Array.Find(db.Dungeon.entrances, e => e.type == "AncientGate").signs.Length, Is.EqualTo(5));
+        }
+
+        [Test]
         public void MistakesInTheSentences_AreReported()
         {
             var db = TestConfig.LoadWith(s =>
@@ -71,10 +100,12 @@ namespace TribeGame.Core.Tests
                 s.speech = Swap(s.speech, "{bigmeal}.", "{bigmael}.");
                 s.speech = Swap(s.speech, "\"replyTo\": \"thirst\"", "\"replyTo\": \"thrist\"");
                 s.speech = Swap(s.speech, "\"rumourPauseHours\": ", "\"rumourPauseHours\": -");
+                s.speech = Swap(s.speech, "\"topics\": [\"rumour\", ", "\"topics\": [\"rumuor\", ");
             });
             AssertProblem(db, "bigmael");
             AssertProblem(db, "thrist");
             AssertProblem(db, "rumourPauseHours");
+            AssertProblem(db, "rumuor");
             Assert.That(db.Speech.rumourPauseHours, Is.EqualTo(0));
         }
 

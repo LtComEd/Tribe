@@ -49,7 +49,7 @@ public class ResourceMarkers
             NewLayer(grid, "Trees", sortingOrder, PickTree, new[]
                 { ObjectKind.Sapling, ObjectKind.YoungTree, ObjectKind.Tree, ObjectKind.OldTree, ObjectKind.DeadTree, ObjectKind.Stump },
                 new Vector2(0f, 0f), 0.12f, 11),
-            NewLayer(grid, "Bushes", sortingOrder, PickBush, new[] { ObjectKind.YoungBush, ObjectKind.Bush },
+            NewLayer(grid, "Bushes", sortingOrder, PickBush, new[] { ObjectKind.YoungBush, ObjectKind.Bush, ObjectKind.DeadBush },
                 new Vector2(0.18f, -0.02f), 0.05f, 12),
             NewLayer(grid, "Rocks", sortingOrder, PickRock, RockKinds, new Vector2(0f, 0f), 0.1f, 13, RockTints),
             NewLayer(grid, "Herds", sortingOrder, PickHerd, new[] { ObjectKind.Herd }, new Vector2(0.12f, 0.02f), 0.06f, 14),
@@ -138,7 +138,7 @@ public class ResourceMarkers
     {
         foreach (var r in t.resources)
             if (r.resourceType == ResourceType.Berries)
-                return r.stage == PlantStage.YoungBush ? (byte)1 : (byte)2;
+                return r.stage == PlantStage.YoungBush ? (byte)1 : r.stage == PlantStage.DeadBush ? (byte)3 : (byte)2;
         return 0;
     }
 

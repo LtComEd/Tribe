@@ -26,6 +26,7 @@ namespace TribeGame.Core.Tests
             System.Console.WriteLine("start");   // NUnit 2.6 prefixes a test's first line with "."
             var sim = Sim().Size(MapSize, MapSize).Random(new SeededRandom(seed)).AtHour(6).Build();
             new WorldGenerationAlgorithm(new WorldGenSettings(), new PerlinNoise(seed), seed, null).GenerateAll(sim.Grid);
+            Config.Individuals.troubles.waitDays = 100000;    // telling what is held up only fills the chronicle
             var start = sim.Planner.ChooseStart();
             sim.Tribe.Settle(start, 12, Config.Individuals.generation.parsedStartingStock);
             sim.AdvanceHours(Days * GameCalendar.HoursPerDay);
@@ -35,12 +36,31 @@ namespace TribeGame.Core.Tests
             // baseline (25 Dec), so that a new sentence or comment in a JSON file doesn't count as a change.
             save.configFingerprint = "6fd3b5f59fb39d2a";
             string json = new TestJsonSerializer().ToJson(save);
-            ulong h = 14695981039346656037UL;                 // FNV-1a 64
-            foreach (char c in json) { h ^= c; h *= 1099511628211UL; }
-            System.Console.WriteLine("Q seed " + seed + " start " + start + " hash " + h.ToString("x16") + " len " + json.Length
+            // The same game as a format 8 save, without the dungeon and the elder's book: comparable with the baseline of
+            // 25 Dec as long as no foe has stirred (dungeon.json foes.firstDay is after these 60 days).
+            save.dungeon = null;
+            save.elderBook = null;
+            save.fights = null;
+            save.troubles = null;
+            save.formatVersion = save.summary.formatVersion = 8;
+            string json8 = new TestJsonSerializer().ToJson(save).Replace(",\"dungeon\":null", "").Replace("\"dungeon\":null,", "")
+                .Replace(",\"elderBook\":null", "").Replace("\"elderBook\":null,", "")
+                .Replace(",\"healing\":0", "").Replace("\"healing\":0,", "")
+                .Replace(",\"fights\":null", "").Replace("\"fights\":null,", "")
+                .Replace(",\"battleExperience\":0", "").Replace("\"battleExperience\":0,", "")
+                .Replace(",\"troubles\":null", "").Replace("\"troubles\":null,", "");
+            System.Console.WriteLine("Q seed " + seed + " start " + start + " hash " + Hash(json) + " len " + json.Length
+                + " format8 " + Hash(json8) + " len " + json8.Length
                 + " alive " + sim.Tribe.Members.Count(m => m.IsAlive)
                 + " buildings " + sim.Grid.Buildings.Count()
                 + " diag " + sim.Diagnostics.Entries.Count);
+        }
+
+        static string Hash(string text)
+        {
+            ulong h = 14695981039346656037UL;                 // FNV-1a 64
+            foreach (char c in text) { h ^= c; h *= 1099511628211UL; }
+            return h.ToString("x16");
         }
     }
 }

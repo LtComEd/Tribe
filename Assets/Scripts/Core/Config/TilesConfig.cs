@@ -68,6 +68,7 @@ public class BushConfig
     public float youngBerries, youngRegrowPerDay, oldBerries, oldRegrowPerDay;
     public float spreadChancePerYear;
     public int   spreadRadius;
+    public float deadRotYears;            // a withered bush stands so long; nothing new grows there meanwhile
 
     [NonSerialized] public bool[] parsedGrowsOn;
 }

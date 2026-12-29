@@ -30,8 +30,15 @@ within each section. Keep this file current: remove items when they are done.
     clicking a character still shows its sheet.
   - The camera starts on the settlement, pans, and stops at the map's edge.
   - Markers and characters stand on their tiles (marker pivot 0.2 from the
-    bottom); characters are drawn above markers. Characters are half a tile
-    wide now (`CharacterVisuals.tileSize` 0.5), and clicking them still hits.
+    bottom); characters are drawn above markers.
+  - What we can't get done (29 Dec): the list over "Food and work" on the
+    elder's screen, and its "Show" button moves the camera and closes the screen.
+  - The first fights and the developer menu (29 Dec): see
+    `DUNGEON_AND_SPEECH.md`, "To check in Unity".
+  - The settlers' pictures (29 Dec): right size beside huts and trees, they
+    look the way they walk, clicking them hits (children too), red when
+    starving, bluish when exhausted, a carried child sits behind the carrier's
+    shoulder, speech bubbles sit just above the head.
   - Dragging with the right button pans the map (also while following a
     character); a right-click without moving still gives an order.
   - The ground tiles are 64×32 px.
@@ -125,7 +132,12 @@ within each section. Keep this file current: remove items when they are done.
   show three "Missing script" entries (`CharacterMovement`, `CharacterNeeds`,
   `CharacterLifecycle`). Remove them.
 
-- **Dungeon entrances and spoken lines** (26 Dec 2026) haven't run in Unity.
+- **The larger text, the Exit button** and scrolling panels (28 Dec 2026)
+  haven't run in Unity; checked with `tools/hudcheck.sh` only.
+- **Being watched, sightings and the foes' pictures** (29 Dec 2026) haven't run
+  in Unity.
+- **The first foes' signs, dying land and the elder's screen** (28 Dec 2026)
+  haven't run in Unity. Speech works there (the user, 28 Dec).
   What to check and the known limits: `DUNGEON_AND_SPEECH.md`.
 
 ## 2. Known issues and balance
@@ -350,8 +362,9 @@ purpose, but nothing uses them yet.
   are still handed out with a job rather than taken from the pile or put
   back when a job ends.
 - **Personality traits** (Aggression, Ambition, Loyalty, Curiosity, Empathy,
-  Caution) are only rolled and inherited; they don't affect behaviour yet.
-- **`BrainState`:** Socialising, Fleeing, Patrolling, Researching, Trading and
+  Caution) are rolled and inherited; Aggression, Loyalty and Caution count
+  for the fear rating in fights, and all colour what people say.
+- **`BrainState`:** Socialising, Patrolling, Researching, Trading and
   Grieving are reserved.
 - **Scents:** `Smoke` and `Predator` are configured, but nothing produces them
   yet (fires and chimneys give no smoke scent; no animals).
@@ -359,6 +372,20 @@ purpose, but nothing uses them yet.
   the simulation never reveals tiles.
 
 ## 4. Missing features
+
+**Healthcare** (noted at the user's wish, 29 Dec 2026)
+- For now everyone who is fed, rested and not parched gets back 10 % of full
+  health a week (species.json `dailyHealing.sharePerWeek`; before, one point a
+  day), so nobody badly hurt is well before about ten weeks. Nobody tends the
+  wounded.
+- To come: a healer (`JobType.Healer` and `SkillType.Medicine` exist, unused),
+  herbs, bed rest, care by the family, wounds that differ or leave a mark.
+
+**Clay far away** (from the user's game, 29 Dec 2026)
+- Huts need clay, which lies only along coasts. Up to about 85 tiles on foot it
+  is fetched in one long day; beyond `searchRadius` (70 straight) a village
+  gets no hut. In 30 generated maps the nearest was 15 to 40 tiles off, in the
+  user's game 50. The start site doesn't look for clay.
 
 **Food chain**
 - No kitchen yet: meals are cooked and baked in huts only (raw meat, wheat).
@@ -415,7 +442,10 @@ purpose, but nothing uses them yet.
 
 **Trees and plants**
 - Trees have no species yet; all grow alike. Bushes have no seasons (they
-  regrow in winter too) and never die.
+  regrow in winter too) and die only of a blight (a foe's sign).
+- **Dying land shrinks the woods:** in the test years up to 17 % of the living
+  trees within 45 tiles of the camp died in a year (seed 11, bog ghouls).
+  Nothing stops it yet; watch it over many years, or limit it.
 - Bushes and trees spread without limit: left alone, bushes fill grassland in
   about a century and forests grow into it. In 40-year runs without people
   bushes went from 392 to about 1,700 and trees from about 1,460 to 2,800;
@@ -428,8 +458,10 @@ purpose, but nothing uses them yet.
   never appear: hunting slowly empties the map.
 
 **World and danger**
-- No predators, combat, disease or weather events. Game herds wander but
-  don't flee, breed or fight.
+- No predators, disease or weather events. Only weak foes attack
+  (`DUNGEON_AND_SPEECH.md`, "The first fights"): no guards, armour, iron
+  weapons or stronger foes yet; no orders in a fight; nobody carries the wounded home. Game herds flee from those but don't breed
+  or fight.
 - The danger perception designed in March (`DangerMap`: per-creature danger
   memory, hearsay, caution) and pathfinding weighted by danger and skills
   (climbing, swimming, bravery) are not integrated. Diagonal movement exists
@@ -459,7 +491,7 @@ purpose, but nothing uses them yet.
 - Saves are about 4.4 MB. Storing the world seed and only changed tiles would
   make them much smaller, but Unity's and the tests' noise differ, so the
   world would have to be generated by the same code on load.
-- `SaveGame.CurrentFormatVersion` is 8 (`SaveMigrations.OldestLoadable` 3,
+- `SaveGame.CurrentFormatVersion` is 9 (`SaveMigrations.OldestLoadable` 3,
   the baseline of 20 Dec 2026); older saves don't load. Every change to the saved data bumps it and adds an
   upgrade step in `SaveMigrations` (see SAVING.md, "Changing the format").
 - The renderer assumes a 400×400 world (`WorldMap.WIDTH`). A save of another

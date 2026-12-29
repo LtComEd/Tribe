@@ -41,6 +41,8 @@ public class SettlementPlanner
     /// Resources the next building on the plan still lacks (empty if none).
     /// Worked out each hour and saved, since the Supply tasks follow it.
     public Dictionary<ResourceType, float> MissingMaterials { get; private set; }
+    /// Which building each of them is for (worked out with them every hour, not saved).
+    public readonly Dictionary<ResourceType, BuildingType> MissingFor = new Dictionary<ResourceType, BuildingType>();
 
     /// Loading a save: what was missing at the last plan.
     public void RestoreMissing(ResourceAmountSnapshot[] missing)
@@ -136,6 +138,7 @@ public class SettlementPlanner
     public void Plan()
     {
         MissingMaterials = new Dictionary<ResourceType, float>();
+        MissingFor.Clear();
         var centre = CampCentre;
         if (centre == null) return;   // not settled
 
@@ -272,6 +275,7 @@ public class SettlementPlanner
             float had;
             MissingMaterials.TryGetValue(cost.Key, out had);
             MissingMaterials[cost.Key] = Math.Max(had, lack);
+            if (lack >= had) MissingFor[cost.Key] = type;
             lacking = true;
         }
         if (lacking) return null;

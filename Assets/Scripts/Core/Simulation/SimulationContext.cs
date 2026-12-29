@@ -66,6 +66,14 @@ public class SimulationContext
     public DemolitionSystem    Demolition   { get; private set; }
     public RoadSystem          Roads        { get; private set; }
     public WaterSystem         Water        { get; private set; }
+    /// The dungeon's entrances and the signs of what lives below.
+    public DungeonSystem       Dungeon      { get; private set; }
+    /// Raids by those foes, and who stands against them.
+    public FightSystem         Fights       { get; private set; }
+    /// What the village can't get done, and why.
+    public TroubleWatch        Troubles     { get; private set; }
+    /// What the elder has heard people say. Written by SpeechSystem, read only by the view.
+    public ElderBook           ElderBook    { get; private set; }
 
     /// Seed the world was generated from (informational; stored in saves).
     public int WorldSeed;
@@ -121,6 +129,10 @@ public class SimulationContext
         Demolition   = new DemolitionSystem(this);   // listens for finished replacements
         Roads        = new RoadSystem(this);         // listens for finished road tiles
         Water        = new WaterSystem(this);
+        Dungeon      = new DungeonSystem(this);
+        Fights       = new FightSystem(this);
+        Troubles     = new TroubleWatch(this);
+        ElderBook    = new ElderBook(config.Speech.elder);
         Monitor      = new SimulationMonitor(this);   // only reads; reports to Diagnostics
 
         // Time drives everything else (in this order).
@@ -135,6 +147,9 @@ public class SimulationContext
         Hook(ClockStep.Hour, Housing,       Housing.OnHour);      // fires burn and pots cook for whoever is home now
         Hook(ClockStep.Hour, Senses,        Senses.OnHour);       // after needs/sleep/heating, so sleepers are current
         Hook(ClockStep.Hour, Herds,         Herds.OnHour);        // game wanders
+        Hook(ClockStep.Hour, Dungeon,       Dungeon.OnHour);      // the foes' signs: after everyone has gone to bed or got up
+        Hook(ClockStep.Hour, Fights,        Fights.OnHour);       // does a foe dare to attack?
+        Hook(ClockStep.Hour, Troubles,      Troubles.OnHour);     // once a day: what is held up
         Hook(ClockStep.Hour, Stocks,        Stocks.OnHour);       // readings for the stock graph
         Hook(ClockStep.Hour, Monitor,       Monitor.OnHour);      // last: look for strange behaviour
         Hook(ClockStep.Day,  Tribe,         Tribe.OnDay);
@@ -158,7 +173,7 @@ public class SimulationContext
     }
 
     readonly List<ClockHook> _hooks = new List<ClockHook>();
-    bool _driveTribe = true, _driveCarrying = true, _driveMonitor = true;
+    bool _driveTribe = true, _driveCarrying = true, _driveMonitor = true, _driveDungeon = true, _driveFights = true;
 
     /// The systems the clock drives, in order (the game's wiring, for tests and tools).
     public IList<ClockHook> Hooks { get { return _hooks.AsReadOnly(); } }
@@ -180,7 +195,7 @@ public class SimulationContext
     /// and connected (a system may still call another), but only these run
     /// by themselves, so one module can be tested apart from the rest. Tribe
     /// also covers the people's minute steps (brains, walking), Carrying the
-    /// carried children's, Monitor its counting.
+    /// carried children's, Dungeon noticing thefts, Fights the foes' steps and blows, Monitor its counting.
     public void DriveOnly(params object[] systems)
     {
         var keep = new HashSet<object>(systems);
@@ -193,6 +208,8 @@ public class SimulationContext
         _driveTribe    = keep.Contains(Tribe);
         _driveCarrying = keep.Contains(Carrying);
         _driveMonitor  = keep.Contains(Monitor);
+        _driveDungeon  = keep.Contains(Dungeon);
+        _driveFights   = keep.Contains(Fights);
     }
 
     /// One simulation step of one game minute: everyone moves and may act,
@@ -201,6 +218,8 @@ public class SimulationContext
     {
         if (_driveTribe)    Tribe.Update(TickHours);
         if (_driveCarrying) Carrying.Update();   // carried children go where their carriers went
+        if (_driveDungeon)  Dungeon.Update();    // someone comes by a robbed store
+        if (_driveFights)   Fights.Update();     // foes walk and strike, people fight or run
         if (_driveMonitor)  Monitor.Tick();      // counts step changes (reads only)
         Calendar.AdvanceMinute();
     }

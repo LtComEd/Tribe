@@ -17,6 +17,7 @@ public class SpeechConfig
     public SpeechFragment[] fragments = new SpeechFragment[0];
     public SpeechEvent[]    events    = new SpeechEvent[0];
     public SpeechWord[]     words     = new SpeechWord[0];
+    public ElderConfig      elder     = new ElderConfig();
 }
 
 /// <summary>
@@ -38,7 +39,8 @@ public class SpeechLine
 [Serializable]
 public class SpeechFragment { public string name = ""; public string[] options = new string[0]; }
 
-/// <summary>A chronicle entry with this code gives the fact `tag` for `hours` (and `tag`.own / `tag`.family by whom it is about).</summary>
+/// <summary>A chronicle entry with this code gives the fact `tag` for `hours` (and `tag`.own / `tag`.family by whom it is about).
+/// Words: {tag.who}, {tag.building}, and for a sign of the foes {tag.what}: its text in dungeon.json. Several codes may share a tag.</summary>
 [Serializable]
 public class SpeechEvent { public string code = ""; public string tag = ""; public int hours = 24; }
 
@@ -72,7 +74,8 @@ public class SpeechBook
     const int MaxDepth = 6;
 
     /// The words SpeechSystem may know about a speaker (besides those of events).
-    public static readonly string[] SpeakerWords = { "partner", "childname", "listener", "goods", "site", "rumour", "direction" };
+    public static readonly string[] SpeakerWords = { "partner", "childname", "listener", "goods", "site", "rumour", "direction",
+        "trouble.goods", "trouble.building", "trouble.work", "trouble.job", "trouble.direction", "trouble.who" };
 
     readonly SpeechConfig _cfg;
     readonly Dictionary<string, string[]> _fragments = new Dictionary<string, string[]>();

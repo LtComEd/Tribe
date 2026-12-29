@@ -8,7 +8,8 @@ public enum ObjectKind
     YoungBush, Bush,
     RockSmall, RockMedium, RockLarge,
     Herd, Clay, Wheat, Pile,
-    Grave, Gravestone, Body
+    Grave, Gravestone, Body,
+    DeadBush
 }
 
 /// <summary>
@@ -66,6 +67,7 @@ public static class ObjectArt
             case ObjectKind.Grave:      Grave(c, rng, false); break;
             case ObjectKind.Gravestone: Grave(c, rng, true); break;
             case ObjectKind.Body:       Body(c, rng); break;
+            case ObjectKind.DeadBush:   DeadBush(c, rng); break;
         }
         return c.ToColor32();
     }
@@ -185,6 +187,21 @@ public static class ObjectArt
             if (!c.IsSet(px, py)) continue;
             c.Dot(px, py, red);
             c.Dot(px - 1f, py + 1f, new Color(1f, 0.55f, 0.55f));
+        }
+    }
+
+    // Bare twigs and a few brown leaves.
+    static void DeadBush(Canvas c, System.Random rng)
+    {
+        float x = FootX + R(rng, -3f, 3f), y = FootY;
+        Shadow(c, x + 2f, y, 6f);
+        int twigs = 6 + rng.Next(4);
+        for (int i = 0; i < twigs; i++)
+        {
+            float lean = -1f + 2f * i / (twigs - 1);
+            float ex = x + lean * (7f + R(rng, 0f, 3f)), ey = y + 13f - Math.Abs(lean) * 5f + R(rng, -2f, 2f);
+            c.Line(x + lean * 1.5f, y, ex, ey, DeadBark * R(rng, 0.75f, 0.95f), 1f);
+            if (rng.Next(2) == 0) c.Blob(ex, ey, 1.6f, 1.2f, new Color(0.45f, 0.31f, 0.16f), 0.2f);
         }
     }
 

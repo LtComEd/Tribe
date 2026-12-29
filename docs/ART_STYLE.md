@@ -7,8 +7,8 @@ consistent whoever adds to it. Written 25 Dec 2026 against commit 8a74277.
 
 **Reference picture:** `Tribe-reference-scene.png` in the project's files,
 if the user has uploaded it: `tools/preview.sh scene 36 … 7 190 215` (seed 7:
-mountain, meadow, forest, sand and a lake, the camp, a road, zones, people as
-circles). It shows the style faster than this text.
+mountain, meadow, forest, sand and a lake, the camp, a road, zones, people of
+every age). It shows the style faster than this text.
 
 **Status:** all art is still placeholder art **drawn in code** (pixel by
 pixel, in C#). It has been looked at only in previews rendered outside
@@ -140,13 +140,27 @@ A site still under construction is drawn at 75 % alpha. A building marked
 for demolition is tinted 1.00, 0.62, 0.55. A planned road tile is a
 see-through stone wash.
 
-**People (placeholder):** a circle half a tile wide, standing on its foot
-(`CharacterVisuals.footHeight` = 0.08). Colour shows state: male
-0.6, 0.75, 1.0, female 1.0, 0.7, 0.65, starving red, exhausted
-0.5, 0.5, 1. Real character art is still open.
+**People:** `SettlerArt.cs`, 40 × 64 px, foot at (20, 6), looking **right**
+(mirrored when walking left). 32 pictures: man and woman × small child
+(under 13), teenager (under 18), adult (under 56), old × 4 variants. Figures
+are 25, 38, 44 and 40 px tall. A variant is one person's look for life: hair, skin
+and clothes colour stay, the hair turns grey.
+
+| Variant | Hair | Clothes |
+|---|---|---|
+| 0 | brown 0.36, 0.23, 0.13 | moss green 0.42, 0.49, 0.26 |
+| 1 | fair 0.82, 0.66, 0.36 | blue 0.34, 0.44, 0.60 |
+| 2 | red 0.68, 0.32, 0.14 | rust 0.66, 0.33, 0.21 |
+| 3 | black 0.17, 0.14, 0.14 | undyed wool 0.68, 0.60, 0.47 |
+
+Hunger and exhaustion are a tint over the picture: starving 1, 0.50, 0.45,
+exhausted 0.62, 0.66, 1. A carried little one is drawn without a shadow
+behind the carrier's shoulder. See them with
+`tools/preview.sh program SettlerPic tools/SettlerPic.cs out.ppm`.
 
 **UI:** dark panels (0.05, 0.05, 0.08 at 85 %), titles in warm
-yellow-white (1, 0.9, 0.6), bold 12 pt, using IMGUI (`OnGUI`). There is no
+yellow-white (1, 0.9, 0.6), bold 18 px (12 × `Hud.Scale`), using IMGUI; all
+panels take their look from `UI/Hud.cs`. There is no
 UI art yet.
 
 ## 4. Colour variation: tints and jitter
@@ -268,9 +282,12 @@ objects on one tile sort in no fixed order.
 - Forest density map and canopy (GRAPHICS §5): forests follow the living
   trees, not the tile type.
 - Walls with 16 connection pieces (§7).
-- Real character art in place of the circles (facing, carrying, babies).
+- People: walking steps, work poses, tools and loads in hand; children who
+  take after their parents (today the look comes from the id alone).
 - Dual-grid road edges and road kinds (path, dirt, gravel, paved).
 - Season tints; the fog tiles are still square.
+- Foes: `FoeArt.cs` holds first pictures, one per kind, of our own design
+  (`tools/FoePic.cs` renders them).
 - Dungeon entrances: `EntranceArt.cs` holds first pictures (see
   `docs/DUNGEON_AND_SPEECH.md`). Check them against this guide.
 - Moving the settings from the Inspector to `Config/graphics.json`.

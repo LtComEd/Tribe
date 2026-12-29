@@ -15,7 +15,7 @@ TOOLS=$(cd "$(dirname "$0")" && pwd)
 OUT=${OUT:-/tmp/pv}
 W=$REPO/Assets/Scripts/World
 mkdir -p "$OUT"
-ART="$EXTRA_ART $W/GroundTiles.cs $W/TransitionTiles.cs $W/GroundComposer.cs $W/ObjectArt.cs $W/ObjectSprites.cs $W/ResourceMarkers.cs $W/BuildingArt.cs $W/RoadTiles.cs $W/FieldTiles.cs"
+ART="$EXTRA_ART $W/GroundTiles.cs $W/TransitionTiles.cs $W/GroundComposer.cs $W/ObjectArt.cs $W/ObjectSprites.cs $W/ResourceMarkers.cs $W/BuildingArt.cs $W/RoadTiles.cs $W/FieldTiles.cs $REPO/Assets/Scripts/Characters/SettlerArt.cs"
 REFS="-r:System.Runtime.Serialization -r:System.Xml -r:System.Core -r:/usr/lib/cli/nunit.framework-2.6.3/nunit.framework.dll"
 CORE="$(find $REPO/Assets/Scripts/Core -name '*.cs') $REPO/Tests/TribeGame.Core.Tests/Infrastructure/TestConfig.cs $REPO/Tests/TribeGame.Core.Tests/Infrastructure/TestJsonSerializer.cs"
 FAKES="$TOOLS/UnityFake.cs $TOOLS/GameRootFake.cs"

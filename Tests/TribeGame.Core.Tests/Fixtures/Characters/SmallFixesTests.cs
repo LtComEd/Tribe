@@ -19,9 +19,24 @@ namespace TribeGame.Core.Tests
             s.AddStatus(StatusEffect.Wounded);
             s.Hunger = 90f; s.Rest = 90f; s.Thirst = 0f;
             s.CurrentHP = s.MaxHP - 1;
-            LifecycleRules.ApplyDailyHealing(s, s.Species);
+            int days = 0;
+            while (s.CurrentHP < s.MaxHP && days < 100) { LifecycleRules.ApplyDailyHealing(s, s.Species); days++; }
             Assert.That(s.CurrentHP, Is.EqualTo(s.MaxHP));
             Assert.That(s.HasStatus(StatusEffect.Wounded), Is.False);
+        }
+
+        [Test]
+        public void Healing_GivesBackATenthOfFullHealth_AWeek()
+        {
+            var s = Sheet().Age(25).Build();
+            s.Hunger = 90f; s.Rest = 90f; s.Thirst = 0f;
+            s.CurrentHP = 1;
+            for (int day = 0; day < 5 * 7; day++) LifecycleRules.ApplyDailyHealing(s, s.Species);
+            Assert.That(s.CurrentHP + s.Healing, Is.EqualTo(1f + s.MaxHP * 0.5f).Within(0.01f));
+            s.Hunger = 10f;
+            float before = s.CurrentHP + s.Healing;
+            LifecycleRules.ApplyDailyHealing(s, s.Species);
+            Assert.That(s.CurrentHP + s.Healing, Is.EqualTo(before), "the hungry don't heal");
         }
 
         [Test]

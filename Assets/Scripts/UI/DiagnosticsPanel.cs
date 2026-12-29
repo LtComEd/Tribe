@@ -18,7 +18,7 @@ public class DiagnosticsPanel : MonoBehaviour
     bool _showOpen = true, _showInfo;
     Vector2 _scroll;
     WorldRenderer _world;
-    GUIStyle _box, _line, _title;
+    GUIStyle _line;
 
     void Start() { _world = FindFirstObjectByType<WorldRenderer>(); }
 
@@ -31,51 +31,74 @@ public class DiagnosticsPanel : MonoBehaviour
     {
         var ctx = GameRoot.Context;
         if (ctx == null) return;
-        BuildStyles();
+        Hud.Begin();
+        if (_line == null)
+        {
+            _line = new GUIStyle(Hud.Bright);
+            _line.hover.textColor = new Color(0.6f, 0.9f, 1f);
+        }
+        float row = Hud.Row(_line), button = Hud.S(18);
 
         if (!visible)
         {
-            // A small badge while warnings or errors were reported.
+            // A small badge while warnings or errors were reported, left of the open panels.
             int w = ctx.Diagnostics.Warnings, e = ctx.Diagnostics.Errors;
             if (w + e == 0) return;
-            var badge = new Rect(Screen.width - 170, 30, 160, 18);
+            string label = "Diagnostics: " + w + " W, " + e + " E (F12)";
+            float bw = Hud.Width(label, _line);
+            var badge = new Rect(Hud.MiddleEnd - bw - 6, Hud.Top, bw, row);
+            Hud.Cover("diagnostics", badge);
             GUI.color = e > 0 ? new Color(1f, 0.5f, 0.5f) : new Color(1f, 0.85f, 0.4f);
-            if (GUI.Button(badge, "Diagnostics: " + w + " W, " + e + " E (F12)", _line)) visible = true;
+            if (GUI.Button(badge, label, _line)) visible = true;
             GUI.color = Color.white;
             return;
         }
 
-        float pw = Mathf.Min(720, Screen.width - 40), ph = Mathf.Min(420, Screen.height - 80);
-        var r = new Rect(Screen.width - pw - 10, 30, pw, ph);
-        GUI.Box(r, GUIContent.none, _box);
-        GUI.Label(new Rect(r.x + 8, r.y + 4, 400, 18),
-                  "DIAGNOSTICS  —  " + ctx.Diagnostics.Warnings + " warnings, " + ctx.Diagnostics.Errors + " errors", _title);
-        if (GUI.Button(new Rect(r.xMax - 24, r.y + 4, 18, 18), "x")) visible = false;
+        float pw = Mathf.Min(Hud.S(720), Screen.width - 40), ph = Mathf.Min(Hud.S(420), Screen.height - Hud.Top - 40);
+        var r = new Rect(Screen.width - pw - 10, Hud.Top, pw, ph);
+        Hud.Cover("diagnostics", r);
+        GUI.depth = -1;   // over the HUD
+        GUI.Box(r, GUIContent.none, Hud.Panel);
+        float y = r.y + 6;
+        if (GUI.Button(new Rect(r.xMax - button - 6, y, button, button), "x", Hud.Button)) visible = false;
+        Hud.Line(r.x + 8, ref y, r.width - button - 24, "DIAGNOSTICS  —  " + ctx.Diagnostics.Warnings + " warnings, " + ctx.Diagnostics.Errors + " errors", Hud.Title);
+        y = Mathf.Max(y, r.y + 6 + button) + 4;
 
-        float bx = r.x + 8, by = r.y + 26;
-        if (GUI.Toggle(new Rect(bx, by, 100, 18), _showOpen, " Open issues") && !_showOpen) _showOpen = true;
-        if (GUI.Toggle(new Rect(bx + 110, by, 80, 18), !_showOpen, " Recent") && _showOpen) _showOpen = false;
-        if (!_showOpen) _showInfo = GUI.Toggle(new Rect(bx + 200, by, 60, 18), _showInfo, " Info");
-        if (GUI.Button(new Rect(r.xMax - 128, by, 120, 18), "Open log folder")) Application.OpenURL("file://" + LogFiles.Folder);
+        float bx = r.x + 8;
+        if (GUI.Toggle(new Rect(bx, y, Hud.S(100), button), _showOpen, " Open issues", Hud.Toggle) && !_showOpen) _showOpen = true;
+        if (GUI.Toggle(new Rect(bx + Hud.S(106), y, Hud.S(70), button), !_showOpen, " Recent", Hud.Toggle) && _showOpen) _showOpen = false;
+        if (!_showOpen) _showInfo = GUI.Toggle(new Rect(bx + Hud.S(182), y, Hud.S(60), button), _showInfo, " Info", Hud.Toggle);
+        float fw = Hud.Width("Open log folder", Hud.Button) + 6;
+        if (GUI.Button(new Rect(r.xMax - fw - 8, y, fw, button), "Open log folder", Hud.Button)) Application.OpenURL("file://" + LogFiles.Folder);
+        y += button + 6;
 
         var lines = _showOpen ? ctx.Monitor.OpenIssues() : Recent(ctx);
-        var view = new Rect(r.x + 4, by + 24, r.width - 8, r.height - (by - r.y) - 28);
-        var content = new Rect(0, 0, view.width - 20, Mathf.Max(view.height, lines.Count * 16));
-        _scroll = GUI.BeginScrollView(view, _scroll, content);
+        var view = new Rect(r.x + 8, y, r.width - 14, r.yMax - 6 - y);
+        float width = view.width - 20, height = 0f;
+        var texts = new string[lines.Count];
+        for (int i = 0; i < lines.Count; i++)
+        {
+            var e = lines[i];
+            texts[i] = (_showOpen ? "since h" + e.hour + "  " : "h" + e.hour + ":" + e.minute.ToString("00") + "  ") + e.code + "  " + e.text;
+            height += Hud.Height(texts[i], width, _line);
+        }
+        _scroll = GUI.BeginScrollView(view, _scroll, new Rect(0, 0, width, height));
+        float ly = 0f;
         for (int i = 0; i < lines.Count; i++)
         {
             var e = lines[i];
             GUI.color = e.level == LogLevel.Error ? new Color(1f, 0.55f, 0.55f)
                       : e.level == LogLevel.Warning ? new Color(1f, 0.85f, 0.45f) : new Color(0.8f, 0.85f, 0.9f);
-            string text = (_showOpen ? "since h" + e.hour + "  " : "h" + e.hour + ":" + e.minute.ToString("00") + "  ")
-                          + e.code + "  " + e.text;
-            if (GUI.Button(new Rect(0, i * 16, content.width, 16), text, _line) && e.hasTile && _world != null)
+            float h = Hud.Height(texts[i], width, _line);
+            if (GUI.Button(new Rect(0, ly, width, h), texts[i], _line) && e.hasTile && _world != null)
                 _world.JumpToTile(e.tile.ToVector2Int());
+            ly += h;
         }
         GUI.color = Color.white;
         GUI.EndScrollView();
         if (lines.Count == 0)
-            GUI.Label(new Rect(view.x + 4, view.y + 4, view.width, 16), _showOpen ? "Nothing strange going on." : "No reports yet.", _line);
+            GUI.Label(new Rect(view.x, view.y, view.width, row), _showOpen ? "Nothing strange going on." : "No reports yet.", _line);
+        Hud.KeepClicks(r);
     }
 
     List<LogEntry> Recent(SimulationContext ctx)
@@ -85,19 +108,5 @@ public class DiagnosticsPanel : MonoBehaviour
         for (int i = all.Count - 1; i >= 0 && list.Count < 200; i--)
             if (_showInfo || all[i].level >= LogLevel.Warning) list.Add(all[i]);
         return list;   // newest first
-    }
-
-    void BuildStyles()
-    {
-        if (_box != null) return;
-        var bg = new Texture2D(1, 1);
-        bg.SetPixel(0, 0, new Color(0.05f, 0.06f, 0.08f, 0.92f));
-        bg.Apply();
-        _box   = new GUIStyle(GUI.skin.box) { normal = { background = bg } };
-        _line  = new GUIStyle(GUI.skin.label) { fontSize = 11, wordWrap = false, clipping = TextClipping.Clip };
-        _line.normal.textColor = Color.white;
-        _line.hover.textColor  = new Color(0.6f, 0.9f, 1f);
-        _title = new GUIStyle(GUI.skin.label) { fontSize = 12, fontStyle = FontStyle.Bold };
-        _title.normal.textColor = Color.white;
     }
 }

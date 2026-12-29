@@ -107,9 +107,9 @@ screen they stand.
   does.
   Fields stay flat on the building tilemap. A building's pivot and sort point
   is its footprint's bottom corner, so people indoors are hidden.
-- **People** stand on their feet: `CharacterVisuals` moves the sprite's
-  pivot to `footHeight` (0.08) and sorts by it; the click area sits round
-  the drawn circle.
+- **People** stand on their feet: the pivot of their picture is the
+  foot (`SettlerArt.FootX/FootY`) and they sort by it; the click area sits
+  round the figure and is smaller for a child.
 
 ## 3. Variants, colour and brightness (built)
 
