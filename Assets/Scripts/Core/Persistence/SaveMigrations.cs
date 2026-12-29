@@ -30,7 +30,17 @@ public static class SaveMigrations
         { 8, Upgrade8To9 },
         { 9, Upgrade9To10 },
         { 10, Upgrade10To11 },
+        { 11, Upgrade11To12 },
     };
+
+    // 11 → 12: foes attack. Nobody has fought yet (experience 0 is right), and
+    // the next attack isn't planned.
+    static void Upgrade11To12(SaveGame save)
+    {
+        save.fights = new FightSnapshot();
+        if (save.dungeon == null || save.dungeon.entrances == null) return;
+        foreach (var e in save.dungeon.entrances) e.nextRaidHour = -1;
+    }
 
     // 10 → 11: foes can be seen near the village: none has been yet. Health
     // heals in parts of a point: 0 is right, nothing to convert.

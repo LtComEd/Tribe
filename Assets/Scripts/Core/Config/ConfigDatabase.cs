@@ -755,6 +755,7 @@ public class ConfigDatabase
             e.ground = ground.ToArray();
             e.parsedType = type;
             CheckSigns(e);
+            CheckAttack(e);
             good.Add(e);
         }
         cfg.entrances = good.ToArray();
@@ -786,6 +787,54 @@ public class ConfigDatabase
             f.duskFrom = 17; f.duskTo = 21;
         }
         if (f.blightTo <= f.blightFrom) _problems.Add("dungeon.json: foes.blightTo is not beyond blightFrom — no land ever withers.");
+
+        if (cfg.fights == null) { cfg.fights = new FightsConfig(); _problems.Add("dungeon.json: no fights section — using defaults."); }
+        var w = cfg.fights;
+        w.raidsAfter    = AtLeast(w.raidsAfter, 0, "dungeon.json: fights.raidsAfter");
+        w.quietDays     = AtLeast(w.quietDays, 1f, "dungeon.json: fights.quietDays");
+        w.minFoes       = AtLeast(w.minFoes, 1, "dungeon.json: fights.minFoes");
+        w.maxFoes       = AtLeast(w.maxFoes, w.minFoes, "dungeon.json: fights.maxFoes");
+        w.comeFromTiles = AtLeast(w.comeFromTiles, 5, "dungeon.json: fights.comeFromTiles");
+        w.blowMinutes   = AtLeast(w.blowMinutes, 1, "dungeon.json: fights.blowMinutes");
+        w.nerveMinutes  = AtLeast(w.nerveMinutes, 1, "dungeon.json: fights.nerveMinutes");
+        w.leaveTiles    = AtLeast(w.leaveTiles, 5, "dungeon.json: fights.leaveTiles");
+        w.bareDamage    = AtLeast(w.bareDamage, 1, "dungeon.json: fights.bareDamage");
+        w.haste         = AtLeast(w.haste, 0.5f, "dungeon.json: fights.haste");
+        w.lootShare     = Share(w.lootShare, "dungeon.json: fights.lootShare");
+        w.deathChance   = Share(w.deathChance, "dungeon.json: fights.deathChance");
+        w.unfitBelow    = Share(w.unfitBelow, "dungeon.json: fights.unfitBelow");
+        if (w.levels == null) w.levels = new float[0];
+        var arms = new List<WeaponConfig>();
+        foreach (var x in w.weapons ?? new WeaponConfig[0])
+        {
+            if (!TryParseEnum(x.tool, out x.parsedTool)) { _problems.Add("dungeon.json: unknown tool '" + x.tool + "' in fights.weapons."); continue; }
+            x.damage = AtLeast(x.damage, 1, "dungeon.json: damage of " + x.tool);
+            arms.Add(x);
+        }
+        w.weapons = arms.ToArray();
+    }
+
+    // How an entrance's foe attacks.
+    void CheckAttack(EntranceConfig e)
+    {
+        if (e.attack == null) e.attack = new AttackConfig();
+        var a = e.attack;
+        string what = "dungeon.json: the attack of " + e.type;
+        if (string.IsNullOrEmpty(a.crowd)) { a.crowd = "strange figures"; _problems.Add(what + " has no crowd — 'strange figures'."); }
+        if (!TryParseEnum(a.aim, out a.parsedAim)) { a.parsedAim = RaidAim.Village; _problems.Add(what + " has an unknown aim '" + a.aim + "' — using Village."); }
+        var goods = new List<ResourceType>();
+        foreach (var g in a.goods ?? new string[0])
+        {
+            ResourceType r;
+            if (TryParseEnum(g, out r)) goods.Add(r); else _problems.Add(what + " names unknown goods '" + g + "'.");
+        }
+        a.parsedGoods = goods.ToArray();
+        if (a.parsedAim == RaidAim.Store && goods.Count == 0) _problems.Add(what + " is after a store but names no goods.");
+        a.hourFrom = MathUtil.Clamp(a.hourFrom, 0, 23);
+        a.hourTo   = MathUtil.Clamp(a.hourTo, 0, 23);
+        a.hp       = AtLeast(a.hp, 1, what + ": hp");
+        a.damage   = AtLeast(a.damage, 1, what + ": damage");
+        a.speed    = AtLeast(a.speed, 1f, what + ": speed");
     }
 
     // An entrance's signs; those that can't be used are left out.

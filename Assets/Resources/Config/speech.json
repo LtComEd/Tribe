@@ -12,7 +12,7 @@
     "keepPerSubject": 40,
     "subjects": [
       {"name": "Rumours", "empty": "No rumours have reached you yet.", "topics": ["rumour", "doubt"]},
-      {"name": "Strange things", "empty": "Nothing strange has been told to you. The nights are quiet.", "topics": ["sighting", "watched", "theft", "night", "herds", "trace", "blight", "fear"]},
+      {"name": "Strange things", "empty": "Nothing strange has been told to you. The nights are quiet.", "topics": ["raid", "sighting", "watched", "theft", "night", "herds", "trace", "blight", "fear"]},
       {"name": "Food and work", "empty": "Nobody has complained about food or work.", "topics": ["starving", "harvest", "frost", "spoiled", "collapse"]},
       {"name": "Our people", "empty": "No news of births, wounds or deaths.", "topics": ["birth", "death", "grief", "pain", "home", "built"]}
     ]
@@ -230,7 +230,29 @@
     {"topic": "", "replyTo": "sighting", "when": [], "weight": 1, "text": "And it just stood there?"},
     {"topic": "", "replyTo": "sighting", "when": ["afraid"], "weight": 2, "text": "Don't tell me what it looked like."},
     {"topic": "", "replyTo": "sighting", "when": ["believes"], "weight": 1.5, "text": "I believe you. I wish I didn't."},
-    {"topic": "", "replyTo": "sighting", "when": ["gruff"], "weight": 1, "text": "Next time, throw something."}
+    {"topic": "", "replyTo": "sighting", "when": ["gruff"], "weight": 1, "text": "Next time, throw something."},
+    {"topic": "raid", "replyTo": "", "when": ["raid"], "weight": 3, "text": "I still hear the shouting when it gets quiet."},
+    {"topic": "raid", "replyTo": "", "when": ["raid", "!raid.own"], "weight": 3, "text": "If {raid.who} hadn't been awake, who knows how that would have ended."},
+    {"topic": "raid", "replyTo": "", "when": ["raid.own"], "weight": 4, "text": "I saw them first. {raid.what}. I didn't know I could shout like that."},
+    {"topic": "raid", "replyTo": "", "when": ["raid", "fought"], "weight": 4, "text": "My hands shook afterwards. Not before. Afterwards."},
+    {"topic": "raid", "replyTo": "", "when": ["raid", "fought", "gruff"], "weight": 4, "text": "They run like anything else, once you hit them."},
+    {"topic": "raid", "replyTo": "", "when": ["raid", "fought", "cautious"], "weight": 3.5, "text": "I stood there because the others did. That's all it was."},
+    {"topic": "raid", "replyTo": "", "when": ["raid", "adult", "!fought"], "weight": 3, "text": "I ran. I'd like to say something else, but I ran."},
+    {"topic": "raid", "replyTo": "", "when": ["raid", "child"], "weight": 3.5, "text": "When I'm big I'm going to have an axe too."},
+    {"topic": "raid", "replyTo": "", "when": ["raid", "elder"], "weight": 3, "text": "First they looked. Then they took. Now they come to the door."},
+    {"topic": "raid", "replyTo": "", "when": ["raid", "cautious"], "weight": 3, "text": "We should keep an axe by every bed."},
+    {"topic": "raid", "replyTo": "", "when": ["raid", "parent"], "weight": 3, "text": "The little ones sleep between us now."},
+    {"topic": "raid", "replyTo": "", "when": ["raid.felled"], "weight": 2.5, "text": "They bleed. That's good to know, isn't it?"},
+    {"topic": "raid", "replyTo": "", "when": ["raid.felled.own"], "weight": 4, "text": "It was so light when it fell. I keep thinking about that."},
+    {"topic": "pain", "replyTo": "", "when": ["raid.down.own"], "weight": 4, "text": "I remember the sky. Then I remember all your faces."},
+    {"topic": "raid", "replyTo": "", "when": ["raid.down", "!raid.down.own"], "weight": 3, "text": "I thought {raid.down.who} was dead. I really did."},
+    {"topic": "raid", "replyTo": "", "when": ["raid.astray.own"], "weight": 4, "text": "It was the most beautiful thing. I only wanted to see where it went."},
+    {"topic": "rumour", "replyTo": "", "when": ["raid", "rumour", "believes"], "weight": 1.5, "text": "They came from {direction}. {rumour}, that's their den."},
+    {"topic": "", "replyTo": "raid", "when": [], "weight": 1, "text": "Next time we'll be ready."},
+    {"topic": "", "replyTo": "raid", "when": ["afraid"], "weight": 2, "text": "Next time. Why does everybody say next time?"},
+    {"topic": "", "replyTo": "raid", "when": ["fought"], "weight": 2, "text": "We did well. Say it. We did well."},
+    {"topic": "", "replyTo": "raid", "when": ["kind"], "weight": 1.5, "text": "Is everyone all right? Really all right?"},
+    {"topic": "", "replyTo": "raid", "when": ["gruff"], "weight": 1, "text": "Let them come."}
   ],
   "fragments": [
     {"name": "birthword", "options": ["All fingers and toes.", "Loud as a crow.", "May the winter be kind."]},
@@ -270,6 +292,7 @@
     {"name": "agree", "options": ["True enough.", "So it is.", "You're not wrong.", "Aye."]}
   ],
   "events": [
+    {"code": "raid.seen", "tag": "raid", "hours": 240}, {"code": "raid.seen", "tag": "strange", "hours": 360}, {"code": "raid.felled", "tag": "raid.felled", "hours": 168}, {"code": "raid.down", "tag": "raid.down", "hours": 240}, {"code": "raid.astray", "tag": "raid.astray", "hours": 168},
     {"code": "sign.theft", "tag": "theft", "hours": 96},
     {"code": "sign.noise", "tag": "noise", "hours": 96},
     {"code": "sign.smell", "tag": "smell", "hours": 96},

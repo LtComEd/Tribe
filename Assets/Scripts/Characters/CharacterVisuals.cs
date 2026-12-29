@@ -29,7 +29,7 @@ public class CharacterVisuals : MonoBehaviour
     private SpriteRenderer _sprite;
     private Character _character;
     private LifeStage _stage;
-    private bool      _carried, _shown;
+    private bool      _carried, _shown, _lying;
 
     public void Bind(Character character)
     {
@@ -66,6 +66,14 @@ public class CharacterVisuals : MonoBehaviour
             _sprite.flipX = carrier.Body.FacingLeft;
             return new Vector3(carrier.Body.FacingLeft ? CarriedAside : -CarriedAside, CarriedUp, 0f);
         }
+    }
+
+    /// Struck down in a fight: lies on the ground.
+    public void SetLying(bool lying)
+    {
+        if (lying == _lying) return;
+        _lying = lying;
+        transform.rotation = Quaternion.Euler(0f, 0f, lying ? 90f : 0f);
     }
 
     // Once an hour: another age, put down or picked up, hungry or tired.

@@ -2,13 +2,14 @@
 // reports text that doesn't fit. See hudcheck.sh.
 using System; using System.Collections.Generic; using System.IO; using System.Linq; using System.Reflection; using UnityEngine; using UnityEngine.Tilemaps;
 public static class GameRoot{public static SimulationContext Context;}
-public class SimulationManager:MonoBehaviour{public static SimulationManager Instance;public bool isPaused;public void SetPaused(bool b){isPaused=b;}public void SetTimeScale(float f){}public string GetDateString(){return GameRoot.Context.Calendar.GetDateString();}}
+public class SimulationManager:MonoBehaviour{public static SimulationManager Instance;public bool isPaused,slowFights=true;public bool IsSlowed{get{return true;}}public float InterpolationAlpha{get{return 1f;}}public void SetPaused(bool b){isPaused=b;}public void SetTimeScale(float f){}public string GetDateString(){return GameRoot.Context.Calendar.GetDateString();}}
 public class SaveGameManager:MonoBehaviour{public static SaveGameManager Instance;public bool Works;public bool QuickSave(){return Works;}}
 public class CharacterVisuals:MonoBehaviour{public float HalfSize=.25f,CentreHeight=.2f,Height=.7f;}
 public class BrainController:MonoBehaviour{public Character C;public Brain Brain{get{return C.Brain;}}public BrainState CurrentState{get{return Brain.State;}}public BrainTask CurrentTask{get{return Brain.CurrentTask;}}public Cargo Cargo{get{return Brain.Cargo;}}public float SpeedFactor{get{return C.Body.SpeedFactor;}}public float JobHoursToday{get{return Brain.JobHoursToday;}}}
 public class CharacterController2D:MonoBehaviour{public Character C;public CharacterSheet Sheet{get{return C.Sheet;}}public CharacterVisuals Visuals{get{return null;}}}
 public class TribeManager:MonoBehaviour{public static TribeManager Instance;public List<CharacterController2D> Characters=new List<CharacterController2D>();public Goods Goods{get{return GameRoot.Context.Goods;}}public int Population{get{return Characters.Count;}}public CharacterController2D FindController(int id){return null;}}
 public class WorldRenderer:MonoBehaviour{public const float DragThresholdPixels=5;public bool followTarget;public Camera mainCamera;public Tilemap terrainTilemap,buildingTilemap;public int objectSortingOrder;public void StopFollowing(){}public void FollowTransform(Transform t,bool snapNow){}public void JumpToTile(Vector2Int v){}}
+public static class FoeView{public static bool IsShown(SimulationContext c,Foe f){return true;}public static Vector3 PlaceOf(Foe f){return new Vector3(f.walk.X,f.walk.Y);}}
 public static class IsoView{public static Vector3 TileToWorld(float x,float y,float z=0){return new Vector3(x,y);}public static GridPos TileUnderScreen(Camera c,Vector2 s){return new GridPos(0,0);}}
 public static class GroundTiles{public const int Width=64,Height=32;public static bool InDiamond(int x,int y){return true;}public static Tile MakeTile(Texture2D t,Rect r){return null;}}
 public static class FoePictures{public const int Width=64,Height=72;public static Texture2D Of(EntranceType t){return new Texture2D(1,1){fill=new Color(.5f,.6f,.4f)};}}
@@ -40,7 +41,7 @@ public static class HudCheck{
   var world=new WorldRenderer{followTarget=true};Fake.Found[typeof(WorldRenderer)]=world;Fake.Found[typeof(SimulationManager)]=sim;Fake.Found[typeof(TribeManager)]=tribe;
   var ui=new OnScreenUI();Fake.Found[typeof(OnScreenUI)]=ui;Call(ui,"Start");EventLog.Current=ctx.EventLog;
   var zones=new ZoneTool();Call(zones,"Awake");var elder=new ElderView();var exit=new ExitView();var diag=new DiagnosticsPanel();Call(diag,"Start");
-  _views=new object[]{ui,diag,zones,speech,elder,exit};
+  var dev=new DevView();var fight=new FightView();Call(fight,"Update");_views=new object[]{ui,diag,zones,speech,elder,exit,dev,fight};
   foreach(var size in new[]{new[]{1920,1080},new[]{1366,768},new[]{1280,720},new[]{2560,1440}}){
    Screen.width=size[0];Screen.height=size[1];bool pic=size[0]==1920||size[0]==1280;
    Frame("plain",pic);
@@ -57,6 +58,12 @@ public static class HudCheck{
    Press(elder,"Elder*");for(int i=0;i<ctx.ElderBook.Subjects.Count;i++){Set(elder,"_subject",i);Frame("elder"+i,pic&&i<2);}Press(elder,"Close");
    diag.visible=true;Frame("diagnostics",pic);Set(diag,"_showOpen",false);Set(diag,"_showInfo",true);Frame("diagnostics2",false);Set(diag,"_showOpen",true);diag.visible=false;
    save.Works=false;Press(exit,"Exit");if(!sim.isPaused)Fake.Problem("not paused");Press(exit,"Save and quit");if(Fake.Quit)Fake.Problem("quit although saving failed");Frame("exit",pic);Press(exit,"Keep playing");if(sim.isPaused)Fake.Problem("still paused");
+   // The developer menu and a fight
+   foreach(var k in ctx.Config.Dungeon.entrances)k.attack.courage=100;
+   ctx.Fights.Place(EntranceType.CaveMouth,ctx.Tribe.Members[0].Body.TilePosition,4);for(int n=0;n<120&&!ctx.Fights.IsOn;n++)ctx.AdvanceMinutes(1);
+   if(!ctx.Fights.IsOn)Fake.Problem("nobody saw the foes");Frame("fight",pic);
+   Press(dev,"Dev");Press(dev,"cave goblins");Frame("dev",pic);foreach(var k in ctx.Config.Dungeon.entrances)Set(dev,"_said","3 "+k.foe+" attack from (123, 123).");Frame("dev2",false);
+   Press(dev,"This map's foe attacks now");Frame("dev3",false);Press(dev,"Heal everyone");Press(dev,"Remove all foes");if(ctx.Fights.Foes.Count>0)Fake.Problem("foes left");Press(dev,"Close");
    Set(ui,"_hasTile",false);ui.SelectCharacter(tribe.Characters[2]);
   }
   Press(exit,"Exit");save.Works=true;Press(exit,"Save and quit");if(!Fake.Quit)Fake.Problem("did not quit");

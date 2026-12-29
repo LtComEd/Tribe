@@ -49,6 +49,7 @@ public static class SaveGameMapper
             stockHistory      = ctx.Stocks.Capture(),
             zones             = ctx.Zones.Capture(),
             dungeon           = ctx.Dungeon.Capture(),
+            fights            = ctx.Fights.Capture(),
             elderBook         = ctx.ElderBook.Capture(),
         };
         save.summary = new SaveSummary
@@ -179,7 +180,7 @@ public static class SaveGameMapper
             gender = (int)s.gender, age = s.age, isAlive = s.isAlive,
             strength = s.Strength, dexterity = s.Dexterity, constitution = s.Constitution,
             intelligence = s.Intelligence, wisdom = s.Wisdom, charisma = s.Charisma, comeliness = s.Comeliness,
-            currentHP = s.CurrentHP, healing = s.Healing, skills = skills.ToArray(),
+            currentHP = s.CurrentHP, healing = s.Healing, battleExperience = s.BattleExperience, skills = skills.ToArray(),
             aggression = s.Aggression, ambition = s.Ambition, loyalty = s.Loyalty,
             curiosity = s.Curiosity, empathy = s.Empathy, caution = s.Caution,
             hunger = s.Hunger, rest = s.Rest, safety = s.Safety, social = s.Social,
@@ -240,13 +241,14 @@ public static class SaveGameMapper
         ctx.Stocks.Restore(save.stockHistory);
         ctx.Zones.Restore(save.zones);
         ctx.Dungeon.Restore(save.dungeon);
+        ctx.Fights.Restore(save.fights);
         ctx.ElderBook.Restore(save.elderBook);
         return ctx;
     }
 
     static void Validate(SaveGame save)
     {
-        if (save.calendar == null || save.world == null || save.tribe == null || save.dungeon == null || save.elderBook == null || string.IsNullOrEmpty(save.randomState))
+        if (save.calendar == null || save.world == null || save.tribe == null || save.dungeon == null || save.fights == null || save.elderBook == null || string.IsNullOrEmpty(save.randomState))
             throw new SaveFormatException("The save file is incomplete.");
         if (save.world.width <= 0 || save.world.height <= 0)
             throw new SaveFormatException("The save file has no world.");
@@ -346,7 +348,7 @@ public static class SaveGameMapper
             gender = (Gender)s.gender, age = s.age, isAlive = s.isAlive,
             Strength = s.strength, Dexterity = s.dexterity, Constitution = s.constitution,
             Intelligence = s.intelligence, Wisdom = s.wisdom, Charisma = s.charisma, Comeliness = s.comeliness,
-            CurrentHP = s.currentHP, Healing = s.healing,
+            CurrentHP = s.currentHP, Healing = s.healing, BattleExperience = s.battleExperience,
             Aggression = s.aggression, Ambition = s.ambition, Loyalty = s.loyalty,
             Curiosity = s.curiosity, Empathy = s.empathy, Caution = s.caution,
             Hunger = s.hunger, Rest = s.rest, Safety = s.safety, Social = s.social,

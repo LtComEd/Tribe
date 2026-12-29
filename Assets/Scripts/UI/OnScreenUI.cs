@@ -256,7 +256,7 @@ public class OnScreenUI : MonoBehaviour
     /// that tile (clicking it again closes the panel).
     void HandleTileClick(Vector2 screen)
     {
-        if (Hud.HasMouse) return;
+        if (Hud.HasMouse || DevView.Busy) return;
         if (ZoneTool.Instance != null && ZoneTool.Instance.WantsMouse(screen)) return;   // drawing a zone or road
 
         var cam = _worldRenderer != null && _worldRenderer.mainCamera != null ? _worldRenderer.mainCamera : Camera.main;
@@ -318,7 +318,7 @@ public class OnScreenUI : MonoBehaviour
     {
         Panel("bar", new Rect(0, 0, sw, Hud.BarHeight));
         string date = _sim != null ? _sim.GetDateString() : "Initialising...";
-        float row = Hud.Row(Hud.Title), room = Hud.BarRect(Hud.Bar.Elder).x - 20;
+        float row = Hud.Row(Hud.Title), room = Hud.BarRect(DevView.HasButton ? Hud.Bar.Dev : Hud.Bar.Elder).x - 20;
         // In a narrow window the date gives way: without the season, then smaller.
         int season = date.IndexOf("  [");
         if (season > 0 && Hud.Width(date, Hud.Title) > room) date = date.Substring(0, season);
@@ -536,6 +536,10 @@ public class OnScreenUI : MonoBehaviour
             Hud.Line(0, ref y, w, WorkLine(s, brain), Hud.Small);
             Hud.Line(0, ref y, w, LoadLine(s, brain), Hud.Small);
         }
+
+        var fights = GameRoot.Context.Config.Dungeon.fights;
+        int nerve = FightRules.FearRating(s, fights);
+        if (s.IsAdult) Hud.Line(0, ref y, w, "Battle level " + FightRules.Level(s.BattleExperience, fights) + ", courage " + (nerve >= 0 ? "+" : "") + nerve, Hud.Small);
 
         // Status effects
         if (s.StatusEffects.Count > 0)

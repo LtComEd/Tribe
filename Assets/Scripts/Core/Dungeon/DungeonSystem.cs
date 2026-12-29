@@ -113,8 +113,7 @@ public class DungeonSystem
                 if (seer != null)
                 {
                     l.seenAt = NowMinutes;
-                    _sightings.Add(new FoeSighting { hour = Now, date = _ctx.Calendar.GetDateString(), type = l.type, tile = l.tile, seer = seer.Sheet.firstName, text = l.text });
-                    if (_sightings.Count > SightingsKept) _sightings.RemoveAt(0);
+                    Remember(l.type, l.tile, seer, l.text);
                     Tell("sign.sighting", seer, About.Creature(seer.Id).At(l.tile), seer.Sheet.FullName + " saw " + l.text + ", at the edge of the village.");
                 }
                 else if (NowMinutes - l.since >= Foes.lurkMinutes) _lurkers.RemoveAt(i);   // nobody ever knew
@@ -294,20 +293,54 @@ public class DungeonSystem
         if (stores.Count == 0) return false;
 
         var store = stores[_ctx.Random.Range(0, stores.Count)];
-        var taken = new List<string>();
-        foreach (var t in sign.parsedGoods)
+        var taken = TakeFood(store, sign.parsedGoods, want, text);
+        Truth(e, "sign.theft", store.position, "took " + string.Join(", ", taken.ConvertAll(g => Amount(g.amount, (ResourceType)g.resource)).ToArray()) + " from the " + store.name);
+        return true;
+    }
+
+    /// Food for at most this much hunger goes from the store, the first goods
+    /// first, never beyond the year's limit. Nobody knows until someone comes by.
+    public List<StolenGoods> TakeFood(BuildingData store, ResourceType[] goods, float want, string text)
+    {
+        want = Math.Min(want, MayStillSteal());
+        var taken = new List<StolenGoods>();
+        foreach (var t in goods)
         {
             float units = Units(store, t, want);
             if (units < 1f) continue;
             float got = Lots.Sum(store.TakeStoredLots(t, units));
             float value = got * _ctx.Food.ValuePerUnit(t);
             want -= value;
-            _stolen.Add(new StolenGoods { hour = Now, buildingId = store.id, resource = (int)t, amount = got, value = value, text = text });
-            taken.Add(Amount(got, t));
+            taken.Add(new StolenGoods { hour = Now, buildingId = store.id, resource = (int)t, amount = got, value = value, text = text });
         }
-        Truth(e, "sign.theft", store.position, "took " + string.Join(", ", taken.ToArray()) + " from the " + store.name);
-        return true;
+        _stolen.AddRange(taken);
+        return taken;
     }
+
+    /// The thief let go of it: it lies on the ground, and is no longer stolen.
+    public void GiveBack(StolenGoods g, GridPos at)
+    {
+        int i = _stolen.FindIndex(s => s.hour == g.hour && s.buildingId == g.buildingId && s.resource == g.resource && s.amount == g.amount);
+        if (i >= 0) _stolen.RemoveAt(i);
+        _ctx.Ground.Drop(at, (ResourceType)g.resource, g.amount);
+    }
+
+    /// Someone saw this foe: for the map and the elder's screen.
+    public void Remember(int type, GridPos tile, Character seer, string text)
+    {
+        _sightings.Add(new FoeSighting { hour = Now, date = _ctx.Calendar.GetDateString(), type = type, tile = tile, seer = seer.Sheet.firstName, text = text });
+        if (_sightings.Count > SightingsKept) _sightings.RemoveAt(0);
+    }
+
+    /// It stands here and looks (the developer menu).
+    public void PlaceLurker(EntranceType type, GridPos at)
+    {
+        var e = Array.Find(Cfg.entrances, x => x.parsedType == type);
+        var sign = e != null ? Array.Find(e.signs, x => x.parsedKind == SignKind.Sighting) : null;
+        _lurkers.Add(new Lurker { type = (int)type, tile = at, since = NowMinutes, text = sign != null ? sign.texts[0] : "something strange" });
+    }
+
+    public void ClearLurkers() { _lurkers.Clear(); }
 
     /// Whole units of this in the store that still this much hunger.
     float Units(BuildingData store, ResourceType type, float hunger)
@@ -524,7 +557,7 @@ public class DungeonSystem
         int least = within + 1;
         foreach (var c in _ctx.Tribe.Members)
         {
-            if (!c.IsAlive || SensoryWorld.IsAsleep(c) || c.Sheet.age < _ctx.Config.Individuals.labour.childWorkAge) continue;
+            if (!c.IsAlive || SensoryWorld.IsAsleep(c) || _ctx.Fights.IsDown(c.Id) || c.Sheet.age < _ctx.Config.Individuals.labour.childWorkAge) continue;
             int d = tiles(c.Body.TilePosition);
             if (d < least) { least = d; best = c; }
         }
@@ -567,7 +600,7 @@ public class DungeonSystem
             entrances = _entrances.ConvertAll(e => new EntranceSnapshot
             {
                 type = (int)e.type, x = e.position.x, y = e.position.y, active = e.active, signs = e.signs,
-                nextSignHour = e.nextSignHour, nextKind = e.nextKind, lastKind = e.lastKind
+                nextSignHour = e.nextSignHour, nextKind = e.nextKind, lastKind = e.lastKind, nextRaidHour = e.nextRaidHour
             }).ToArray(),
             stolen = _stolen.ToArray(),
             traces = _traces.ToArray(),
@@ -590,7 +623,7 @@ public class DungeonSystem
                 // A kind taken out of dungeon.json stays on this map, but nothing comes from it.
                 config = Array.Find(Cfg.entrances, c => c.parsedType == type)
                          ?? new EntranceConfig { type = type.ToString(), displayName = type.ToString(), rumour = "a way down", parsedType = type },
-                active = e.active, signs = e.signs, nextSignHour = e.nextSignHour, nextKind = e.nextKind, lastKind = e.lastKind
+                active = e.active, signs = e.signs, nextSignHour = e.nextSignHour, nextKind = e.nextKind, lastKind = e.lastKind, nextRaidHour = e.nextRaidHour
             });
         }
         _stolen.AddRange(s.stolen);

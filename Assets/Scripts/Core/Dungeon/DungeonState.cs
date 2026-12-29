@@ -94,6 +94,7 @@ public class EntranceSnapshot
     public int  signs;
     public long nextSignHour;
     public int  nextKind, lastKind;
+    public long nextRaidHour;
 }
 
 /// <summary>DungeonSystem in a save.</summary>

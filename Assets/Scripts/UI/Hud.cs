@@ -107,9 +107,9 @@ public static class Hud
     // ── Top bar ──────────────────────────────────────────────────────────────
 
     /// The buttons of the top bar, from the right edge to the left.
-    public enum Bar { Exit, X20, X10, X3, X1, Pause, State, Stocks, Zones, Talk, Elder }
+    public enum Bar { Exit, X20, X10, X3, X1, Pause, State, Stocks, Zones, Talk, Elder, Dev }
 
-    static readonly string[] Widest = { "Exit", "x20", "x10", "x3", "x1", "||", "PAUSED", "Stocks", "Zones", "Close", "Elder (99)" };
+    static readonly string[] Widest = { "Exit", "x20", "x10", "x3", "x1", "||", "PAUSED", "Stocks", "Zones", "Close", "Elder (99)", "Close" };
     static float[] _barWidths;
 
     public static Rect BarRect(Bar slot)

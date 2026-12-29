@@ -173,6 +173,7 @@ public class SpeechSystem
          .Tag("elder", s.AgeGroup == AgeGroup.Elder)
          .Tag("cautious", s.Caution > 0.65f).Tag("curious", s.Curiosity > 0.65f).Tag("ambitious", s.Ambition > 0.65f)
          .Tag("kind", s.Empathy > 0.65f).Tag("gruff", s.Aggression > 0.65f)
+         .Tag("fought", s.BattleExperience > 0f)
          .Tag("job." + s.currentJob.ToString().ToLowerInvariant());
 
         // Health and needs
@@ -264,9 +265,12 @@ public class SpeechSystem
     string SignText(string entry)
     {
         foreach (var e in Entrances)
+        {
+            if (e.config.attack.crowd != "" && entry.Contains(e.config.attack.crowd)) return e.config.attack.crowd;
             foreach (var s in e.config.signs)
                 foreach (var t in s.texts)
                     if (entry.Contains(t)) return t;
+        }
         return null;
     }
 

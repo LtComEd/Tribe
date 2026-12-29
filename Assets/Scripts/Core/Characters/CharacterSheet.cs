@@ -91,6 +91,9 @@ public class CharacterSheet
     /// Part of a health point already healed (0..1); see LifecycleRules.ApplyDailyHealing.
     public float Healing;
 
+    /// Grows with each fight they stood in (FightRules.Level); apart from the work skills.
+    public float BattleExperience;
+
     public float MovementSpeed
     {
         get

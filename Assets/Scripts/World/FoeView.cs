@@ -2,8 +2,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Draws the foes near the village (DungeonSystem.Lurkers), but only those a
-/// villager has seen. Once it is gone, a faint picture stays for a day where
+/// Draws the foes near the village (DungeonSystem.Lurkers) and those that
+/// attack it (FightSystem.Foes), but only those a villager has seen (or all,
+/// if the developer menu says so). Once it is gone, a faint picture stays for a day where
 /// it was seen, as people remember it: a sighting lasts only seconds.
 ///
 /// Creates itself when the game starts, so scenes need no change. View only.
@@ -46,13 +47,24 @@ public class FoeView : MonoBehaviour
         bool about = false;
         foreach (var l in ctx.Dungeon.Lurkers)
         {
-            if (l.seenAt < 0) continue;
+            if (l.seenAt < 0 && !DevView.ShowUnseen) continue;
             about = true;
             var v = Show(l, l.type, l.tile, 1f);
             var to = IsoView.TileCentre(l.tile.x, l.tile.y);
             if (to.x != v.at.x) v.sprite.flipX = to.x > v.at.x;                    // the pictures look left
             v.at = Vector3.MoveTowards(v.at, to, TilesPerSecond * Time.deltaTime);
             v.go.transform.position = v.at;
+        }
+        foreach (var f in ctx.Fights.Foes)
+        {
+            if (!IsShown(ctx, f)) continue;
+            about = true;
+            var v = Show(f, f.type, f.Tile, 1f);
+            v.go.transform.position = v.at = PlaceOf(f);
+            v.sprite.flipX = !f.walk.FacingLeft;
+            if (f.IsAlive) continue;
+            v.go.transform.rotation = Quaternion.Euler(0f, 0f, 90f);      // it lies there
+            v.sprite.color = new Color(0.75f, 0.72f, 0.72f, 0.9f);
         }
         var sightings = ctx.Dungeon.Sightings;
         for (int i = sightings.Count - 1; i >= 0 && now - sightings[i].hour < RememberHours; i--)
@@ -68,6 +80,20 @@ public class FoeView : MonoBehaviour
             gone.Add(kv.Key);
         }
         if (gone != null) foreach (var key in gone) _views.Remove(key);
+    }
+
+    public static bool IsShown(SimulationContext ctx, Foe f)
+    {
+        var raid = ctx.Fights.RaidOf(f);
+        return raid != null && (raid.seen || DevView.ShowUnseen);
+    }
+
+    /// Where its feet are, smoothly between two ticks.
+    public static Vector3 PlaceOf(Foe f)
+    {
+        var sim = SimulationManager.Instance;
+        float t = sim != null ? sim.InterpolationAlpha : 1f;
+        return IsoView.TileToWorld(Mathf.Lerp(f.walk.PrevX, f.walk.X, t), Mathf.Lerp(f.walk.PrevY, f.walk.Y, t));
     }
 
     Shown Show(object key, int type, GridPos tile, float alpha)

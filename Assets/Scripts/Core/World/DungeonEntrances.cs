@@ -21,6 +21,7 @@ public class DungeonEntrance
     public int  signs;                // given so far
     public long nextSignHour = -1;    // -1: not planned yet
     public int  nextKind = -1, lastKind = -1;   // SignKind, -1 none
+    public long nextRaidHour = -1;    // FightSystem: -1 not planned yet
 }
 
 /// <summary>dungeon.json: the kinds of entrance and how they are spread over a map.</summary>
@@ -36,6 +37,7 @@ public class DungeonConfig
     public int   rumourEveryDays = 40;    // played days until the next one is
     public float rumourWrongShare = 0.3f; // share of rumours that give a wrong direction
     public FoesConfig foes = new FoesConfig();
+    public FightsConfig fights = new FightsConfig();
     public EntranceConfig[] entrances = new EntranceConfig[0];
 }
 
@@ -49,6 +51,7 @@ public class EntranceConfig
     public bool     nearMountain;         // only within 3 tiles of a mountain
     public string   foe = "";             // who lives below; never shown to the player
     public SignConfig[] signs = new SignConfig[0];   // what the foe does before it dares more
+    public AttackConfig attack = new AttackConfig(); // and how it attacks later
     [NonSerialized] public EntranceType parsedType;
 }
 
