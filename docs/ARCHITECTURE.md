@@ -934,6 +934,11 @@ Fighting, Fleeing or Unconscious) until `LeaveFight`. The foes' walk is a
 view slows time while the village fights (`SimulationManager.IsSlowed`); the
 simulation doesn't know.
 
+`EmissarySystem` checks every minute, after the fights, whether the foes have won
+(half the people killed, or twice as strong as all defenders). Then it sends an
+emissary and `SimulationContext.Tick` does nothing any more: the end point until
+occupation and revolt are built. It draws no random numbers.
+
 `TroubleWatch` compares once a day what is held up (material, sites, ripe
 wheat, work nobody can do) with the day before. Without progress for some days
 it finds the reason and writes it into the chronicle (`trouble.*`); failed

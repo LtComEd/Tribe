@@ -33,6 +33,8 @@ within each section. Keep this file current: remove items when they are done.
     bottom); characters are drawn above markers.
   - What we can't get done (29 Dec): the list over "Food and work" on the
     elder's screen, and its "Show" button moves the camera and closes the screen.
+  - The emissary's window (30 Dec): checked with `tools/hudcheck.sh` only; see
+    `DUNGEON_AND_SPEECH.md`, "To check in Unity".
   - The first fights and the developer menu (29 Dec): see
     `DUNGEON_AND_SPEECH.md`, "To check in Unity".
   - The settlers' pictures (29 Dec): right size beside huts and trees, they
@@ -460,7 +462,8 @@ purpose, but nothing uses them yet.
 **World and danger**
 - No predators, disease or weather events. Only weak foes attack
   (`DUNGEON_AND_SPEECH.md`, "The first fights"): no guards, armour, iron
-  weapons or stronger foes yet; no orders in a fight; nobody carries the wounded home. Game herds flee from those but don't breed
+  weapons or stronger foes yet; no orders in a fight; nobody carries the wounded home. After the
+  emissary's question nothing follows yet: occupation and revolt aren't built. Game herds flee from those but don't breed
   or fight.
 - The danger perception designed in March (`DangerMap`: per-creature danger
   memory, hearsay, caution) and pathfinding weighted by danger and skills

@@ -166,8 +166,8 @@ screen width and height):
 | just above the event log: Talk panel (beside the zone panel, below the graph) | `SpeechView` |
 | left of the right-hand panels, under the bar: diagnostics badge; its panel (F12) at the right | `DiagnosticsPanel` |
 | there too, below the badge: the developer menu (F10) | `DevView` |
-| just above the event log, during a fight: the alarm line | `FightView` |
-| centre, over everything else: the elder's screen; over that the question on leaving | `ElderView`, `ExitView` |
+| just above the event log, during a fight: the alarm line; or the emissary's line | `FightView`, `EmissaryView` |
+| centre, over everything else: the elder's screen; over that the emissary, and the question on leaving | `ElderView`, `EmissaryView`, `ExitView` |
 
 **Keys and mouse in use:** Space (pause), 1–4 (speed), F5 save, F9 load,
 F10 developer menu, F12 diagnostics, Esc (zone tool off, foe put away), Backspace (orders), arrows/WASD

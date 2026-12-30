@@ -170,3 +170,4 @@ are then refused with a clear message, as are saves from newer versions.
 | 11 | `dungeon.lurkers` and `dungeon.sightings` (foes seen near the village), `healing` (part of a health point) | `Upgrade10To11`: none seen; 0 is right |
 | 12 | `fights` (foes on the map, raids, who takes part), `battleExperience`, `nextRaidHour` of an entrance | `Upgrade11To12`: no fight; 0 and -1 (not planned) are right |
 | 13 | `troubles` (what is held up, since when, when it was told) | `Upgrade12To13`: none known yet |
+| 14 | `emissary` (people killed by foes, the emissary and the answer), `daunted` of a foe | `Upgrade13To14`: no emissary, nobody counted yet |

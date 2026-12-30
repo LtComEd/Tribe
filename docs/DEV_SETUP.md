@@ -191,13 +191,13 @@ The fingerprint's 670 and 556 diagnostics after 60 days are almost all
 **Determinism fingerprint** (`tools/ZzFingerprint.cs`): seeds 7 and 11, 60
 days, 200 map, hashes the whole save JSON; about 6 minutes. Copy it into
 the tests (`cp tools/ZzFingerprint.cs Tests/TribeGame.Core.Tests/`), run it before and after, and compare: the Q lines must be
-identical. Baseline of 29 Dec (format 11)
+identical. Baseline of 30 Dec (format 14)
 (the tool ignores the hash of the config text that a save holds, so new
 sentences or comments in the JSON don't matter, only changed behaviour):
 
 ```
-Q seed 7 start (62, 51) hash b8252caba5c975b4 len 2441814 format8 09f38c468ce7157b len 2441161 alive 12 buildings 13 diag 670
-Q seed 11 start (120, 127) hash ba89a77b3c0705ea len 2487102 format8 7b7d6f6fc2837f74 len 2486449 alive 12 buildings 13 diag 556
+Q seed 7 start (62, 51) hash 8cd3bb8b8111e412 len 2442526 format8 09f38c468ce7157b len 2441161 alive 12 buildings 13 diag 670
+Q seed 11 start (120, 127) hash e7ca09f237bec48d len 2487814 format8 7b7d6f6fc2837f74 len 2486449 alive 12 buildings 13 diag 556
 ```
 
 `hash` is the whole save. `format8` is the same game written as before the
@@ -277,7 +277,7 @@ plans) are updated there.
 | `ZzFingerprint.cs` | determinism fingerprint (copy into the tests, run, delete) |
 | `ZzYear.cs` | a played year on seeds 3, 7, 11 with monthly Q lines and chronicle and diagnostics counts |
 | `ZzFoes.cs` | the second year with and without foes, from the same save: deaths, food, what was stolen, every sign |
-| `ZzFights.cs` | raids by all eight foes on one village, several times each: who fights, runs, is hurt, what is stolen |
+| `ZzFights.cs` | raids by all eight foes on one village, several times each: who fights, runs, is hurt, what is stolen, why foes ran (keeps its villages in `/tmp/tribe-raids`; delete them when the village itself has changed) |
 | `viewcheck.sh` | compile the views no other tool compiles against stand-ins (`ViewStub.cs`): run it after changing a view |
 | `hudcheck.sh` | run the real panels with a real village outside Unity: lists text that doesn't fit at four window sizes, draws them to `/tmp/pv/hud_*.png` (`HudFake.cs`, `HudCheck.cs`) |
 | `preview.sh` | compile the real art code against stand-ins, render pictures (`scene`, `fields`, `program`) |

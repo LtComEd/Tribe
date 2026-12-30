@@ -27,6 +27,7 @@ that speech changes nothing (now
 |---|---|
 | `Core/Dungeon/DungeonSystem.cs`, `DungeonState.cs` | The entrances in the game, the foes' signs, what the village notices, saving |
 | `Core/Dungeon/FightSystem.cs`, `FightRules.cs`, `FightState.cs` | Raids, who fights and who runs; the dice; the saved state |
+| `Core/Dungeon/EmissarySystem.cs` | When the foes have won: the emissary, the elder's answer, the end point; saved |
 | `Core/World/DungeonEntrances.cs` | `DungeonPlacer` (which entrances, where), `RumourMill` (what is whispered) |
 | `Core/Speech/SpeechBook.cs` | Picks and puts together sentences (pure) |
 | `Core/Speech/SpeechSystem.cs` | Who speaks, facts about them, answers, the talk log |
@@ -34,7 +35,7 @@ that speech changes nothing (now
 | `UI/ElderView.cs` | The elder's screen |
 | `World/FoeArt.cs` | Painter: the eight foes, 64 × 72 px |
 | `World/FoeView.cs` | Shows seen foes on the map; `FoePictures` keeps the pictures |
-| `UI/FightView.cs`, `UI/DevView.cs` | Alarm line, health bars, damage numbers; the developer menu |
+| `UI/FightView.cs`, `UI/DevView.cs`, `UI/EmissaryView.cs` | Alarm line, health bars, damage numbers; the developer menu; the emissary's window |
 | `World/EntranceArt.cs` | Painter: 8 kinds × 4 variants, on `ObjectArt.Canvas` |
 | `World/DungeonEntranceViews.cs` | Shows them, at `WorldRenderer.objectSortingOrder` |
 | `UI/SpeechView.cs` | Bubbles, "Talk" panel, `Logs/talk.log`; creates itself |
@@ -158,7 +159,8 @@ every 30 days, never while the village starves.
 
 - **Alarm:** the first person awake to see them shouts, which wakes sleepers.
   At night thieves rummage and others knock at doors, so somebody usually
-  wakes. A raid nobody sees is never told; a theft is then found as before.
+  wakes. Whoever is awake 20 to 35 tiles off, fit and brave enough comes to
+  help; the others there go on with their day. A raid nobody sees is never told; a theft is then found as before.
 - **Fear:** a d20 + fear rating (wisdom, aggression and loyalty against
   caution, 2 for each battle level) + up to 3 for companions near must reach
   the foe's dread. Who passes fights, who fails runs home. Tested again when
@@ -166,17 +168,22 @@ every 30 days, never while the village starves.
   half an hour if others still fight.
 - Children, the pregnant, the badly hurt, the starving and whoever carries a
   child never fight. Foes leave children alone and don't enter homes.
-- **Blows** every 10 minutes: d20 + strength + battle level against the foe's
+- **Running home** never leads through the foes: first out of their reach.
+- **Blows** every 10 minutes, the first one 1 to 10 minutes after the alarm: d20 + strength + battle level against the foe's
   defence; axe and spear do d6, knife and hoe d4, bare hands d3.
-- **Foes run** when hurt, when one falls or when twice as many people stand
-  against them. A thief struck down drops the food; the 20 % limit holds.
+- **Foes may run** when hurt or when one falls (then the numbers against them
+  lower their roll), and once, when they first find themselves outnumbered 2 to 1
+  (a plain roll). The diagnostics say why each one ran (`raid.runs`). They keep
+  away from fire and doors, but strike back at whoever strikes them from there.
+  A thief struck down drops the food; the 20 % limit holds.
 - **Struck down:** lies 6 hours, then gets up with 1 health point; 4 in 100
   die. Wounds heal 10 % a week.
-- Whoever stood and fought gains battle experience, more for each foe struck down.
+- Whoever struck a blow, or took one while standing, gains battle experience,
+  more for each foe struck down.
 - The game slows to a tenth while the village fights; choosing a speed
   switches that off until the fight is over.
 
-**Measured 29 Dec.** Five raids by each foe on two villages of 12 (about
+**Measured 29 Dec, before the changes of 30 Dec.** Five raids by each foe on two villages of 12 (about
 8 adults; `tools/ZzFights.cs`): 2 to 4 foes came; on average 2 to 8 people fought, 2 to 5 ran, 0.2 to 2.8 were
 hurt and 0 to 1.4 struck down (most by bog ghouls, softened a little afterwards);
 nobody died in 80 raids. Whole second years (`tools/ZzFoes.cs`): cave goblins (7) 3 raids noticed, 1 person
@@ -186,9 +193,39 @@ struck down, 3 foes killed, food at year end 6,650 without and 7,087 with foes; 
 Someone struck down stays weak for weeks and can die of an hour of hunger that
 wouldn't hurt others (seen once in a test with twice as many ghouls as normal).
 
+**Measured 30 Dec**, 12 raids by each foe on two villages, before and after that
+day's changes (averages over 192 raids):
+
+| | Before | After |
+|---|---|---|
+| foes that ran only because outnumbered | 124 | 66 |
+| minutes from the first blow to the last | 39 | 48 |
+| people hurt in a raid | 1.1 | 1.8 |
+| foes struck down in a raid | 0.9 | 1.0 |
+| people killed, in all raids together | 2 | 4 |
+
+Whole second years with foes the same day: cave goblins (seed 7) and bog ghouls
+(seed 11) each raided three times and were driven off each time; nobody died, no emissary
+came, food at year end 6,840 and 6,748. Battle experience of the 8 adults after
+that year: 0 to 4 and 0 to 5, so battle level 0 to 2, on average about 1.
+
+**The emissary** (the user, 30 Dec: the end point for now). The foes send one of
+theirs to the elder when
+
+- foes have killed half the people within a year (150 played days), or
+- the foes in sight that still attack are twice as strong as all defenders
+  together, wherever these are (everyone fit to fight).
+
+Strength is counted for each fighter as the root of (chance to hit × average
+damage × health left), and added up. The emissary offers the village its life if
+it submits. From then on the game stands still. "We fight" or "We submit" is
+written into the chronicle and saved; what follows isn't built. In the 192 raids
+above it never came: easy foes come in numbers that fit the village.
+
 **Developer menu** (F10; also the "Dev" button in the editor and development
 builds): pick a foe, choose how many, click the map; or let one just stand
-there; let the map's own foe attack; remove all foes; heal everyone; show foes
+there; let the map's own foe attack; call their emissary; remove all foes (and send the
+emissary away); heal everyone; show foes
 nobody has seen; switch the slowing off. What it places is part of the game
 and is saved.
 
@@ -282,6 +319,13 @@ the game slows and is fast again afterwards; people run at the foes or home;
 bars and numbers stand over the right figures; whoever is struck down lies on
 the ground and gets up later; dead foes lie for half a day. A click with a foe
 in hand selects nobody and gives no order. F5 and F9 in the middle of a fight.
+
+**The emissary:** F10, "Their emissary comes now", or place 12 bog ghouls twice
+or more near the village. The window opens in the middle, the game stands still and
+"PAUSED" shows; speeds and Space change nothing; "Look round" makes it a small
+line over the event log, "Back" opens it again; the map can still be moved; both
+answers show the end; F5, then F9 brings the window back. "Remove all foes" ends
+it, then unpause.
 
 **Sightings:** set `foes.sightingsAfter` to 0 as well. A foe appears near the
 village at dusk, looks towards where it walks, leaves, and a faint picture stays

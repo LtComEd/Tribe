@@ -379,11 +379,14 @@ Only for show: nothing here changes the game. More about it:
 - `perAdultFirst` (0.3), `perAdultLast` (0.5): foes for each adult fit to
   fight, `minFoes` (2) to `maxFoes` (6); from `comeFromTiles` (22); they go
   home after `patienceMinutes` (240).
-- `sightDay` (14), `sightNight` (12), `alarmTiles` (20), `shoutLoudness`,
+- `sightDay` (14), `sightNight` (12), `alarmTiles` (20), `callTiles` (35: whoever is
+  this near, fit and brave enough comes to help), `shoutLoudness`,
   `fightLoudness`, `stirLoudness`, `stirMinutes`: who notices.
 - `blowMinutes` (10), `weapons[]` (`tool`, `damage` die), `bareDamage` (3),
   `haste` (1.3), `unfitBelow` (0.4 of full health).
 - `nerveMinutes` (30), `companionTiles` (5), `fireTiles` (5), `safetyLoss`.
+- `emissaryPower` (2), `emissaryKilledShare` (0.5), `emissaryKilledDays` (150):
+  when the foes send an emissary.
 - `downHours` (6), `deathChance` (0.04): of whoever loses all health.
 - `levels[]` (1, 3, 7, 14): battle experience for each battle level.
 - `stealMinutes`, `lootShare` (0.015 of all food for one thief), `leaveTiles`,

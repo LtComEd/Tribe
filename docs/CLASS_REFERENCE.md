@@ -611,11 +611,18 @@ Raids by weak foes and how the village meets them. `Foes`, `Raids`,
 `Fighters`, `IsOn` (a fight the village knows of), `FighterOf(id)`,
 `IsDown(id)`, `RaidOf(foe)`, `AttackOf(type)`; `OnHour` (planned raids),
 `Update` (every minute), `Start(entrance)`, `Place(type, tile, count, store)`,
-`Clear()`, event `Struck(Blow)` (for the view), `Capture`, `Restore`.
+`Clear()`, events `Struck(Blow)` (for the view) and `Killed(type)`, `Capture`, `Restore`.
+
+### `EmissarySystem`, `EmissarySnapshot`, `FoeVictim`; `EmissaryWhy`, `EmissaryAnswer`
+The end point of a lost war. `IsHere` (the game stands still), `Why`, `Answer`,
+`Killed`, `FoePower`, `VillagePower`, `Crowd`; `Update` (every minute),
+`Measure(...)`, `Send(type, why)`, `Reply(answer)`, `Dismiss()` (developer menu),
+`Capture`, `Restore`.
 
 ### `FightRules` (pure)
 `D20`, `Hits`, `Attack`, `Defence`, `DamageDie`, `Level` (of battle
-experience), `FearRating`, `IsFit`, `Numbers` (how many foes come).
+experience), `FearRating`, `IsFit`, `Numbers` (how many foes come),
+`HitChance`, `Power` (what a person or a foe weighs in a fight).
 
 ### `Foe`, `Raid`, `Fighter`, `FightSnapshot`; `FoeMood`, `Stance`, `RaidAim`
 The saved state. `FightsConfig`, `WeaponConfig`, `AttackConfig`: their part of
@@ -967,6 +974,7 @@ See [SAVING.md](SAVING.md) for the big picture.
 | `ExitView` | Creates itself. The "Exit" button and its question: save and quit (quick save), quit without saving, keep playing; the game is paused meanwhile |
 | `ElderView` | Creates itself. The elder's screen: subjects on the left, what was said on the right; the "Elder" button counts what is new. |
 | `DevView` | Creates itself. The developer menu (F10; button "Dev" in the editor and development builds): places foes with a click, starts a raid, clears foes, heals. `Busy`, `ShowUnseen`, `HasButton` |
+| `EmissaryView` | Creates itself. The emissary's window: why it came, "We fight", "We submit", "Look round"; after the answer the end point |
 | `FightView` | Creates itself. Alarm line with a "Show" button, health bars, damage numbers |
 | `FoeView`, `FoePictures`, `FoeArt` | Creates itself. Seen foes on the map, standing about or attacking, a faint picture for a day afterwards; the pictures (one per kind, 64 × 72 px, foot at (32, 10), facing left) |
 | `DungeonEntranceViews`, `EntranceArt` | One sprite per entrance: `Show(entrances, order)`, `Clear()`; placeholder pictures, 128 × 128 px with the foot at (64, 24) |
