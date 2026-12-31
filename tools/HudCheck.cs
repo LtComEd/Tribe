@@ -66,6 +66,9 @@ public static class HudCheck{
    ctx.Fights.Place(EntranceType.CaveMouth,ctx.Tribe.Members[0].Body.TilePosition,4);for(int n=0;n<120&&!ctx.Fights.IsOn;n++)ctx.AdvanceMinutes(1);
    if(!ctx.Fights.IsOn)Fake.Problem("nobody saw the foes");Frame("fight",pic);
    Press(dev,"Dev");Press(dev,"cave goblins");Frame("dev",pic);foreach(var k in ctx.Config.Dungeon.entrances)Set(dev,"_said","3 "+k.foe+" attack from (123, 123).");Frame("dev2",false);
+   // The character sheet of someone with a class and two former ones
+   foreach(var m in ctx.Tribe.Members)if(m.Sheet.IsAdult){ClassRules.Become(m.Sheet,"mage");m.Sheet.Career.minutes=170000*60;ClassRules.Become(m.Sheet,"soldier");ClassRules.Become(m.Sheet,"shopkeeper");}
+   Frame("career",pic);
    // The emissary, for every kind of foe and reason; both answers
    foreach(var k in ctx.Config.Dungeon.entrances)foreach(EmissaryWhy w in Enum.GetValues(typeof(EmissaryWhy)))foreach(EmissaryAnswer n in new[]{EmissaryAnswer.Fight,EmissaryAnswer.Submit}){
     ctx.Emissary.Dismiss();Frame("emissary0",false);ctx.Emissary.Send((int)k.parsedType,w);Frame("emissary",pic&&w==EmissaryWhy.TooStrong);Press(emissary,"Look round");Frame("emissary1",pic);Press(emissary,"Back");Press(emissary,n==EmissaryAnswer.Fight?"We fight":"We submit");if(ctx.Emissary.Answer!=n)Fake.Problem("wrong answer");

@@ -51,7 +51,7 @@ namespace TribeGame.Core.Tests
             Assert.That(FightRules.FearRating(brave, Cfg), Is.GreaterThan(FightRules.FearRating(timid, Cfg)));
             int before = FightRules.FearRating(timid, Cfg);
             timid.BattleExperience = Cfg.levels[1];
-            Assert.That(FightRules.Level(timid.BattleExperience, Cfg), Is.EqualTo(2));
+            Assert.That(FightRules.FightBonus(timid.BattleExperience, Cfg), Is.EqualTo(2));
             Assert.That(FightRules.FearRating(timid, Cfg), Is.EqualTo(before + 4));
         }
 

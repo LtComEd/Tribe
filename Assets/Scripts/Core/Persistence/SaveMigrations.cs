@@ -33,7 +33,23 @@ public static class SaveMigrations
         { 11, Upgrade11To12 },
         { 12, Upgrade12To13 },
         { 13, Upgrade13To14 },
+        { 14, Upgrade14To15 },
     };
+
+    // 14 → 15: people have a career. What they worked before wasn't kept, so
+    // they begin like new settlers: from 30 on at level 2 (600 hours), else at
+    // 1. All foes so far are of level 1.
+    static void Upgrade14To15(SaveGame save)
+    {
+        if (save.tribe != null)
+        {
+            foreach (var m in save.tribe.members ?? new CharacterSnapshot[0]) if (m.sheet != null) BeginCareer(m.sheet);
+            foreach (var s in save.tribe.departed ?? new SheetSnapshot[0]) BeginCareer(s);
+        }
+        if (save.fights != null) foreach (var f in save.fights.foes) f.level = 1;
+    }
+
+    static void BeginCareer(SheetSnapshot s) { s.career = new Career { minutes = s.age >= 30f ? 600 * GameCalendar.MinutesPerHour : 0 }; }
 
     // 13 → 14: no emissary has come. Who was killed by foes before wasn't kept;
     // a foe in mid-fight may be daunted once more.

@@ -41,6 +41,8 @@ namespace TribeGame.Core.Tests
             save.dungeon = null;
             save.elderBook = null;
             save.fights = null;
+            foreach (var m in save.tribe.members) m.sheet.career = null;
+            foreach (var s in save.tribe.departed ?? new SheetSnapshot[0]) s.career = null;
             save.emissary = null;
             save.troubles = null;
             save.formatVersion = save.summary.formatVersion = 8;
@@ -49,6 +51,7 @@ namespace TribeGame.Core.Tests
                 .Replace(",\"healing\":0", "").Replace("\"healing\":0,", "")
                 .Replace(",\"fights\":null", "").Replace("\"fights\":null,", "")
                 .Replace(",\"battleExperience\":0", "").Replace("\"battleExperience\":0,", "")
+                .Replace(",\"career\":null", "").Replace("\"career\":null,", "")
                 .Replace(",\"emissary\":null", "").Replace("\"emissary\":null,", "")
                 .Replace(",\"troubles\":null", "").Replace("\"troubles\":null,", "");
             System.Console.WriteLine("Q seed " + seed + " start " + start + " hash " + Hash(json) + " len " + json.Length

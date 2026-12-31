@@ -21,6 +21,7 @@ public class ConfigDatabase
     public WorldTemperatureConfig Temperature { get; private set; }
     public SpeechConfig        Speech        { get; private set; }
     public DungeonConfig       Dungeon       { get; private set; }
+    public ClassesConfig       Classes       { get; private set; }
 
     /// Edible items, highest nutrition first. Used when eating (at home, the dump or a pile).
     public IList<ItemConfig> FoodsByNutrition { get { return _foods.AsReadOnly(); } }
@@ -106,6 +107,7 @@ public class ConfigDatabase
         db.BuildSenses(Parse<SensesFile>(src.senses, "senses.json", db, parser));
         db.BuildSpeech(Parse<SpeechConfig>(src.speech, "speech.json", db, parser));
         db.BuildDungeon(Parse<DungeonConfig>(src.dungeon, "dungeon.json", db, parser));
+        db.BuildClasses(Parse<ClassesConfig>(src.classes, "classes.json", db, parser));
         return db;
     }
 
@@ -540,6 +542,43 @@ public class ConfigDatabase
             }
     }
 
+    void BuildClasses(ClassesConfig c)
+    {
+        Classes = c;
+        if (c.levelHours == null || c.levelHours.Length == 0) c.levelHours = new[] { 0f };
+        for (int i = 1; i < c.levelHours.Length; i++)
+            if (c.levelHours[i] < c.levelHours[i - 1]) { _problems.Add("classes.json: levelHours must grow from level to level."); c.levelHours[i] = c.levelHours[i - 1]; }
+        c.classLevel = AtLeast(c.classLevel, 2, "classes.json: classLevel");
+        c.practiceHours = AtLeast(c.practiceHours, 0f, "classes.json: practiceHours");
+        c.fightHours = AtLeast(c.fightHours, 0f, "classes.json: fightHours");
+        if (c.tiers == null) c.tiers = new ClassTierConfig[0];
+        if (c.classes == null) c.classes = new ClassConfig[0];
+
+        var max = new int[EnumCount<ClassTier>()];
+        foreach (var t in c.tiers)
+        {
+            ClassTier tier;
+            if (TryParseEnum(t.tier, out tier)) max[(int)tier] = t.maxLevel;
+            else _problems.Add("classes.json: unknown tier '" + t.tier + "'.");
+        }
+        var ids = new HashSet<string>();
+        foreach (var k in c.classes)
+        {
+            if (string.IsNullOrEmpty(k.id) || !ids.Add(k.id)) _problems.Add("classes.json: a class without an id, or two with '" + k.id + "'.");
+            if (!TryParseEnum(k.tier, out k.parsedTier)) _problems.Add("classes.json: class '" + k.id + "' has an unknown tier '" + k.tier + "'.");
+            k.maxLevel = max[(int)k.parsedTier];
+            if (k.maxLevel < c.classLevel) { _problems.Add("classes.json: tier " + k.parsedTier + " ends before level " + c.classLevel + "."); k.maxLevel = c.classLevel; }
+            var jobs = new List<JobType>();
+            foreach (var j in k.jobs ?? new string[0])
+            {
+                JobType job;
+                if (TryParseEnum(j, out job)) jobs.Add(job);
+                else _problems.Add("classes.json: class '" + k.id + "' has an unknown job '" + j + "'.");
+            }
+            k.parsedJobs = jobs.ToArray();
+        }
+    }
+
     void BuildSkills(SkillsFile file)
     {
         SkillLearning = file.learning;
@@ -814,6 +853,7 @@ public class ConfigDatabase
         w.deathChance   = Share(w.deathChance, "dungeon.json: fights.deathChance");
         w.unfitBelow    = Share(w.unfitBelow, "dungeon.json: fights.unfitBelow");
         if (w.levels == null) w.levels = new float[0];
+        if (w.foeLevel == null) w.foeLevel = new FoeLevelConfig();
         var arms = new List<WeaponConfig>();
         foreach (var x in w.weapons ?? new WeaponConfig[0])
         {
@@ -896,7 +936,7 @@ public class ConfigDatabase
     static string ComputeFingerprint(ConfigSources src)
     {
         ulong h = 14695981039346656037UL;
-        foreach (var text in new[] { src.species, src.individuals, src.tiles, src.items, src.skills, src.buildings, src.senses, src.speech, src.dungeon })
+        foreach (var text in new[] { src.species, src.individuals, src.tiles, src.items, src.skills, src.buildings, src.senses, src.speech, src.dungeon, src.classes })
         {
             string t = text ?? "";
             for (int i = 0; i < t.Length; i++)

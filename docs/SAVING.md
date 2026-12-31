@@ -171,3 +171,4 @@ are then refused with a clear message, as are saves from newer versions.
 | 12 | `fights` (foes on the map, raids, who takes part), `battleExperience`, `nextRaidHour` of an entrance | `Upgrade11To12`: no fight; 0 and -1 (not planned) are right |
 | 13 | `troubles` (what is held up, since when, when it was told) | `Upgrade12To13`: none known yet |
 | 14 | `emissary` (people killed by foes, the emissary and the answer), `daunted` of a foe | `Upgrade13To14`: no emissary, nobody counted yet |
+| 15 | `career` of a person (class, experience, former classes, work done for each), `level` of a foe | `Upgrade14To15`: careers begin like a new settler's (from age 30 at level 2); foes at level 1 |

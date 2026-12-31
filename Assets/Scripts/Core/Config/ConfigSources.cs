@@ -4,5 +4,5 @@
 /// </summary>
 public class ConfigSources
 {
-    public string species, individuals, tiles, items, skills, buildings, senses, speech, dungeon;
+    public string species, individuals, tiles, items, skills, buildings, senses, speech, dungeon, classes;
 }

@@ -213,6 +213,21 @@ WorldGenerator Inspector.
 - `skills[]`: `skill`, plus weights `str`, `dex`, `con`, `intel`, `wis` and
   `cha`. Each weight multiplies that ability's modifier in skill checks.
 
+## classes.json — levels and classes
+
+Counted and shown on the character sheet only, see ARCHITECTURE, "Levels and
+classes".
+
+- `levelHours[]`: experience for levels 1 to 20, in hours of work (0, 600, 2400,
+  9000, 24000, ...). Above level 5 a first guess.
+- `classLevel` (3): from here on people have a class. `practiceHours` (200): work
+  they must have done for it. `settler`: what those without one are called.
+- `settledAge` (30): new settlers this old start at level 2.
+- `fightHours` (40): a point of battle experience, only for those without a class.
+- `tiers[]`: `Civilian` 5, `Soldier` 10, `Hero` 20 (`maxLevel`).
+- `classes[]`: `id` (saved: don't rename), `name`, `tier`, `jobs` (work that counts
+  for it; none = can't be reached yet).
+
 ## buildings.json — buildings
 
 - `fallback`: used for building types not listed.
@@ -388,7 +403,10 @@ Only for show: nothing here changes the game. More about it:
 - `emissaryPower` (2), `emissaryKilledShare` (0.5), `emissaryKilledDays` (150):
   when the foes send an emissary.
 - `downHours` (6), `deathChance` (0.04): of whoever loses all health.
-- `levels[]` (1, 3, 7, 14): battle experience for each battle level.
+- `levels[]` (1, 3, 7, 14): battle experience for each point of fight bonus. Not
+  the level on the character sheet (classes.json).
+- `foeLevel`: what each level above the first adds to a foe (`health` as a share);
+  `maxLevel` (3) in an entrance's `attack`. All foes come at level 1 so far.
 - `stealMinutes`, `lootShare` (0.015 of all food for one thief), `leaveTiles`,
   `bodyHours`, `astrayTiles`.
 

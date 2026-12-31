@@ -115,7 +115,7 @@ classes take a `GameEventLog` instead.
 
 ### `ConfigSources`
 Raw JSON text for each config file (`species`, `individuals`, `tiles`,
-`items`, `skills`, `buildings`, `senses`, `speech`, `dungeon`).
+`items`, `skills`, `buildings`, `senses`, `speech`, `dungeon`, `classes`).
 
 ### `ConfigDatabase`
 Parsed, validated and indexed game config. Built once, then read-only.
@@ -125,7 +125,7 @@ Parsed, validated and indexed game config. Built once, then read-only.
 | `FromJson(sources, parser)` | Parse and validate everything. Never throws on bad content |
 | `Problems` | Everything that was missing or invalid, with the default used |
 | `Fingerprint` | Hash of all config JSON text; saves store it to warn on mismatch |
-| `Individuals`, `Pathfinding`, `SkillLearning`, `Construction`, `Temperature`, `Speech`, `Dungeon` | Whole config sections |
+| `Individuals`, `Pathfinding`, `SkillLearning`, `Construction`, `Temperature`, `Speech`, `Dungeon`, `Classes` | Whole config sections |
 | `GetTile(TileType)`, `GetItem(ResourceType)`, `GetSkill(SkillType)`, `GetScent(ScentType)` | Fast lookups by enum (array index) |
 | `GetBuilding(BuildingType)` | Building config, or the fallback |
 | `GetSpecies(id)` | Species by id; falls back to the first species |
@@ -134,7 +134,7 @@ Parsed, validated and indexed game config. Built once, then read-only.
 
 ### Config data classes
 `SpeciesConfig.cs`, `IndividualsConfig.cs`, `TilesConfig.cs`, `ItemsConfig.cs`,
-`SkillsConfig.cs`, `BuildingsConfig.cs`, `SensesConfig.cs` and
+`SkillsConfig.cs`, `BuildingsConfig.cs`, `SensesConfig.cs`, `ClassesConfig.cs` and
 `ConfigCommon.cs` (`FloatRange`, `IntRange`) mirror the JSON files one to one.
 `SpeechConfig` and `DungeonConfig` stand with their classes (`SpeechBook.cs`,
 `DungeonEntrances.cs`).
@@ -339,7 +339,7 @@ Everything about one person, AD&D style.
 | Personality | `Aggression`, `Ambition`, `Loyalty`, `Curiosity`, `Empathy`, `Caution` (0–1) |
 | Needs | `Hunger`, `Rest`, `Safety`, `Social`, `Fulfillment`, `IsStarving`, `IsExhausted`, `IsInDanger`, `IsLonely`, `ResetNeeds(cfg)` |
 | Status | `StatusEffects`, `HasStatus`, `AddStatus`, `RemoveStatus` |
-| Work | `currentJob`, `jobPriority` (unused) |
+| Work | `currentJob`, `jobPriority` (unused); `Career`: class and level (`ClassRules`) |
 | Family | `spouseId`, `motherId`, `fatherId`, `childIds`, `isPregnant`, `pregnancyProgress`, `pregnancyFatherId`, `lastBirthHour`, `mourningUntilHour` |
 | Relations | `Affections` (id → −100..100), `GetAffection(id)` |
 | Creation | `RollStats(rng)` (4d6 drop lowest), `InheritStats(mother, father, rng)`, `ApplyAgingEffects()` |
@@ -347,6 +347,13 @@ Everything about one person, AD&D style.
 The constructor `CharacterSheet(config)` sets the starting needs. Enums
 (`Gender`, `AgeGroup`, `SkillType`, `JobType`, `StatusEffect`) are in
 CharacterEnums.cs.
+
+### `ClassRules` (pure), `Career`, `ClassTime`
+Levels and classes. `Level(sheet)`, `ClassOf(sheet)` (null: settler),
+`Progress` (to the next level, -1: none), `Leaning` (most of the work so far),
+`Begin` (a new settler), `Worked(sheet, job, minutes)`, `Fought(sheet, points)`,
+`Become(sheet, classId)` (keeps the old self), `Copy`. `Career`: `classId`,
+`minutes`, `past`, `practice`; saved as it is.
 
 ### `CharacterFactory`
 Creates sheets. `CreateSettler(speciesId)` makes a random adult: name, age,
@@ -620,8 +627,8 @@ The end point of a lost war. `IsHere` (the game stands still), `Why`, `Answer`,
 `Capture`, `Restore`.
 
 ### `FightRules` (pure)
-`D20`, `Hits`, `Attack`, `Defence`, `DamageDie`, `Level` (of battle
-experience), `FearRating`, `IsFit`, `Numbers` (how many foes come),
+`D20`, `Hits`, `Attack`, `Defence`, `DamageDie`, `FightBonus` (of battle
+experience), `FearRating`, `IsFit`, `Numbers` (how many foes come), `AtLevel` (a foe's numbers at its level),
 `HitChance`, `Power` (what a person or a foe weighs in a fight).
 
 ### `Foe`, `Raid`, `Fighter`, `FightSnapshot`; `FoeMood`, `Stance`, `RaidAim`

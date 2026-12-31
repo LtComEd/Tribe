@@ -92,7 +92,7 @@ public class EmissarySystem
         {
             var raid = _ctx.Fights.RaidOf(f);
             if (!f.Stands || raid == null || !raid.seen) continue;
-            float p = FightRules.Power(_ctx.Fights.AttackOf(f.type), f.hp, defence);
+            float p = FightRules.Power(_ctx.Fights.AttackOf(f), f.hp, defence);
             foes += p;
             if (p > most) { most = p; type = f.type; }
         }

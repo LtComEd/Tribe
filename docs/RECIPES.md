@@ -34,6 +34,7 @@ without the bodies with `python3 tools/bundle.py . /tmp/sig` and a search in
 | A landmark (bigger than a tile, not a building) | as above, but its own view; see ART_STYLE §2 "Landmarks" and §5 below | `docs/DUNGEON_AND_SPEECH.md` (the first one) |
 | New need | `Core/Characters/CharacterSheet.cs` (value + threshold), `NeedsRules`, `config/individuals.json` (`needs`, `thresholds`), a behaviour that serves it (`Core/AI/Behaviours`), `Brain` (order of behaviours), `CharacterVisuals` if it shows | ARCHITECTURE "Needs", "Brain"; example: thirst (`WaterSystem`, `WaterBehaviour`) |
 | New behaviour or task | `Core/AI/Behaviours/IBrainBehaviour.cs` and a sibling as template, `Brain` constructor (priority order), `GameTaskKind` (append), `TaskBoard` (posting, matching, `Score`), `BrainTask`, `Agenda` | ARCHITECTURE "Brain", "Task board" |
+| New class, or what levels do | `config/classes.json`, `ClassRules` | ARCHITECTURE "Levels and classes", CONFIG |
 | New job or skill | `config/skills.json`, `LabourSystem` (jobs), `TaskBoard.CanDo` | CONFIG |
 | Farming, food, cooking | `FarmSystem`, `FarmingRules`, `FoodSupply`, `FoodRules`, `ProductionRules`, `HousingSystem` (home cooking), `SpoilageSystem` | ARCHITECTURE "Farming", "Food" |
 | New zone kind | `Core/Buildings/ZoneMap.cs` (`ZoneKind`, layers), `UI/ZoneTool.cs` (colour, button), the systems that obey it | ARCHITECTURE "Zones" |

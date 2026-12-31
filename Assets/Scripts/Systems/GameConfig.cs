@@ -43,6 +43,7 @@ public static class GameConfig
             senses      = ReadText("senses"),
             speech      = ReadText("speech"),
             dungeon     = ReadText("dungeon"),
+            classes     = ReadText("classes"),
         };
 
         var db = ConfigDatabase.FromJson(src, new UnityJsonSerializer());

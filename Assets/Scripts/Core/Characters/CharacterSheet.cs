@@ -91,8 +91,11 @@ public class CharacterSheet
     /// Part of a health point already healed (0..1); see LifecycleRules.ApplyDailyHealing.
     public float Healing;
 
-    /// Grows with each fight they stood in (FightRules.Level); apart from the work skills.
+    /// Grows with each fight they stood in (FightRules.FightBonus); apart from the work skills.
     public float BattleExperience;
+
+    /// Class and level, and what they were before (ClassRules).
+    public Career Career = new Career();
 
     public float MovementSpeed
     {

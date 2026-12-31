@@ -9,8 +9,9 @@ public static class FightRules
 {
     public static int D20(IRandom rng) { return rng.Range(1, 21); }
 
-    /// Battle experience in levels: 0, then one for each threshold reached.
-    public static int Level(float experience, FightsConfig cfg)
+    /// What battle experience gives in a fight: 0, then one more for each threshold reached.
+    /// Not the level of the character sheet (ClassRules), which fights don't use yet.
+    public static int FightBonus(float experience, FightsConfig cfg)
     {
         int level = 0;
         while (level < cfg.levels.Length && experience >= cfg.levels[level]) level++;
@@ -22,11 +23,11 @@ public static class FightRules
     public static int FearRating(CharacterSheet s, FightsConfig cfg)
     {
         float heart = (s.Aggression + s.Loyalty) / 2f - s.Caution;    // -1..1
-        return s.WisMod + (int)Math.Round(heart * 3f) + 2 * Level(s.BattleExperience, cfg);
+        return s.WisMod + (int)Math.Round(heart * 3f) + 2 * FightBonus(s.BattleExperience, cfg);
     }
 
-    public static int Attack(CharacterSheet s, FightsConfig cfg)  { return s.StrMod + Level(s.BattleExperience, cfg); }
-    public static int Defence(CharacterSheet s, FightsConfig cfg) { return 10 + s.DexMod + Level(s.BattleExperience, cfg) / 2; }
+    public static int Attack(CharacterSheet s, FightsConfig cfg)  { return s.StrMod + FightBonus(s.BattleExperience, cfg); }
+    public static int Defence(CharacterSheet s, FightsConfig cfg) { return 10 + s.DexMod + FightBonus(s.BattleExperience, cfg) / 2; }
 
     public static bool Hits(int roll, int attack, int defence) { return roll == 20 || (roll != 1 && roll + attack >= defence); }
 
@@ -56,6 +57,21 @@ public static class FightRules
 
     /// `defence`: that of the people it meets, on average.
     public static float Power(AttackConfig foe, int hp, int defence) { return Power(HitChance(foe.attack, defence), (1 + foe.damage) / 2f, hp); }
+
+    /// A foe's numbers at its level. Level 1 is what dungeon.json says of its kind.
+    public static AttackConfig AtLevel(AttackConfig a, int level, FoeLevelConfig per)
+    {
+        int more = Math.Min(level, a.maxLevel) - 1;
+        if (more <= 0) return a;
+        var b = a.Copy();
+        b.hp      += (int)Math.Round(a.hp * per.health * more);
+        b.attack  += per.attack * more;
+        b.defence += per.defence * more;
+        b.damage  += per.damage * more;
+        b.dread   += per.dread * more;
+        b.courage += per.courage * more;
+        return b;
+    }
 
     /// How many come: they reckon with who could stand against them.
     public static int Numbers(int fitAdults, float boldness, float factor, FightsConfig cfg)

@@ -26,6 +26,7 @@ public class Foe
 {
     public int     id, raidId;
     public int     type;               // EntranceType: whose foe it is
+    public int     level = 1;          // 1 to AttackConfig.maxLevel; only level 1 comes so far
     public int     hp;
     public int     mood;               // FoeMood; -1: out of sight, about to be removed
     public int     targetId = -1;      // the person it goes for
@@ -129,6 +130,7 @@ public class FightsConfig
     public WeaponConfig[] weapons = new WeaponConfig[0];
     public float[] levels = { 1f, 3f, 7f, 14f };   // battle experience for level 1, 2 ...
     public float safetyLoss = 25f;
+    public FoeLevelConfig foeLevel = new FoeLevelConfig();
     public float emissaryPower = 2f;        // foes this many times as strong as all defenders send an emissary
     public float emissaryKilledShare = 0.5f;   // so do foes that killed this share of the people
     public int   emissaryKilledDays = 150;  // within so many days
@@ -151,7 +153,8 @@ public class AttackConfig
     public string[] goods = new string[0];  // Store: what it takes, dearest first
     public int   hourFrom = 22, hourTo = 3; // when it comes
     public float numbers = 1f;              // times fights.perAdult
-    public int   hp = 5;
+    public int   maxLevel = 3;              // basic foes have 3 levels
+    public int   hp = 5;                    // this and the rest at level 1 (FightRules.AtLevel)
     public int   attack = 1;                // added to its d20
     public int   defence = 11;              // to hit it
     public int   damage = 3;                // its die
@@ -162,4 +165,14 @@ public class AttackConfig
     public bool  astray;                    // whoever loses their nerve follows it instead of fleeing
     [NonSerialized] public RaidAim        parsedAim;
     [NonSerialized] public ResourceType[] parsedGoods = new ResourceType[0];
+
+    public AttackConfig Copy() { return (AttackConfig)MemberwiseClone(); }
+}
+
+/// <summary>What each level above the first adds to a foe.</summary>
+[Serializable]
+public class FoeLevelConfig
+{
+    public float health = 0.5f;             // share of its level 1 health
+    public int   attack = 1, defence = 1, damage = 1, dread = 2, courage = 2;
 }

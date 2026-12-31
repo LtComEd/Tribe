@@ -70,6 +70,9 @@ public class FightSystem
         return e != null ? e.attack : new AttackConfig();
     }
 
+    /// The numbers of this foe, at its level.
+    public AttackConfig AttackOf(Foe f) { return FightRules.AtLevel(AttackOf(f.type), f.level, Cfg.foeLevel); }
+
     // ── Planning ─────────────────────────────────────────────────────────────
 
     public void OnHour()
@@ -351,7 +354,9 @@ public class FightSystem
             var m = o.id != c.Id && o.Stance == Stance.Fight ? _ctx.Tribe.FindMember(o.id) : null;
             if (m != null && GridPos.Distance(m.Body.TilePosition, c.Body.TilePosition) <= Cfg.companionTiles) near++;
         }
-        var a = AttackOf(raid.type);
+        int level = 1;
+        foreach (var o in _foes) if (o.raidId == raid.id && o.Stands) level = Math.Max(level, o.level);
+        var a = FightRules.AtLevel(AttackOf(raid.type), level, Cfg.foeLevel);     // the worst of them frightens
         int help = Math.Min(3, near) + (a.fearsFire && NearFire(c.Body.TilePosition) ? 2 : 0);
         return FightRules.D20(_ctx.Random) + FightRules.FearRating(c.Sheet, Cfg) + help + bonus >= a.dread;
     }
@@ -462,7 +467,7 @@ public class FightSystem
 
     void Strike(Fighter f, Character c, Foe foe, Raid raid)
     {
-        var a = AttackOf(foe.type);
+        var a = AttackOf(foe);
         f.fought = true;
         int damage = 0;
         if (FightRules.Hits(FightRules.D20(_ctx.Random), FightRules.Attack(c.Sheet, Cfg), a.defence))
@@ -488,7 +493,7 @@ public class FightSystem
         _fighters.Remove(f);
         var c = _ctx.Tribe.FindMember(f.id);
         if (c == null || !c.IsAlive) return;
-        if (f.fought) c.Sheet.BattleExperience += 1f + f.felled;
+        if (f.fought) { c.Sheet.BattleExperience += 1f + f.felled; ClassRules.Fought(c.Sheet, 1f + f.felled); }
         c.Body.StopMoving();
         if (c.Brain != null) c.Brain.LeaveFight();
     }
@@ -506,7 +511,7 @@ public class FightSystem
     void UpdateFoe(Foe f)
     {
         var raid = RaidOf(f);
-        var a = AttackOf(f.type);
+        var a = AttackOf(f);
         f.walk.Advance(f.IsAlive ? a.speed * (f.Mood == FoeMood.Leaving ? 1.2f : 1f) * SimulationContext.TickHours : 0f);
         if (f.Mood == FoeMood.Dead)
         {
@@ -689,9 +694,9 @@ public class FightSystem
     /// Weak foes are easily put off. False: it runs.
     bool TestCourage(Foe f, Raid raid, string why, int odds)
     {
-        if (FightRules.D20(_ctx.Random) + AttackOf(f.type).courage + odds >= 10) return true;
+        if (FightRules.D20(_ctx.Random) + AttackOf(f).courage + odds >= 10) return true;
         _ctx.Diagnostics.Info("raid.runs", About.Tile(f.Tile), FoeName(f.type) + ": one runs, " + why + " (" + Standing(raid) + " against " + Against(f)
-                              + ", health " + f.hp + " of " + AttackOf(f.type).hp + ", " + (Now - raid.since) + " min after they came)");
+                              + ", health " + f.hp + " of " + AttackOf(f).hp + ", " + (Now - raid.since) + " min after they came)");
         SetMood(f, FoeMood.Leaving);
         return false;
     }

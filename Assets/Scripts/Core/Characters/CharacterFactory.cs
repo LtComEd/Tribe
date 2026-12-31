@@ -58,6 +58,7 @@ public class CharacterFactory
             sheet.Skills[pool[_rng.Range(0, pool.Length)]] = RollInt(gen.primarySkill);
             sheet.Skills[pool[_rng.Range(0, pool.Length)]] = RollInt(gen.secondarySkill);
         }
+        ClassRules.Begin(sheet);
         return sheet;
     }
 

@@ -1,0 +1,33 @@
+{
+  "_comment": "What people become (the user, 31 Dec 2026). Levels 1 and 2 are allround settlers; at level 3 someone gets a class. A tier says how far its classes go: civilians 5, soldiers 10, heroes 20. For now classes and levels are counted and shown on the character sheet, and change nothing else in the game.",
+  "_levelHoursComment": "Experience needed for each level, in hours of work. With a job people work up to about 1,350 hours a year. Everything above level 5 is a first guess: soldiers and heroes will earn it by deeds.",
+  "levelHours": [0, 600, 2400, 9000, 24000, 32000, 41000, 51000, 62000, 74000, 87000, 101000, 116000, 132000, 149000, 167000, 186000, 206000, 227000, 249000],
+  "classLevel": 3,
+  "_practiceHoursComment": "Work someone must have done for a class before it can become theirs; until then they stay at level 2.",
+  "practiceHours": 200,
+  "settler": "settler",
+  "_settledAgeComment": "New settlers of this age or older start at level 2, younger ones at 1.",
+  "settledAge": 30,
+  "_fightHoursComment": "What a point of battle experience is worth to a settler without a class, in hours of work. A civilian's level is mastery of a trade: fights don't raise it.",
+  "fightHours": 40,
+  "tiers": [
+    { "tier": "Civilian", "maxLevel": 5 },
+    { "tier": "Soldier", "maxLevel": 10 },
+    { "tier": "Hero", "maxLevel": 20 }
+  ],
+  "_classesComment": "jobs: work that counts for this class. At level 3 a settler gets the class they worked most for. Classes without jobs can't be reached yet. Saves keep the id: don't rename one.",
+  "classes": [
+    { "id": "farmer", "name": "farmer", "tier": "Civilian", "jobs": ["Farmer"] },
+    { "id": "gatherer", "name": "gatherer", "tier": "Civilian", "jobs": ["Gatherer", "Forager"] },
+    { "id": "hunter", "name": "hunter", "tier": "Civilian", "jobs": ["Hunter"] },
+    { "id": "fisher", "name": "fisher", "tier": "Civilian", "jobs": ["Fisher"] },
+    { "id": "woodcutter", "name": "woodcutter", "tier": "Civilian", "jobs": ["Woodcutter"] },
+    { "id": "miner", "name": "miner", "tier": "Civilian", "jobs": ["Miner"] },
+    { "id": "carpenter", "name": "carpenter", "tier": "Civilian", "jobs": ["Carpenter"] },
+    { "id": "butcher", "name": "butcher", "tier": "Civilian", "jobs": ["Butcher"] },
+    { "id": "smith", "name": "smith", "tier": "Civilian", "jobs": ["Blacksmith"] },
+    { "id": "shopkeeper", "name": "shopkeeper", "tier": "Civilian", "jobs": [] },
+    { "id": "soldier", "name": "soldier", "tier": "Soldier", "jobs": [] },
+    { "id": "mage", "name": "mage", "tier": "Hero", "jobs": [] }
+  ]
+}

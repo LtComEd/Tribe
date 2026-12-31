@@ -508,6 +508,7 @@ public class OnScreenUI : MonoBehaviour
         float y = 0f;
 
         Hud.Line(0, ref y, w, "Age " + (int)s.age + ", " + s.gender + " [" + s.AgeGroup + "]", Hud.Label);
+        if (s.IsAdult) CareerLines(ref y, w, s);
         Hud.Line(0, ref y, w, "Birthday " + GameCalendar.DayOfYearName(s.birthDayOfYear), Hud.Label);
         Hud.Line(0, ref y, w, "HP: " + s.CurrentHP + "/" + s.MaxHP + "   Job: " + s.currentJob, Hud.Label);
 
@@ -539,7 +540,7 @@ public class OnScreenUI : MonoBehaviour
 
         var fights = GameRoot.Context.Config.Dungeon.fights;
         int nerve = FightRules.FearRating(s, fights);
-        if (s.IsAdult) Hud.Line(0, ref y, w, "Battle level " + FightRules.Level(s.BattleExperience, fights) + ", courage " + (nerve >= 0 ? "+" : "") + nerve, Hud.Small);
+        if (s.IsAdult) Hud.Line(0, ref y, w, "In a fight: +" + FightRules.FightBonus(s.BattleExperience, fights) + " by experience, courage " + (nerve >= 0 ? "+" : "") + nerve, Hud.Small);
 
         // Status effects
         if (s.StatusEffects.Count > 0)
@@ -603,6 +604,24 @@ public class OnScreenUI : MonoBehaviour
         {
             _selectedChar = null;
             if (_worldRenderer != null) _worldRenderer.StopFollowing();
+        }
+    }
+
+    /// Level and class, how far the next level is, and what they were before.
+    static void CareerLines(ref float y, float w, CharacterSheet s)
+    {
+        var of = ClassRules.ClassOf(s);
+        var leaning = ClassRules.Leaning(s);
+        int level = ClassRules.Level(s);
+        Hud.Line(0, ref y, w, "Level " + level + " " + (of != null ? of.name : s.Config.Classes.settler)
+                              + (of == null && leaning != null ? " (mostly " + leaning.name + ")" : ""), Hud.Label);
+        float way = ClassRules.Progress(s);
+        Hud.Line(0, ref y, w, way >= 0f ? (int)(way * 100f) + " % of the way to level " + (level + 1)
+                                        : "The highest level for a " + (of != null ? of.name : s.Config.Classes.settler), Hud.Small);
+        for (int i = s.Career.past.Length - 1; i >= 0; i--)
+        {
+            var was = s.Config.Classes.Find(s.Career.past[i].id);
+            if (was != null) Hud.Line(0, ref y, w, "Once a " + was.name + ", level " + ClassRules.Level(s.Config.Classes, was, s.Career.past[i].minutes), Hud.Small);
         }
     }
 

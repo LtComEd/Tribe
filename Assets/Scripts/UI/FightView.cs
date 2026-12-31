@@ -86,7 +86,7 @@ public class FightView : MonoBehaviour
 
         foreach (var f in _ctx.Fights.Foes)
             if (f.IsAlive && FoeView.IsShown(_ctx, f))
-                Bar(cam, FoeView.PlaceOf(f), 0.95f, (float)f.hp / _ctx.Fights.AttackOf(f.type).hp, new Color(0.9f, 0.3f, 0.25f));
+                Bar(cam, FoeView.PlaceOf(f), 0.95f, (float)f.hp / _ctx.Fights.AttackOf(f).hp, new Color(0.9f, 0.3f, 0.25f));
         foreach (var f in _ctx.Fights.Fighters)
         {
             var c = _ctx.Tribe.FindMember(f.id);

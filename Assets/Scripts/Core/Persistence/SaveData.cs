@@ -25,7 +25,8 @@ public class SaveGame
     /// 12: raids and fights (`fights`), battle experience, when the next raid comes (`nextRaidHour`).
     /// 13: what the village can't get done (`troubles`).
     /// 14: the foes' emissary (`emissary`), whether a foe has been daunted by numbers.
-    public const int CurrentFormatVersion = 14;
+    /// 15: class, level and former classes of people (`career`), the `level` of a foe.
+    public const int CurrentFormatVersion = 15;
 
     public int    formatVersion = CurrentFormatVersion;
     public string savedAtUtc;            // ISO 8601
@@ -180,6 +181,7 @@ public class SheetSnapshot
     public int currentHP;
     public float healing;                   // part of a health point
     public float battleExperience;
+    public Career career;
     public SkillValueSnapshot[] skills;
 
     public float aggression, ambition, loyalty, curiosity, empathy, caution;

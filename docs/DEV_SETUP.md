@@ -191,13 +191,13 @@ The fingerprint's 670 and 556 diagnostics after 60 days are almost all
 **Determinism fingerprint** (`tools/ZzFingerprint.cs`): seeds 7 and 11, 60
 days, 200 map, hashes the whole save JSON; about 6 minutes. Copy it into
 the tests (`cp tools/ZzFingerprint.cs Tests/TribeGame.Core.Tests/`), run it before and after, and compare: the Q lines must be
-identical. Baseline of 30 Dec (format 14)
+identical. Baseline of 31 Dec (format 15)
 (the tool ignores the hash of the config text that a save holds, so new
 sentences or comments in the JSON don't matter, only changed behaviour):
 
 ```
-Q seed 7 start (62, 51) hash 8cd3bb8b8111e412 len 2442526 format8 09f38c468ce7157b len 2441161 alive 12 buildings 13 diag 670
-Q seed 11 start (120, 127) hash e7ca09f237bec48d len 2487814 format8 7b7d6f6fc2837f74 len 2486449 alive 12 buildings 13 diag 556
+Q seed 7 start (62, 51) hash 6bc832d4733f5c98 len 2443441 format8 09f38c468ce7157b len 2441161 alive 12 buildings 13 diag 670
+Q seed 11 start (120, 127) hash 6f1dd09e1cd5b514 len 2488729 format8 7b7d6f6fc2837f74 len 2486449 alive 12 buildings 13 diag 556
 ```
 
 `hash` is the whole save. `format8` is the same game written as before the

@@ -375,6 +375,16 @@ purpose, but nothing uses them yet.
 
 ## 4. Missing features
 
+**Levels and classes** (31 Dec 2026)
+- They change nothing yet, on purpose. To decide: what a level brings (stats,
+  abilities), what follows from a class, what moves people to change (much contact with
+  a profession, dramatic events), how far an old self fades.
+- Only `soldier` and `mage` stand for their tiers in classes.json; the other soldier and
+  hero classes aren't chosen. The hours above level 5 are guesses.
+- Two measures of fighting exist side by side: battle experience (used) and the
+  level (not used in fights). They should become one when soldiers come.
+- The new lines on the character sheet haven't run in Unity (`tools/hudcheck.sh` only).
+
 **Healthcare** (noted at the user's wish, 29 Dec 2026)
 - For now everyone who is fed, rested and not parched gets back 10 % of full
   health a week (species.json `dailyHealing.sharePerWeek`; before, one point a

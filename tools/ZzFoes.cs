@@ -77,6 +77,7 @@ namespace TribeGame.Core.Tests
                 + " | food shown " + (int)sim.Stocks.Measure().food + " days " + (int)sim.Food.Days
                 + " | stolen value share " + (sim.Dungeon.Stolen.Sum(s => s.value) / (sim.Food.Total + sim.Dungeon.Stolen.Sum(s => s.value))).ToString("F2")
                 + " units " + (int)sim.Dungeon.Stolen.Sum(s => s.amount) + " | battle " + string.Join(" ", sim.Tribe.Members.Where(m => m.Sheet.IsAdult).Select(m => m.Sheet.BattleExperience.ToString("0")).ToArray())
+                + (System.Environment.GetEnvironmentVariable("CAREERS") == null ? "" : " | careers " + string.Join(", ", sim.Tribe.Members.Where(m => m.Sheet.IsAdult).Select(m => { var k = ClassRules.ClassOf(m.Sheet); return ClassRules.Level(m.Sheet) + " " + (k != null ? k.id : "settler") + " " + m.Sheet.Career.minutes / 60 + "h"; }).ToArray()))
                 + (sim.Emissary.IsHere ? " | EMISSARY " + sim.Emissary.Why : "") + " | herds " + sim.Herds.Positions.Count + " | " + Plants(sim));
         }
 

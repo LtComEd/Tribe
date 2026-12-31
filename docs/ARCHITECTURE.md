@@ -159,6 +159,21 @@ Character  (Core)                         CharacterController2D  (Unity)
 - `Character.Die` raises `Died`. `Tribe` removes the member and leaves a scent.
   `TribeManager` then fades and destroys the view.
 
+### Levels and classes
+
+(The user's rules, 31 Dec 2026: `CONCEPT_DUNGEON.md` in the project.) Everyone
+has a `Career` on their sheet, changed only by the pure `ClassRules`. Levels 1
+and 2 are allround settlers; at level 3 someone gets the class they have worked
+most for. Civilian classes end at 5, soldiers at 10, heroes at 20. `Become`
+changes the class and keeps the old one with its level in `Career.past`.
+
+**It only counts and is shown on the character sheet.** `BrainAgent` adds each
+minute at work, `FightSystem` a little for each fight. Nothing reads it back: work
+speed comes from the skills, fights from battle experience
+(`FightRules.FightBonus`). Nobody becomes a soldier or a hero yet, and nothing calls
+`Become` except a settler's first class. Foes have a `level` too
+(`FightRules.AtLevel`), but all come at level 1, which is what dungeon.json says.
+
 ## The brain and tasks
 
 Everything a creature does is a **`GameTask`**: a kind (eat, sleep, work,

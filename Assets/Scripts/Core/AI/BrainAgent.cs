@@ -59,8 +59,9 @@ public class BrainAgent
     /// Called every tick: a minute spent working (or hauling) counts towards the job.
     public void CountWorkMinute()
     {
-        if (Sheet.currentJob == JobType.Idle) return;
         if (State != BrainState.Working && State != BrainState.Building && State != BrainState.Hauling) return;
+        ClassRules.Worked(Sheet, Sheet.currentJob, 1);
+        if (Sheet.currentJob == JobType.Idle) return;
         if (_workDay != Today) { _workDay = Today; _workMinutes = 0; }
         _workMinutes++;
     }
